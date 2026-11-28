@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Users, Wallet } from 'lucide-vue-next'
+import { ChevronDown, Users, Wallet } from 'lucide-vue-next'
 import type { ProjectMember } from '@/schemas/ledgerSchema'
 import {
   formatCurrencyAmount,
@@ -32,6 +33,17 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+
+const selectedSinglePayer = computed(
+  () => props.members.find((m) => m.id === props.payerId) ?? props.members[0] ?? null,
+)
+
+function handleSelectSinglePayer(event: Event) {
+  const nextId = (event.target as HTMLSelectElement).value
+  if (nextId) {
+    emit('update:payerId', nextId)
+  }
+}
 
 function fmt(amount: number): string {
   return formatCurrencyAmount(amount, props.currency, locale.value)
@@ -82,7 +94,7 @@ function fillRemainingToPayer(memberId: string) {
 </script>
 
 <template>
-  <!-- 墊付人區塊（常駐顯示不收合；單人／多人墊付雙按鈕並排，選取項目填滿） -->
+  <!-- 墊付人區塊（常駐顯示不收合；單人下拉選單置於墊付人與單人／多人切換按鈕中間） -->
   <div class="space-y-2.5">
     <div class="flex items-center justify-between gap-2">
       <div
@@ -90,6 +102,49 @@ function fillRemainingToPayer(memberId: string) {
       >
         <Users class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
         <span>{{ t('split.payerLabel') }}</span>
+      </div>
+
+      <!-- 單人墊付：下拉式選單置於同排中間 -->
+      <div
+        v-if="!isMultiPayer"
+        class="relative flex min-w-0 flex-1 items-center"
+      >
+        <span
+          v-if="selectedSinglePayer"
+          class="pointer-events-none absolute left-2 z-10 inline-flex items-center"
+        >
+          <span
+            v-if="selectedSinglePayer.isPool"
+            class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white"
+          >
+            <Wallet class="h-2.5 w-2.5" />
+          </span>
+          <MemberAvatar
+            v-else
+            :name="selectedSinglePayer.name"
+            :color="selectedSinglePayer.avatarColor"
+            :image="selectedSinglePayer.avatarImage"
+            size="xxs"
+          />
+        </span>
+        <select
+          :value="payerId"
+          :aria-label="t('split.payerLabel')"
+          class="w-full min-w-0 cursor-pointer appearance-none truncate rounded-full border border-slate-200 bg-slate-50 py-1 pr-6 text-xs font-semibold text-slate-800 transition focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-400"
+          :class="selectedSinglePayer ? 'pl-7' : 'pl-2.5'"
+          @change="handleSelectSinglePayer"
+        >
+          <option
+            v-for="member in members"
+            :key="`single-payer-opt-${member.id}`"
+            :value="member.id"
+          >
+            {{ member.name }}
+          </option>
+        </select>
+        <ChevronDown
+          class="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400 dark:text-slate-500"
+        />
       </div>
 
       <!-- 單人墊付 / 多人墊付 兩顆同時顯示，選取項目填滿 -->
@@ -125,49 +180,6 @@ function fillRemainingToPayer(memberId: string) {
           {{ t('split.multiPayerMode') }}
         </button>
       </div>
-    </div>
-
-    <!-- 單人墊付：成員膠囊列（選取項目填滿成員專屬色） -->
-    <div v-if="!isMultiPayer" class="flex flex-wrap items-center gap-1.5">
-      <button
-        v-for="member in members"
-        :key="`single-payer-${member.id}`"
-        type="button"
-        :aria-pressed="payerId === member.id"
-        class="inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-semibold transition active:scale-95"
-        :style="
-          payerId === member.id
-            ? { backgroundColor: member.avatarColor || '#0f172a' }
-            : undefined
-        "
-        :class="
-          payerId === member.id
-            ? 'text-white shadow-sm ring-1 ring-black/10 dark:ring-white/15'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-        "
-        @click="emit('update:payerId', member.id)"
-      >
-        <span
-          v-if="member.isPool"
-          class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
-          :class="
-            payerId === member.id
-              ? 'bg-white/20 text-white'
-              : 'bg-teal-600 text-white'
-          "
-        >
-          <Wallet class="h-2.5 w-2.5" />
-        </span>
-        <MemberAvatar
-          v-else
-          :name="member.name"
-          :color="member.avatarColor"
-          :image="member.avatarImage"
-          size="xxs"
-          ring
-        />
-        <span class="truncate">{{ member.name }}</span>
-      </button>
     </div>
 
     <!-- 多人墊付金額輸入列（同步顯示每位成員專屬色標） -->
