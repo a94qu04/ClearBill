@@ -146,6 +146,13 @@ function getTxEntryTypeColor(tx: Transaction): string {
   return store.entryTypeColors[resolveTxEntryType(tx)]
 }
 
+function getTxEntryRowStyle(tx: Transaction): Record<string, string> {
+  const color = getTxEntryTypeColor(tx)
+  return {
+    backgroundColor: `${color}16`,
+  }
+}
+
 function getTxEntryBadgeStyle(tx: Transaction): Record<string, string> {
   const color = getTxEntryTypeColor(tx)
   return {
@@ -615,10 +622,10 @@ defineExpose({ resetFilters, setMemberFilter })
               @edit="emit('edit', tx)"
               @delete="emit('delete', tx.id)"
             >
-              <!-- 收合狀態極簡交易列（點擊展開詳情） -->
+              <!-- 收合狀態極簡交易列（點擊展開詳情；收支配色套用於項目底色） -->
               <div
-                class="cursor-pointer border-l-[3.5px] bg-white py-3 pl-3 pr-3.5 transition active:bg-slate-50 dark:bg-[#1C1C1E] dark:active:bg-[#2C2C2E]"
-                :style="{ borderLeftColor: getTxEntryTypeColor(tx) }"
+                class="cursor-pointer px-3.5 py-3 transition hover:brightness-[0.98] active:brightness-95"
+                :style="getTxEntryRowStyle(tx)"
                 @click="toggleExpandTx(tx.id)"
               >
                 <div class="flex items-center justify-between gap-3">
@@ -745,8 +752,7 @@ defineExpose({ resetFilters, setMemberFilter })
                   <div class="flex shrink-0 items-center gap-1.5">
                     <div class="flex flex-col items-end">
                       <span
-                        class="text-[15px] font-semibold tabular-nums leading-tight"
-                        :style="{ color: getTxEntryTypeColor(tx) }"
+                        class="text-[15px] font-semibold tabular-nums leading-tight text-slate-900 dark:text-white"
                       >
                         <MoneyText
                           :amount="tx.amount"

@@ -5,6 +5,7 @@ import { PieChart } from 'lucide-vue-next'
 import type { Transaction } from '@/schemas/ledgerSchema'
 import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
 import { calculateCategoryStats } from '@/core/categoryStats'
+import { formatCurrencyAmount } from '@/core/currency'
 import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
 import MoneyText from '@/components/MoneyText.vue'
 
@@ -23,10 +24,12 @@ const props = withDefaults(defineProps<Props>(), {
   embedded: false,
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const store = useLedgerStore()
 
-const activeKey = ref<string | null>(null)
+const hoveredKey = ref<string | null>(null)
+const selectedKey = ref<string | null>(null)
+const activeKey = computed(() => hoveredKey.value ?? selectedKey.value)
 
 const showProjectBaseHint = computed(() => {
   const projectBase = props.projectBaseCurrency?.trim().toUpperCase()
@@ -130,8 +133,39 @@ const focusedSlice = computed(() =>
     : null,
 )
 
-function toggleFocus(key: string) {
-  activeKey.value = activeKey.value === key ? null : key
+const refundOffsetAmount = computed(() => {
+  const diff = stats.value.positiveChartTotal - stats.value.totalNetExpense
+  return diff > 0.0001 ? diff : 0
+})
+
+const refundOffsetFormulaText = computed(() => {
+  if (refundOffsetAmount.value <= 0) return ''
+  return t('stats.refundOffsetFormula', {
+    gross: formatCurrencyAmount(
+      stats.value.positiveChartTotal,
+      props.baseCurrency,
+      locale.value,
+    ),
+    offset: formatCurrencyAmount(
+      refundOffsetAmount.value,
+      props.baseCurrency,
+      locale.value,
+    ),
+    net: formatCurrencyAmount(
+      stats.value.totalNetExpense,
+      props.baseCurrency,
+      locale.value,
+    ),
+  })
+})
+
+function toggleSelect(key: string) {
+  selectedKey.value = selectedKey.value === key ? null : key
+}
+
+function clearSelection() {
+  selectedKey.value = null
+  hoveredKey.value = null
 }
 </script>
 
@@ -165,146 +199,163 @@ function toggleFocus(key: string) {
 
     <div
       v-else
-      class="flex flex-col items-center gap-4 sm:flex-row sm:items-center"
+      class="space-y-2.5"
     >
-      <!-- SVG 甜甜圈圓餅圖（互動點擊高亮對應分類） -->
-      <div class="relative flex h-40 w-40 shrink-0 items-center justify-center">
-        <svg
-          viewBox="0 0 140 140"
-          class="h-full w-full -rotate-90"
-          role="img"
-          :aria-label="t('stats.title')"
-        >
-          <!-- 底環 -->
-          <circle
-            cx="70"
-            cy="70"
-            :r="CHART_RADIUS"
-            fill="none"
-            class="stroke-slate-100 dark:stroke-slate-800"
-            stroke-width="18"
-          />
+      <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+        <!-- SVG 甜甜圈圓餅圖（Hover 即時預覽、點擊鎖定高亮並與右側清單雙向連動） -->
+        <div class="relative flex h-36 w-36 shrink-0 items-center justify-center sm:h-40 sm:w-40">
+          <svg
+            viewBox="0 0 140 140"
+            class="h-full w-full -rotate-90"
+            role="img"
+            :aria-label="t('stats.title')"
+          >
+            <!-- 底環 -->
+            <circle
+              cx="70"
+              cy="70"
+              :r="CHART_RADIUS"
+              fill="none"
+              class="stroke-slate-100 dark:stroke-slate-800"
+              stroke-width="18"
+            />
 
-          <!-- 各分類扇形圓弧 -->
-          <circle
-            v-for="slice in slices"
-            :key="slice.categoryKey"
-            cx="70"
-            cy="70"
-            :r="CHART_RADIUS"
-            fill="none"
-            :stroke="slice.color"
-            :stroke-width="activeKey === slice.categoryKey ? 22 : 18"
-            :stroke-dasharray="`${slice.dashLength} ${CHART_CIRCUMFERENCE}`"
-            :stroke-dashoffset="slice.dashOffset"
-            stroke-linecap="butt"
-            class="cursor-pointer transition-all duration-200"
-            :class="
-              activeKey && activeKey !== slice.categoryKey
-                ? 'opacity-35'
-                : 'opacity-100'
-            "
-            @click="toggleFocus(slice.categoryKey)"
-            @mouseenter="activeKey = slice.categoryKey"
-            @mouseleave="activeKey = null"
-          />
-        </svg>
+            <!-- 各分類扇形圓弧 -->
+            <circle
+              v-for="slice in slices"
+              :key="slice.categoryKey"
+              cx="70"
+              cy="70"
+              :r="CHART_RADIUS"
+              fill="none"
+              :stroke="slice.color"
+              :stroke-width="activeKey === slice.categoryKey ? 22 : 18"
+              :stroke-dasharray="`${slice.dashLength} ${CHART_CIRCUMFERENCE}`"
+              :stroke-dashoffset="slice.dashOffset"
+              stroke-linecap="butt"
+              class="cursor-pointer transition-all duration-200"
+              :class="
+                activeKey && activeKey !== slice.categoryKey
+                  ? 'opacity-30'
+                  : 'opacity-100'
+              "
+              @click="toggleSelect(slice.categoryKey)"
+              @mouseenter="hoveredKey = slice.categoryKey"
+              @mouseleave="hoveredKey = null"
+            />
+          </svg>
 
-        <!-- 中心摘要（預設總支出；hover / 點擊時顯示該分類金額與佔比） -->
-        <div
-          class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center"
-        >
-          <template v-if="focusedSlice">
-            <span class="max-w-full truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-              {{ focusedSlice.label }}
-            </span>
-            <span class="mt-0.5 text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
-              {{ focusedSlice.percentage }}%
-            </span>
-            <span class="max-w-full truncate text-[10px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-              <MoneyText :amount="focusedSlice.amount" :currency="baseCurrency" />
-            </span>
-          </template>
-          <template v-else>
-            <span class="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-              {{ t('stats.totalLabel') }}
-            </span>
-            <span class="mt-0.5 max-w-full truncate text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
-              <MoneyText :amount="stats.totalNetExpense" :currency="baseCurrency" />
-            </span>
-            <span
-              v-if="showProjectBaseHint && projectBaseStats && projectBaseCurrency"
-              class="max-w-full truncate text-[9px] font-bold tabular-nums text-amber-700 dark:text-amber-300"
-            >
-              <MoneyText :amount="projectBaseStats.totalNetExpense" :currency="projectBaseCurrency" />
-            </span>
-          </template>
-        </div>
-      </div>
-
-      <!-- 右側分類佔比明細清單（Apple 純白分組清單，無斑馬紋） -->
-      <ul class="w-full min-w-0 flex-1 divide-y divide-slate-100 dark:divide-white/10">
-        <li
-          v-for="slice in slices"
-          :key="slice.categoryKey"
-        >
+          <!-- 中心摘要（預設顯示淨支出；hover / 點擊時動態顯示該分類名稱與金額；點中心可取消鎖定） -->
           <button
             type="button"
-            class="w-full rounded-xl px-2 py-2 text-left transition"
-            :class="
-              activeKey === slice.categoryKey
-                ? 'bg-emerald-500/10'
-                : 'hover:bg-slate-50 dark:hover:bg-[#2C2C2E]'
-            "
-            @click="toggleFocus(slice.categoryKey)"
-            @mouseenter="activeKey = slice.categoryKey"
-            @mouseleave="activeKey = null"
+            class="absolute inset-6 flex flex-col items-center justify-center rounded-full px-2 text-center focus:outline-none"
+            :class="selectedKey ? 'cursor-pointer' : 'pointer-events-none'"
+            :tabindex="selectedKey ? 0 : -1"
+            @click="clearSelection"
           >
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <div class="flex min-w-0 items-center gap-2">
-                <CategoryIconBadge
-                  :icon="slice.icon"
-                  :category-key="slice.categoryKey"
-                  :color="slice.color"
-                  size="xs"
+            <template v-if="focusedSlice">
+              <span class="inline-flex max-w-full items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                <span
+                  class="h-1.5 w-1.5 shrink-0 rounded-full"
+                  :style="{ backgroundColor: focusedSlice.color }"
                 />
-                <span class="truncate font-semibold text-slate-800 dark:text-slate-100">
-                  {{ slice.label }}
-                </span>
-                <span class="shrink-0 text-[10px] text-slate-500 dark:text-slate-400">
-                  {{ t('stats.entryCount', { count: slice.count }) }}
-                </span>
-              </div>
-              <div class="flex shrink-0 flex-col items-end tabular-nums">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    {{ slice.percentage }}%
-                  </span>
-                  <span class="font-bold text-slate-900 dark:text-white">
+                <span class="truncate">{{ focusedSlice.label }}</span>
+              </span>
+              <span class="mt-0.5 max-w-full truncate text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
+                <MoneyText :amount="focusedSlice.amount" :currency="baseCurrency" />
+              </span>
+              <span class="text-[10px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {{ focusedSlice.percentage }}%
+              </span>
+            </template>
+            <template v-else>
+              <span class="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                {{ t('stats.totalLabel') }}
+              </span>
+              <span class="mt-0.5 max-w-full truncate text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
+                <MoneyText :amount="stats.totalNetExpense" :currency="baseCurrency" />
+              </span>
+              <span
+                v-if="showProjectBaseHint && projectBaseStats && projectBaseCurrency"
+                class="max-w-full truncate text-[9px] font-semibold tabular-nums text-slate-400 dark:text-slate-500"
+              >
+                <MoneyText :amount="projectBaseStats.totalNetExpense" :currency="projectBaseCurrency" />
+              </span>
+            </template>
+          </button>
+        </div>
+
+        <!-- 右側分類佔比明細清單（高資訊密度：百分比移至名稱旁、右側專心對齊金額） -->
+        <ul class="w-full min-w-0 flex-1 space-y-1">
+          <li
+            v-for="slice in slices"
+            :key="slice.categoryKey"
+          >
+            <button
+              type="button"
+              :aria-pressed="selectedKey === slice.categoryKey"
+              class="w-full rounded-xl px-2.5 py-2 text-left transition"
+              :class="[
+                activeKey === slice.categoryKey
+                  ? 'bg-emerald-500/10 ring-1 ring-emerald-500/30'
+                  : 'hover:bg-slate-50 dark:hover:bg-[#2C2C2E]',
+                activeKey && activeKey !== slice.categoryKey ? 'opacity-70 hover:opacity-100' : '',
+              ]"
+              @click="toggleSelect(slice.categoryKey)"
+              @mouseenter="hoveredKey = slice.categoryKey"
+              @mouseleave="hoveredKey = null"
+            >
+              <div class="flex items-center justify-between gap-2.5">
+                <div class="flex min-w-0 items-center gap-2">
+                  <CategoryIconBadge
+                    :icon="slice.icon"
+                    :category-key="slice.categoryKey"
+                    :color="slice.color"
+                    size="xs"
+                  />
+                  <div class="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                    <span class="truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {{ slice.label }}
+                    </span>
+                    <span class="shrink-0 text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+                      ({{ t('stats.entryCount', { count: slice.count }) }}) · {{ slice.percentage }}%
+                    </span>
+                  </div>
+                </div>
+                <div class="flex shrink-0 flex-col items-end leading-tight tabular-nums">
+                  <span class="text-sm font-extrabold text-slate-900 dark:text-white">
                     <MoneyText :amount="slice.amount" :currency="baseCurrency" />
                   </span>
+                  <span
+                    v-if="showProjectBaseHint && projectBaseCurrency && slice.projectBaseAmount !== undefined"
+                    class="text-[10px] font-medium text-slate-400 dark:text-slate-500"
+                  >
+                    <MoneyText :amount="slice.projectBaseAmount" :currency="projectBaseCurrency" />
+                  </span>
                 </div>
-                <span
-                  v-if="showProjectBaseHint && projectBaseCurrency && slice.projectBaseAmount !== undefined"
-                  class="text-[9px] font-semibold text-amber-700/90 dark:text-amber-300/90"
-                >
-                  <MoneyText :amount="slice.projectBaseAmount" :currency="projectBaseCurrency" />
-                </span>
               </div>
-            </div>
-            <!-- 迷你比例進度條 -->
-            <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
-              <div
-                class="h-full rounded-full transition-all duration-300"
-                :style="{
-                  width: `${Math.min(100, Math.max(2, slice.percentage))}%`,
-                  backgroundColor: slice.color,
-                }"
-              />
-            </div>
-          </button>
-        </li>
-      </ul>
+              <!-- 緊湊比例進度條 -->
+              <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div
+                  class="h-full rounded-full transition-all duration-300"
+                  :style="{
+                    width: `${Math.min(100, Math.max(2, slice.percentage))}%`,
+                    backgroundColor: slice.color,
+                  }"
+                />
+              </div>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 若存在單一分類退款超過支出造成淨負值沖抵，明確標示計算公式 -->
+      <p
+        v-if="refundOffsetFormulaText"
+        class="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium tabular-nums text-slate-500 dark:bg-[#2C2C2E] dark:text-slate-400"
+      >
+        {{ refundOffsetFormulaText }}
+      </p>
     </div>
   </section>
 </template>

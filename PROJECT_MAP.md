@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
 > 產出基準：2026-11-29 細拆記帳／拆帳子元件與低 Token 規範更新。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/` 與 `src/stores/__tests__/`（共 27 個測試檔、211 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/` 與 `src/stores/__tests__/`（共 28 個測試檔、214 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 > 「過肥」判定：≥300 行且承擔 2 種以上職責。
 
 ## 1. 根目錄設定檔與文件
@@ -58,7 +58,7 @@
 | core/duplicateDetector.ts | 85 | 多人協作疑似重複記帳偵測（`isPotentialDuplicateTransaction`、`findPotentialDuplicateTransaction`，含金額容差、備註／分類交叉防誤報、忽略軟刪除與排除自身） | ledgerSchema | ProjectExpenseModal | 否 |
 | core/shareFormatter.ts | 318 | LINE 結算摘要、成員對帳單文字 | settleUpEngine、currency、poolFund、txPresentation | ProjectSettleTab | 邊界（2 種輸出） |
 | core/excelExporter.ts | 467 | 手刻 xlsx（雙工作表） | settleUpEngine、currency、poolFund、txPresentation | useSettleExports（dynamic import） | 否 |
-| core/categoryStats.ts | 107 | 分類統計 | currency | CategoryPieChart、reportImageGenerator | 否 |
+| core/categoryStats.ts | 110 | 分類統計（與 `memberLedger` 共用拆解與四捨五入邏輯確保與結算總額一致） | currency、memberLedger | CategoryPieChart、reportImageGenerator | 否 |
 | core/quickIntakeParser.ts | 376 | 外部快速入帳解析 | splitCalculator | ProjectExpenseModal、App | 否 |
 | core/expressionEvaluator.ts | 244 | 安全四則運算 | — | CurrencyAmountInput | 否 |
 | core/categoryIcons.ts / currencyCatalog.ts / googleConnectLink.ts / inAppBrowser.ts | 147/60/49/45 | 圖示表、幣別目錄、配對連結、內建瀏覽器偵測 | — | 少數元件／Store | 否 |

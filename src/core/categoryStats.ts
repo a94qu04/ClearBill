@@ -1,5 +1,6 @@
 import type { Transaction } from '@/schemas/ledgerSchema'
 import { fromMinorUnits, toMinorUnits } from '@/core/currency'
+import { computeTxLedgerBreakdown } from '@/core/memberLedger'
 
 export interface CategoryStatItem {
   categoryKey: string
@@ -40,20 +41,22 @@ export function calculateCategoryStats(
     if (tx.isDeleted) continue
     if (tx.type !== 'expense' && tx.type !== 'refund') continue
 
-    const rate = tx.exchangeRateToBase > 0 ? tx.exchangeRateToBase : 1
-    const direction = tx.type === 'refund' ? -1 : 1
-
-    // 若有拆帳明細則與 settleUpEngine 相同以各分攤單位加總，確保完全一致
-    let txBaseUnits = 0
+    // 與 settleUpEngine / memberLedger 共用同一套拆解與四捨五入邏輯（整筆 origShareTotal * rate 一次換算），
+    // 確保各分類加總與專案總支出嚴格一致、不因逐人四捨五入產生尾差
+    let signedUnits = 0
     if (tx.splitConfig && tx.splitConfig.shares.length > 0) {
-      for (const share of tx.splitConfig.shares) {
-        txBaseUnits += toMinorUnits(share.finalAmount * rate, currency)
-      }
+      const breakdown = computeTxLedgerBreakdown(tx, currency)
+      if (!breakdown) continue
+      signedUnits = breakdown.direction * breakdown.totalShareUnits
     } else {
-      txBaseUnits = toMinorUnits(tx.amount * rate, currency)
+      const rate =
+        Number.isFinite(tx.exchangeRateToBase) && tx.exchangeRateToBase > 0
+          ? tx.exchangeRateToBase
+          : 1
+      const direction = tx.type === 'refund' ? -1 : 1
+      signedUnits = direction * toMinorUnits(tx.amount * rate, currency)
     }
 
-    const signedUnits = direction * txBaseUnits
     totalNetUnits += signedUnits
     unitByCategory.set(
       tx.categoryKey,

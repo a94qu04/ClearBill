@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowLeftRight,
@@ -41,8 +41,38 @@ const { t, locale } = useI18n()
 const store = useLedgerStore()
 
 const rateSettingsExpanded = ref(false)
-const currencyGuideOpen = ref(false)
+const currencyGuidePinned = ref(false)
+const currencyGuideHovered = ref(false)
+const currencyGuideRef = ref<HTMLElement | null>(null)
 const customSettleRateDrafts = ref<Record<string, string>>({})
+
+const isCurrencyGuideVisible = computed(
+  () => currencyGuidePinned.value || currencyGuideHovered.value,
+)
+
+function handleDocumentPointerDown(event: MouseEvent) {
+  if (!currencyGuidePinned.value) return
+  const target = event.target as Node | null
+  if (currencyGuideRef.value && target && !currencyGuideRef.value.contains(target)) {
+    currencyGuidePinned.value = false
+  }
+}
+
+function handleDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && currencyGuidePinned.value) {
+    currencyGuidePinned.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', handleDocumentPointerDown)
+  document.addEventListener('keydown', handleDocumentKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleDocumentPointerDown)
+  document.removeEventListener('keydown', handleDocumentKeydown)
+})
 
 const currentRateMode = computed<'per_tx' | 'live' | 'custom'>(() =>
   store.getProjectSettlementRateMode(props.project),
@@ -52,6 +82,29 @@ const currentRateModeLabel = computed(() => {
   if (currentRateMode.value === 'live') return t('rates.modeLive')
   if (currentRateMode.value === 'custom') return t('rates.modeCustom')
   return t('rates.modePerTx')
+})
+
+const currentRateBasisDescription = computed(() => {
+  if (currentRateMode.value === 'live') {
+    return t('rates.basisLive')
+  }
+  if (currentRateMode.value === 'custom') {
+    return t('rates.basisCustom')
+  }
+  if (props.isCrossCurrencySettlement) {
+    if (props.baseToSettlementRate !== null) {
+      return t('rates.basisPerTxCrossBase', {
+        base: props.project.baseCurrency,
+        rate: props.baseToSettlementRate,
+        target: props.settlementCurrency,
+      })
+    }
+    return t('rates.basisPerTxCrossBaseMissing', {
+      base: props.project.baseCurrency,
+      target: props.settlementCurrency,
+    })
+  }
+  return t('rates.basisPerTxSameBase')
 })
 
 const settlementCurrencyChoices = computed<string[]>(() => {
@@ -247,117 +300,140 @@ async function handleRefreshRatesInSettle() {
 
 <template>
   <section
-    class="space-y-2.5 rounded-2xl bg-white px-3.5 py-3 shadow-sm dark:bg-[#1C1C1E] sm:space-y-3 sm:p-4"
+    class="space-y-2.5 rounded-2xl bg-white px-3.5 py-3 shadow-sm dark:bg-[#1C1C1E] sm:p-4"
   >
-    <!-- 頂端標題列：消費結構統計 ＋ 一鍵分享 -->
-    <div class="flex items-center justify-between gap-2.5">
+    <!-- 頂端整合標題與控制列：消費結構統計 ＋ 結帳幣別／換算基準 Tooltip／匯率模式 ＋ 一鍵分享 -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex min-w-0 items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
         <PieChart class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <span class="truncate">{{ t('stats.title') }}</span>
       </div>
 
-      <button
-        type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 sm:px-4 sm:py-2"
-        @click="emit('openShareSheet')"
-      >
-        <Share2 class="h-3.5 w-3.5" />
-        <span>{{ t('share.button') }}</span>
-      </button>
-    </div>
-
-    <!-- 整合：專案總支出內容 -->
-    <div class="min-w-0">
-      <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-        {{ t('settle.projectTotalSpend') }}
-      </div>
-      <div class="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-        <span class="inline-flex items-baseline gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
-          <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.5em] font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-            {{ settlementCurrency }}
+      <div class="flex flex-wrap items-center justify-end gap-1.5">
+        <!-- 緊湊結帳幣別工具膠囊 ＋ 換算基準 Hover/Click Tooltip -->
+        <div class="inline-flex h-7 items-center gap-1 rounded-full bg-slate-100 px-2 dark:bg-[#2C2C2E]">
+          <ArrowLeftRight class="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span class="hidden text-[11px] font-semibold text-slate-600 dark:text-slate-300 sm:inline">
+            {{ t('rates.settlementCurrencyLabel') }}
           </span>
-          <span>
-            {{ fmtNum(settleUp.totalProjectExpense, settlementCurrency) }}
-          </span>
-        </span>
-        <span
-          v-if="isCrossCurrencySettlement && baseSettleUp"
-          class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 dark:bg-[#2C2C2E] dark:text-slate-300"
-        >
-          {{
-            t('rates.baseAmountTag', {
-              amount: `${project.baseCurrency} ${fmtNum(baseSettleUp.totalProjectExpense, project.baseCurrency)}`,
-            })
-          }}
-        </span>
-      </div>
-    </div>
-
-    <!-- 緊湊單行結帳幣別選擇與按需展開匯率列（手機省空間不換行） -->
-    <div class="flex items-center justify-between gap-1.5 border-t border-slate-100 pt-2 dark:border-white/10">
-      <div class="flex min-w-0 items-center gap-1.5">
-        <ArrowLeftRight class="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-        <span class="shrink-0 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-          {{ t('rates.settlementCurrencyLabel') }}
-        </span>
-        <select
-          :value="settlementCurrency"
-          :aria-label="t('rates.settlementCurrencyLabel')"
-          class="h-6 rounded-md bg-emerald-500/12 px-1.5 text-[11px] font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300"
-          @change="handleChangeSettlementCurrency"
-        >
-          <option
-            v-for="code in settlementCurrencyChoices"
-            :key="code"
-            :value="code"
+          <select
+            :value="settlementCurrency"
+            :aria-label="t('rates.settlementCurrencyLabel')"
+            class="h-5 cursor-pointer rounded bg-emerald-500/12 px-1 text-[11px] font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300"
+            @change="handleChangeSettlementCurrency"
           >
-            {{ code }}
-          </option>
-        </select>
+            <option
+              v-for="code in settlementCurrencyChoices"
+              :key="code"
+              :value="code"
+            >
+              {{ code }}
+            </option>
+          </select>
+
+          <div
+            ref="currencyGuideRef"
+            class="relative inline-flex items-center"
+            @mouseenter="currencyGuideHovered = true"
+            @mouseleave="currencyGuideHovered = false"
+          >
+            <button
+              type="button"
+              :aria-label="t('rates.currencyGuideToggle')"
+              :aria-expanded="isCurrencyGuideVisible"
+              class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
+              :class="isCurrencyGuideVisible ? 'bg-slate-200/80 text-emerald-600 dark:bg-white/15 dark:text-emerald-400' : ''"
+              @click.stop="currencyGuidePinned = !currencyGuidePinned"
+              @focus="currencyGuideHovered = true"
+              @blur="currencyGuideHovered = false"
+            >
+              <Info class="h-3.5 w-3.5" />
+            </button>
+
+            <!-- Hover / Click 浮動 Tooltip：說明目前換算基準與雙幣別定位 -->
+            <div
+              v-if="isCurrencyGuideVisible"
+              role="tooltip"
+              class="absolute right-0 top-full z-30 mt-2 w-64 space-y-2 rounded-xl border border-slate-200/90 bg-white p-3 text-left text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[#2C2C2E] dark:text-slate-200 sm:w-72"
+            >
+              <div class="space-y-0.5">
+                <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                  {{ t('rates.currentBasisLabel') }} · {{ currentRateModeLabel }}
+                </div>
+                <p class="font-medium text-slate-800 dark:text-slate-100">
+                  {{ currentRateBasisDescription }}
+                </p>
+              </div>
+              <div class="space-y-1.5 border-t border-slate-100 pt-2 dark:border-white/10">
+                <div class="flex items-start gap-1.5">
+                  <span class="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                    {{ t('rates.guideBaseLabel', { currency: project.baseCurrency }) }}
+                  </span>
+                  <span class="min-w-0 flex-1 text-[10px] text-slate-500 dark:text-slate-300">
+                    {{ t('rates.guideBaseDesc') }}
+                  </span>
+                </div>
+                <div class="flex items-start gap-1.5">
+                  <span class="mt-0.5 shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                    {{ t('rates.guideSettleLabel', { currency: settlementCurrency }) }}
+                  </span>
+                  <span class="min-w-0 flex-1 text-[10px] text-slate-500 dark:text-slate-300">
+                    {{ t('rates.guideSettleDesc') }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button
+          v-if="foreignCurrenciesInProject.length > 0"
+          type="button"
+          class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-200/80 dark:bg-[#2C2C2E] dark:text-slate-300 dark:hover:bg-white/15"
+          :class="rateSettingsExpanded ? 'ring-1 ring-emerald-500/40 text-emerald-700 dark:text-emerald-300' : ''"
+          @click="rateSettingsExpanded = !rateSettingsExpanded"
+        >
+          <span>{{ currentRateModeLabel }}</span>
+          <ChevronDown
+            class="h-3 w-3 shrink-0 transition-transform"
+            :class="rateSettingsExpanded ? 'rotate-180' : ''"
+          />
+        </button>
+
         <button
           type="button"
-          :aria-label="t('rates.currencyGuideToggle')"
-          :aria-expanded="currencyGuideOpen"
-          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/10 dark:hover:text-slate-200"
-          :class="currencyGuideOpen ? 'bg-slate-100 text-emerald-600 dark:bg-white/10 dark:text-emerald-400' : ''"
-          @click="currencyGuideOpen = !currencyGuideOpen"
+          class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-2.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 sm:px-3"
+          @click="emit('openShareSheet')"
         >
-          <Info class="h-3.5 w-3.5" />
+          <Share2 class="h-3 w-3" />
+          <span>{{ t('share.button') }}</span>
         </button>
       </div>
-
-      <button
-        v-if="foreignCurrenciesInProject.length > 0"
-        type="button"
-        class="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-200/80 dark:bg-[#2C2C2E] dark:text-slate-300 dark:hover:bg-white/15"
-        @click="rateSettingsExpanded = !rateSettingsExpanded"
-      >
-        <span class="hidden sm:inline">{{ t('rates.settingsToggleShort') }} ·</span>
-        <span>{{ currentRateModeLabel }}</span>
-        <ChevronDown
-          class="h-3 w-3 shrink-0 transition-transform"
-          :class="rateSettingsExpanded ? 'rotate-180' : ''"
-        />
-      </button>
     </div>
 
-    <!-- 記帳幣別 vs 結帳幣別 一眼對照小卡（點擊 i 圖示展開，平常不佔畫面） -->
-    <div
-      v-if="currencyGuideOpen"
-      class="space-y-1.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-600 dark:bg-[#2C2C2E] dark:text-slate-300"
-    >
-      <div class="flex items-start gap-2">
-        <span class="mt-0.5 shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
-          {{ t('rates.guideBaseLabel', { currency: project.baseCurrency }) }}
+    <!-- 緊湊專案總支出摘要列 -->
+    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+        {{ t('settle.projectTotalSpend') }}
+      </span>
+      <span class="inline-flex items-baseline gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
+        <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.5em] font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+          {{ settlementCurrency }}
         </span>
-        <span class="min-w-0 flex-1">{{ t('rates.guideBaseDesc') }}</span>
-      </div>
-      <div class="flex items-start gap-2">
-        <span class="mt-0.5 shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-          {{ t('rates.guideSettleLabel', { currency: settlementCurrency }) }}
+        <span>
+          {{ fmtNum(settleUp.totalProjectExpense, settlementCurrency) }}
         </span>
-        <span class="min-w-0 flex-1">{{ t('rates.guideSettleDesc') }}</span>
-      </div>
+      </span>
+      <span
+        v-if="isCrossCurrencySettlement && baseSettleUp"
+        class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-slate-500 dark:bg-[#2C2C2E] dark:text-slate-300"
+      >
+        {{
+          t('rates.baseAmountTag', {
+            amount: `${project.baseCurrency} ${fmtNum(baseSettleUp.totalProjectExpense, project.baseCurrency)}`,
+          })
+        }}
+      </span>
     </div>
 
     <!-- 按需展開之三模式結算匯率抽屜（原匯率永久保留，不佔平常畫面空間） -->

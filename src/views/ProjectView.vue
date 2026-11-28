@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import {
   Archive,
   Check,
+  ChevronDown,
   CloudOff,
   Plus,
   Users,
@@ -127,71 +128,73 @@ defineExpose({
   <!-- 分帳專案工作區 -->
   <div class="space-y-4">
     <section
-      class="relative space-y-3 overflow-hidden rounded-3xl bg-slate-900 px-5 py-4 text-white shadow-sm dark:bg-[#1C1C1E]"
+      class="relative space-y-2 overflow-hidden rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-sm dark:bg-[#1C1C1E] sm:rounded-3xl sm:px-5 sm:py-3.5"
       :style="getProjectCardStyle(project)"
     >
       <div
         v-if="project.cardCoverImage"
         class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/55 to-slate-950/45"
       />
+      <!-- 第 1 行：專案名稱 ＋ 累計支出（緊湊單行，避免過高擠壓下方內容） -->
       <div class="relative z-10 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-emerald-400">
-            <button
-              type="button"
-              :title="getHumanMembers(project).map((m) => m.name).join('、')"
-              class="inline-flex items-center gap-1.5 rounded-full transition hover:opacity-90"
-              @click="emit('update:activeTab', 'settings')"
-            >
-              <span class="inline-flex items-center -space-x-1">
-                <MemberAvatar
-                  v-for="m in getHumanMembers(project).slice(0, 6)"
-                  :key="m.id"
-                  :name="m.name"
-                  :color="m.avatarColor"
-                  :image="m.avatarImage"
-                  size="xs"
-                  ring
-                />
-                <span
-                  v-if="getHumanMembers(project).length > 6"
-                  class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
-                >
-                  +{{ getHumanMembers(project).length - 6 }}
-                </span>
-              </span>
-              <span>
-                {{ t('project.memberCount', { count: getHumanMembers(project).length }) }}
-                · {{ t('project.baseCurrencyBadge', { currency: project.baseCurrency }) }}
-              </span>
-            </button>
-            <span
-              v-if="project.isArchived"
-              class="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
-            >
-              <Archive class="h-3 w-3" />
-              <span>{{ t('project.archivedBadge') }}</span>
-            </span>
-          </div>
-          <div class="mt-0.5 truncate text-lg font-bold">{{ project.name }}</div>
+        <div class="flex min-w-0 items-center gap-2">
+          <h1 class="truncate text-base font-bold tracking-tight sm:text-lg">
+            {{ project.name }}
+          </h1>
+          <span
+            v-if="project.isArchived"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+          >
+            <Archive class="h-3 w-3" />
+            <span>{{ t('project.archivedBadge') }}</span>
+          </span>
         </div>
-        <div class="shrink-0 text-right">
-          <div class="text-[11px] text-slate-300">{{ t('project.totalSpent') }}</div>
-          <div class="text-xl font-extrabold tabular-nums text-emerald-400">
+        <div class="flex shrink-0 items-baseline gap-1.5 text-right">
+          <span class="text-[11px] text-slate-300">{{ t('project.totalSpent') }}</span>
+          <span class="text-lg font-extrabold tabular-nums text-emerald-400 sm:text-xl">
             <MoneyText
               :amount="activeProjectTotalSpent"
               :currency="project.baseCurrency"
             />
-          </div>
+          </span>
         </div>
       </div>
 
-      <!-- 多人即時協作共享狀態（靠左）＋ 公費餘額／優先支出合併膠囊（靠右） -->
-      <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2.5">
-        <div class="flex min-w-0 flex-wrap items-center gap-2">
+      <!-- 第 2 行：成員／記帳幣別／即時共享（靠左）＋ 公費餘額與優先墊付獨立標籤（靠右） -->
+      <div class="relative z-10 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 border-t border-white/10 pt-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition"
+            :title="getHumanMembers(project).map((m) => m.name).join('、')"
+            class="inline-flex items-center gap-1.5 rounded-full text-[11px] font-medium text-emerald-400 transition hover:opacity-90"
+            @click="emit('update:activeTab', 'settings')"
+          >
+            <span class="inline-flex items-center -space-x-1">
+              <MemberAvatar
+                v-for="m in getHumanMembers(project).slice(0, 6)"
+                :key="m.id"
+                :name="m.name"
+                :color="m.avatarColor"
+                :image="m.avatarImage"
+                size="xs"
+                ring
+              />
+              <span
+                v-if="getHumanMembers(project).length > 6"
+                class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
+              >
+                +{{ getHumanMembers(project).length - 6 }}
+              </span>
+            </span>
+            <span>
+              {{ t('project.memberCount', { count: getHumanMembers(project).length }) }}
+              · {{ t('project.baseCurrencyBadge', { currency: project.baseCurrency }) }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition"
             :class="
               project.syncMeta?.mode === 'firestore'
                 ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
@@ -202,11 +205,11 @@ defineExpose({
             <template v-if="project.syncMeta?.mode === 'firestore'">
               <CloudOff
                 v-if="store.syncStatusByProject[project.id] === 'offline'"
-                class="h-3.5 w-3.5 text-amber-300"
+                class="h-3 w-3 text-amber-300"
               />
               <span
                 v-else
-                class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]"
+                class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]"
               />
               <span>
                 {{
@@ -219,14 +222,14 @@ defineExpose({
               </span>
             </template>
             <template v-else>
-              <Users class="h-3.5 w-3.5 text-emerald-400" />
+              <Users class="h-3 w-3 text-emerald-400" />
               <span>{{ t('realtime.entryInviteButton') }}</span>
             </template>
           </button>
 
           <span
             v-if="activeProjectMyMember"
-            class="inline-flex max-w-[120px] items-center gap-1.5 truncate text-[11px] text-slate-300"
+            class="inline-flex max-w-[110px] items-center gap-1 truncate text-[11px] text-slate-300"
           >
             <MemberAvatar
               :name="activeProjectMyMember.name"
@@ -240,30 +243,23 @@ defineExpose({
           </span>
         </div>
 
-        <!-- 公費餘額 ＋ 優先支出單一合併膠囊（0 元一樣顯示，整體靠右對齊） -->
-        <div
-          class="ml-auto inline-flex items-center gap-1 rounded-full p-0.5 text-[11px] font-bold transition"
-          :class="
-            activeProjectPoolSummary.netAmount > 0
-              ? 'bg-rose-500/20 ring-1 ring-rose-400/40'
-              : activeProjectPoolSummary.netAmount < 0
-                ? 'bg-teal-500/20 ring-1 ring-teal-400/35'
-                : 'bg-white/10 ring-1 ring-white/20'
-          "
-        >
+        <!-- 拆分後的兩個獨立輕量化膠囊：公費餘額狀態標籤 ＋ 優先墊付可切換設定按鈕 -->
+        <div class="ml-auto flex flex-wrap items-center gap-1.5 text-[11px]">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full py-1 pl-2.5 pr-1.5 transition hover:bg-white/10"
+            class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold transition hover:brightness-110 active:scale-95"
             :class="
               activeProjectPoolSummary.netAmount > 0
-                ? 'text-rose-200'
-                : 'text-teal-200'
+                ? 'bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/35'
+                : activeProjectPoolSummary.netAmount < 0
+                  ? 'bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/30'
+                  : 'bg-white/10 text-slate-200 ring-1 ring-white/15'
             "
             @click="emit('openPoolCollect')"
           >
-            <Wallet class="h-3.5 w-3.5 shrink-0" />
+            <Wallet class="h-3 w-3 shrink-0" />
             <span>{{ t('pool.balanceShort') }}</span>
-            <span class="tabular-nums">
+            <span class="font-bold tabular-nums">
               <MoneyText
                 :amount="Math.abs(activeProjectPoolSummary.netAmount)"
                 :currency="activeProjectPoolSummary.currency"
@@ -275,17 +271,17 @@ defineExpose({
           <button
             type="button"
             :aria-pressed="activeProjectPoolSummary.preferPoolPayer"
-            class="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition active:scale-95"
+            class="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold transition active:scale-95"
             :class="
               activeProjectPoolSummary.preferPoolPayer
-                ? 'bg-teal-800 text-white shadow-inner ring-1 ring-teal-300/60 hover:bg-teal-700'
-                : 'bg-slate-100 text-slate-700 shadow-sm hover:bg-white'
+                ? 'bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/50 hover:bg-emerald-500/35'
+                : 'bg-white/12 text-slate-200 ring-1 ring-white/20 hover:bg-white/20'
             "
             @click="handleTogglePreferPoolPayer"
           >
             <Check
               v-if="activeProjectPoolSummary.preferPoolPayer"
-              class="h-3 w-3 shrink-0"
+              class="h-3 w-3 shrink-0 text-emerald-300"
             />
             <span>
               {{
@@ -294,6 +290,10 @@ defineExpose({
                   : t('pool.preferPayInactive')
               }}
             </span>
+            <ChevronDown
+              v-if="!activeProjectPoolSummary.preferPoolPayer"
+              class="h-3 w-3 shrink-0 opacity-75"
+            />
           </button>
         </div>
       </div>
