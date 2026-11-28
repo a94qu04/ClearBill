@@ -137,6 +137,15 @@ export const TransactionSchema = z.object({
 })
 export type Transaction = z.infer<typeof TransactionSchema>
 
+/** 成員綁定識別資訊（紀錄綁定者之 Google 帳號、IP 與裝置 ID，同步至共享專案防止重複綁定與他人竄改） */
+export const MemberBindingSchema = z.object({
+  googleEmail: z.string().trim().toLowerCase().max(120).optional(),
+  ipAddress: z.string().trim().max(64).optional(),
+  deviceId: z.string().trim().min(1).max(64),
+  boundAt: z.number().int().nonnegative(),
+})
+export type MemberBinding = z.infer<typeof MemberBindingSchema>
+
 /** 專案成員結構 */
 export const ProjectMemberSchema = z.object({
   id: z.string().trim().min(1, '成員 ID 不可為空'),
@@ -148,6 +157,8 @@ export const ProjectMemberSchema = z.object({
   paymentInfo: z.string().trim().max(120).optional(),
   /** 選填：是否為專案「公費袋（公積金）」虛擬成員 */
   isPool: z.boolean().optional(),
+  /** 選填：成員綁定鎖定資訊（綁定後僅綁定者可修改名稱、大頭貼與收款帳號，並限制同帳號／同 IP 單一綁定） */
+  boundBy: MemberBindingSchema.optional(),
 })
 export type ProjectMember = z.infer<typeof ProjectMemberSchema>
 

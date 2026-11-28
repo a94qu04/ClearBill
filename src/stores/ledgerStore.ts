@@ -31,6 +31,21 @@ import {
 } from '@/core/migrationEngine'
 import { assertSplitInvariant } from '@/core/splitInvariant'
 import {
+  canActorBindMember,
+  canActorEditMemberProfile,
+  canActorUnbindMember,
+  createMemberBinding,
+  isMemberBoundByActor,
+  isMemberBoundByOther,
+  type BindMemberCheckResult,
+  type CurrentActorIdentity,
+} from '@/core/memberBinding'
+import {
+  getCachedPublicIp,
+  getOrCreateLocalDeviceId,
+  resolvePublicIpAddress,
+} from '@/services/actorIdentityService'
+import {
   collectRealtimeOutboxEntriesFromMerge,
   createLedgerBackupPayload,
   createSingleProjectBackupPayload,
@@ -220,6 +235,28 @@ export const useLedgerStore = defineStore('ledger', () => {
     googleDriveStore.markGoogleDriveDirty()
   })
 
+  const currentPublicIp = ref<string | undefined>(getCachedPublicIp())
+
+  const currentActorIdentity = computed<CurrentActorIdentity>(() => ({
+    googleEmail: googleDriveStore.googleDriveAccount?.email?.trim().toLowerCase() || undefined,
+    ipAddress: currentPublicIp.value,
+    deviceId: getOrCreateLocalDeviceId(),
+  }))
+
+  async function ensureCurrentActorIdentity(): Promise<CurrentActorIdentity> {
+    if (!currentPublicIp.value) {
+      const resolved = await resolvePublicIpAddress()
+      if (resolved) {
+        currentPublicIp.value = resolved
+      }
+    }
+    return {
+      googleEmail: googleDriveStore.googleDriveAccount?.email?.trim().toLowerCase() || undefined,
+      ipAddress: currentPublicIp.value,
+      deviceId: getOrCreateLocalDeviceId(),
+    }
+  }
+
   realtimeSyncStore.bindLedgerContext({
     projects,
     transactions,
@@ -229,6 +266,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     persistActiveProjectId,
     saveUserPrefs: userPrefsStore.saveUserPrefs,
     toPlainClone,
+    ensureCurrentActorIdentity,
   })
 
   // ==================== 專案與交易衍生視圖 ====================
@@ -606,13 +644,15 @@ export const useLedgerStore = defineStore('ledger', () => {
         if (!myId) continue
         const targetMember = proj.members.find((m) => m.id === myId)
         if (!targetMember) continue
-        await updateProjectMember(proj.id, myId, {
+        const saved = await updateProjectMember(proj.id, myId, {
           name: next.displayName || targetMember.name,
           avatarColor: next.avatarColor,
           avatarImage: next.avatarImage ?? null,
           paymentInfo: next.paymentInfo ?? null,
         })
-        updatedProjectsCount += 1
+        if (saved) {
+          updatedProjectsCount += 1
+        }
       }
     }
     return updatedProjectsCount
@@ -621,6 +661,7 @@ export const useLedgerStore = defineStore('ledger', () => {
   // ==================== IndexedDB 初始化與專案／成員 CRUD ====================
   async function initFromIndexedDb(): Promise<void> {
     if (isLoaded.value) return
+    void ensureCurrentActorIdentity()
     try {
       const [rawProjects, rawTransactions] = await Promise.all([
         normalVaultDb.projects.toArray(),
@@ -1007,6 +1048,11 @@ export const useLedgerStore = defineStore('ledger', () => {
       (p) => p.id === projectId && !p.isDeleted,
     )
     if (!existing) return null
+    const targetMember = existing.members.find((m) => m.id === memberId)
+    if (!targetMember) return null
+    if (!canActorEditMemberProfile(targetMember, currentActorIdentity.value)) {
+      return null
+    }
     if (
       patch.name !== undefined &&
       patch.name.trim() &&
@@ -1083,10 +1129,105 @@ export const useLedgerStore = defineStore('ledger', () => {
     })
   }
 
+  function canEditProjectMember(member: ProjectMember): boolean {
+    return canActorEditMemberProfile(member, currentActorIdentity.value)
+  }
+
+  function isProjectMemberBoundByMe(member: ProjectMember): boolean {
+    return isMemberBoundByActor(member, currentActorIdentity.value)
+  }
+
+  function isProjectMemberBoundByOther(member: ProjectMember): boolean {
+    return isMemberBoundByOther(member, currentActorIdentity.value)
+  }
+
+  async function bindProjectMember(
+    projectId: string,
+    memberId: string,
+  ): Promise<BindMemberCheckResult> {
+    const existing = projects.value.find(
+      (p) => p.id === projectId && !p.isDeleted,
+    )
+    if (!existing) return { ok: false, reason: 'member_not_found' }
+    const actor = await ensureCurrentActorIdentity()
+    const check = canActorBindMember(existing.members, memberId, actor)
+    if (!check.ok) return check
+
+    const now = Date.now()
+    const binding = createMemberBinding(actor, now)
+    const updated: Project = {
+      ...existing,
+      members: existing.members.map((m) =>
+        m.id === memberId ? { ...m, boundBy: binding } : { ...m },
+      ),
+      ...(existing.syncMeta
+        ? { syncMeta: { ...existing.syncMeta, myMemberId: memberId } }
+        : {}),
+      updatedAt: now,
+    }
+    const saved = await saveProjectToNormalVault(updated)
+    projects.value = projects.value.map((p) => (p.id === projectId ? saved : p))
+    await realtimeSyncStore.enqueueAndFlushProjectChange(
+      projectId,
+      'project',
+      saved.id,
+      saved.updatedAt,
+    )
+    googleDriveStore.markGoogleDriveDirty()
+    return { ok: true }
+  }
+
+  async function unbindProjectMember(
+    projectId: string,
+    memberId: string,
+  ): Promise<{ ok: boolean; reason?: 'not_found' | 'not_owner' }> {
+    const existing = projects.value.find(
+      (p) => p.id === projectId && !p.isDeleted,
+    )
+    if (!existing) return { ok: false, reason: 'not_found' }
+    const target = existing.members.find((m) => m.id === memberId)
+    if (!target || !target.boundBy) return { ok: false, reason: 'not_found' }
+    const actor = await ensureCurrentActorIdentity()
+    if (!canActorUnbindMember(target, actor)) {
+      return { ok: false, reason: 'not_owner' }
+    }
+
+    const now = Date.now()
+    const nextSyncMeta = existing.syncMeta
+      ? {
+          ...existing.syncMeta,
+          myMemberId:
+            existing.syncMeta.myMemberId === memberId
+              ? undefined
+              : existing.syncMeta.myMemberId,
+        }
+      : undefined
+    const updated: Project = {
+      ...existing,
+      members: existing.members.map((m) => {
+        if (m.id !== memberId) return { ...m }
+        const { boundBy: _removed, ...rest } = m
+        return rest
+      }),
+      ...(nextSyncMeta ? { syncMeta: nextSyncMeta } : {}),
+      updatedAt: now,
+    }
+    const saved = await saveProjectToNormalVault(updated)
+    projects.value = projects.value.map((p) => (p.id === projectId ? saved : p))
+    await realtimeSyncStore.enqueueAndFlushProjectChange(
+      projectId,
+      'project',
+      saved.id,
+      saved.updatedAt,
+    )
+    googleDriveStore.markGoogleDriveDirty()
+    return { ok: true }
+  }
+
   async function removeProjectMember(
     projectId: string,
     memberId: string,
-  ): Promise<{ ok: boolean; reason?: 'last_member' | 'in_use' }> {
+  ): Promise<{ ok: boolean; reason?: 'last_member' | 'in_use' | 'bound_by_other' }> {
     const existing = projects.value.find(
       (p) => p.id === projectId && !p.isDeleted,
     )
@@ -1094,6 +1235,10 @@ export const useLedgerStore = defineStore('ledger', () => {
 
     const targetMember = existing.members.find((m) => m.id === memberId)
     if (!targetMember) return { ok: false }
+
+    if (isMemberBoundByOther(targetMember, currentActorIdentity.value)) {
+      return { ok: false, reason: 'bound_by_other' }
+    }
 
     const humanMemberCount = existing.members.filter((m) => !m.isPool).length
     if (
@@ -1900,6 +2045,13 @@ export const useLedgerStore = defineStore('ledger', () => {
     addProjectMember,
     updateProjectMember,
     removeProjectMember,
+    currentActorIdentity,
+    ensureCurrentActorIdentity,
+    canEditProjectMember,
+    isProjectMemberBoundByMe,
+    isProjectMemberBoundByOther,
+    bindProjectMember,
+    unbindProjectMember,
     hasDuplicateMemberName,
     saveProjectSplitGroup,
     removeProjectSplitGroup,

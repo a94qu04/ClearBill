@@ -11,6 +11,8 @@ import {
   Copy,
   Link2,
   Loader2,
+  Lock,
+  LockOpen,
   RefreshCw,
   Share2,
   ShieldCheck,
@@ -202,10 +204,59 @@ async function handleEnableSharing() {
 }
 
 async function handleSelectMyMember(memberId: string) {
+  if (!props.project) return
+  if (!isShared.value) {
+    const target = props.project.members.find((m) => m.id === memberId)
+    if (target && store.isProjectMemberBoundByOther(target)) {
+      emit('toast', t('memberBinding.alreadyBoundByOtherError'))
+      return
+    }
+    selectedMyMemberId.value = memberId
+    return
+  }
+  const target = props.project.members.find((m) => m.id === memberId)
+  if (target && store.isProjectMemberBoundByMe(target)) {
+    selectedMyMemberId.value = memberId
+    return
+  }
+  const res = await store.setMyMemberForProject(props.project.id, memberId)
+  if (!res.ok) {
+    if (res.reason === 'already_bound_by_other') {
+      emit('toast', t('memberBinding.alreadyBoundByOtherError'))
+    } else if (res.reason === 'actor_already_bound_another') {
+      const existingName =
+        props.project.members.find((m) => m.id === res.existingMemberId)?.name ?? ''
+      emit(
+        'toast',
+        t('memberBinding.actorAlreadyBoundAnotherError', { name: existingName }),
+      )
+    }
+    return
+  }
   selectedMyMemberId.value = memberId
-  if (!props.project || !isShared.value) return
-  await store.setMyMemberForProject(props.project.id, memberId)
   emit('toast', t('realtime.identityUpdatedToast'))
+}
+
+async function handleUnbindMyMember(memberId: string) {
+  if (!props.project) return
+  const member = props.project.members.find((m) => m.id === memberId)
+  if (!member) return
+  const confirmed = await askConfirm({
+    title: t('memberBinding.unbindConfirmTitle'),
+    message: t('memberBinding.unbindConfirmMessage', { name: member.name }),
+    confirmText: t('memberBinding.unbindButton'),
+    tone: 'primary',
+  })
+  if (!confirmed) return
+  const res = await store.unbindProjectMember(props.project.id, memberId)
+  if (!res.ok) {
+    emit('toast', t('memberBinding.unbindDeniedError'))
+    return
+  }
+  if (selectedMyMemberId.value === memberId) {
+    selectedMyMemberId.value = ''
+  }
+  emit('toast', t('memberBinding.unboundSuccessToast', { name: member.name }))
 }
 
 const { copyText, shareOrCopyText } = useClipboardShare()
@@ -551,33 +602,53 @@ async function handleStopSync() {
             </div>
           </div>
 
-          <!-- 切換本機認領成員身分 -->
+          <!-- 切換本機認領成員身分（已綁定顯示鎖頭，支援解除綁定；同帳號／同 IP 限綁定 1 人） -->
           <div class="space-y-2">
             <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">
               {{ t('realtime.myIdentityLabel') }}
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button
+              <div
                 v-for="m in humanMembers"
                 :key="m.id"
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition"
+                class="inline-flex items-center overflow-hidden rounded-full transition"
                 :class="
-                  selectedMyMemberId === m.id
+                  store.isProjectMemberBoundByMe(m)
                     ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
+                    : store.isProjectMemberBoundByOther(m)
+                      ? 'bg-slate-100/80 text-slate-400 dark:bg-slate-800/60 dark:text-slate-500'
+                      : selectedMyMemberId === m.id
+                        ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
                 "
-                @click="handleSelectMyMember(m.id)"
               >
-                <MemberAvatar
-                  :name="m.name"
-                  :color="m.avatarColor"
-                  :image="m.avatarImage"
-                  size="xs"
-                  ring
-                />
-                <span>{{ m.name }}</span>
-              </button>
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 py-1 pl-1.5 pr-2.5 text-xs font-semibold"
+                  :class="store.isProjectMemberBoundByOther(m) ? 'cursor-not-allowed' : ''"
+                  @click="handleSelectMyMember(m.id)"
+                >
+                  <MemberAvatar
+                    :name="m.name"
+                    :color="m.avatarColor"
+                    :image="m.avatarImage"
+                    size="xs"
+                    ring
+                  />
+                  <span>{{ m.name }}</span>
+                  <Lock v-if="m.boundBy" class="h-3 w-3 shrink-0" />
+                </button>
+                <button
+                  v-if="store.isProjectMemberBoundByMe(m)"
+                  type="button"
+                  :title="t('memberBinding.unbindButton')"
+                  :aria-label="t('memberBinding.unbindButton')"
+                  class="border-l border-white/25 px-2 py-1 text-[10px] font-bold hover:bg-black/10 dark:border-slate-950/20"
+                  @click.stop="handleUnbindMyMember(m.id)"
+                >
+                  <LockOpen class="h-3 w-3" />
+                </button>
+              </div>
             </div>
           </div>
 

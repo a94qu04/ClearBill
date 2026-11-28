@@ -675,5 +675,22 @@
     "undoBatchConfirm": "確定要一次撤銷最近一批共 {count} 筆公費收款（每人 {amount}，合計 {total}）嗎？刪除後仍可從提示或回收桶一鍵復原。",
     "undoBatchConfirmButton": "整批撤銷",
     "batchUndoneToast": "已撤銷該批 {count} 筆公費收款紀錄"
+  },
+  "memberBinding": {
+    "bindButton": "綁定",
+    "unbindButton": "解除綁定",
+    "boundByMeBadge": "已綁定",
+    "boundByOtherBadge": "已鎖定",
+    "boundByMeTooltip": "已由你綁定，僅你可修改此成員的名稱、大頭貼與收款帳號",
+    "boundByOtherTooltip": "已由其他成員綁定鎖定，僅綁定者本人可修改資料",
+    "boundSuccessToast": "已綁定成員「{name}」",
+    "unboundSuccessToast": "已解除「{name}」的綁定",
+    "unbindConfirmTitle": "解除成員綁定",
+    "unbindConfirmMessage": "確定要解除「{name}」的綁定鎖定嗎？解除後其他成員將可認領或編輯此成員資料。",
+    "unbindDeniedError": "僅綁定者本人可以解除綁定",
+    "alreadyBoundByOtherError": "此成員已由其他人綁定，無法重複綁定",
+    "actorAlreadyBoundAnotherError": "同一個 Google 帳號或 IP 無法同時綁定多個成員，請先解除「{name}」的綁定",
+    "actorAlreadyBoundAnotherSimpleError": "同一個 Google 帳號或 IP 無法同時綁定多個成員，請先解除目前綁定",
+    "lockedByOtherEditError": "此成員已由他人綁定，僅綁定者本人可修改名稱、大頭貼或收款帳號"
   }
 }

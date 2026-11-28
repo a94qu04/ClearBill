@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Loader2, UserPlus, Users, X } from 'lucide-vue-next'
+import { Check, Loader2, Lock, UserPlus, Users, X } from 'lucide-vue-next'
 import type { Project, ShareInviteParams, Transaction } from '@/schemas/ledgerSchema'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { useModalLayer } from '@/composables/useModalLayer'
@@ -53,6 +53,14 @@ const remoteHumanMembers = computed(() => {
 })
 
 function resolveSyncError(err: unknown): string {
+  if (err instanceof Error) {
+    if (err.message === 'ERR_MEMBER_ALREADY_BOUND') {
+      return t('memberBinding.alreadyBoundByOtherError')
+    }
+    if (err.message === 'ERR_ACTOR_ALREADY_BOUND') {
+      return t('memberBinding.actorAlreadyBoundAnotherSimpleError')
+    }
+  }
   const code = store.getRealtimeSyncErrorCode(err)
   if (code) {
     const key = `realtime.errors.${code}`
@@ -61,6 +69,10 @@ function resolveSyncError(err: unknown): string {
   }
   return t('realtime.errors.ERR_SYNC_FAILED')
 }
+
+const myAlreadyBoundRemoteMember = computed(() =>
+  remoteHumanMembers.value.find((m) => store.isProjectMemberBoundByMe(m)) ?? null,
+)
 
 async function loadInvitePreview() {
   if (!props.invite) return
@@ -79,6 +91,7 @@ async function loadInvitePreview() {
   needsConfig.value = false
   isLoading.value = true
   try {
+    await store.ensureCurrentActorIdentity()
     const res = await store.fetchSharedProjectForJoin(
       props.invite.shareId,
       props.invite.accessKey,
@@ -87,13 +100,20 @@ async function loadInvitePreview() {
     remoteTransactions.value = res.transactions
     const humans = res.project.members.filter((m) => !m.isPool)
     const claimable = humans.length > 0 ? humans : res.project.members
-    const myName = store.userProfile.displayName.trim().toLowerCase()
-    const matched = myName
-      ? claimable.find((m) => m.name.trim().toLowerCase() === myName)
-      : undefined
-    selectedMemberId.value = matched?.id ?? claimable[0]?.id ?? ''
-    // 僅在預選成員與使用者個人名稱一致時才預設勾選套用頭像，避免不小心覆寫別人名字
-    applyMyProfileOnJoin.value = Boolean(matched && hasCustomUserProfile.value)
+    const alreadyMine = claimable.find((m) => store.isProjectMemberBoundByMe(m))
+    if (alreadyMine) {
+      selectedMemberId.value = alreadyMine.id
+      applyMyProfileOnJoin.value = false
+    } else {
+      const unbound = claimable.filter((m) => !m.boundBy)
+      const myName = store.userProfile.displayName.trim().toLowerCase()
+      const matched = myName
+        ? unbound.find((m) => m.name.trim().toLowerCase() === myName)
+        : undefined
+      selectedMemberId.value = matched?.id ?? unbound[0]?.id ?? ''
+      // 僅在預選成員與使用者個人名稱一致時才預設勾選套用頭像，避免不小心覆寫別人名字
+      applyMyProfileOnJoin.value = Boolean(matched && hasCustomUserProfile.value)
+    }
   } catch (err) {
     errorText.value = resolveSyncError(err)
   } finally {
@@ -269,7 +289,11 @@ async function handleConfirmJoin() {
                 v-for="m in remoteHumanMembers"
                 :key="m.id"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-bold transition"
+                :disabled="
+                  store.isProjectMemberBoundByOther(m) ||
+                  Boolean(myAlreadyBoundRemoteMember && myAlreadyBoundRemoteMember.id !== m.id)
+                "
+                class="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45"
                 :class="
                   selectedMemberId === m.id
                     ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-500/30 dark:bg-emerald-500 dark:text-slate-950'
@@ -294,7 +318,8 @@ async function handleConfirmJoin() {
                   ring
                 />
                 <span>{{ m.name }}</span>
-                <Check v-if="selectedMemberId === m.id" class="h-3.5 w-3.5" />
+                <Lock v-if="m.boundBy" class="h-3 w-3 shrink-0" />
+                <Check v-else-if="selectedMemberId === m.id" class="h-3.5 w-3.5" />
               </button>
             </div>
 
@@ -318,8 +343,11 @@ async function handleConfirmJoin() {
             </label>
           </div>
 
-          <!-- 或是新增自己成為新團員 -->
-          <div class="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <!-- 或是新增自己成為新團員（若同帳號／同 IP 已綁定既有成員則不開放同時新增） -->
+          <div
+            v-if="!myAlreadyBoundRemoteMember"
+            class="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800"
+          >
             <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               <span class="flex items-center gap-1">
                 <UserPlus class="h-3.5 w-3.5" />

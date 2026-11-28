@@ -17,6 +17,13 @@ import {
 } from '@/db/normalVaultDb'
 import { createOutboxFlusher } from '@/core/outboxFlusher'
 import {
+  canActorBindMember,
+  createMemberBinding,
+  findMemberBoundByActor,
+  type BindMemberCheckResult,
+  type CurrentActorIdentity,
+} from '@/core/memberBinding'
+import {
   dequeuePendingDeletionGuard,
   enqueuePendingDeletionGuard,
   filterApprovableRemoteDeletes,
@@ -59,6 +66,7 @@ export interface RealtimeSyncLedgerContext {
   persistActiveProjectId: (id: string | null) => void
   saveUserPrefs: () => void
   toPlainClone: <T>(value: T) => T
+  ensureCurrentActorIdentity: () => Promise<CurrentActorIdentity>
 }
 
 export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
@@ -473,24 +481,45 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
     }
 
     const syncImages = options.syncReceiptImages !== false
+    const actor = await ctx.ensureCurrentActorIdentity()
+    const targetMemberId = options.myMemberId || existing.defaultPayerId
+    let membersForPublish = existing.members.map((m) => ({ ...m }))
+    if (targetMemberId) {
+      const bindCheck = canActorBindMember(membersForPublish, targetMemberId, actor)
+      if (bindCheck.ok) {
+        const binding = createMemberBinding(actor)
+        membersForPublish = membersForPublish.map((m) =>
+          m.id === targetMemberId ? { ...m, boundBy: binding } : m,
+        )
+      }
+    }
+    const projectToPublish: Project = {
+      ...existing,
+      members: membersForPublish,
+      updatedAt: Date.now(),
+    }
     const projTxs = ctx.transactions.value.filter(
       (tx) => tx.projectId === projectId,
     )
-    const published = await publishProjectToFirestore(existing, projTxs, syncImages)
+    const published = await publishProjectToFirestore(
+      projectToPublish,
+      projTxs,
+      syncImages,
+    )
 
     const updated: Project = {
-      ...existing,
-      defaultPayerId: options.myMemberId || existing.defaultPayerId,
+      ...projectToPublish,
+      defaultPayerId: targetMemberId,
       syncMeta: {
         mode: 'firestore',
         shareId: published.shareId,
         accessKey: published.accessKey,
         role: 'owner',
-        myMemberId: options.myMemberId || existing.defaultPayerId,
+        myMemberId: targetMemberId,
         syncReceiptImages: syncImages,
         lastSyncedAt: published.syncedAt,
       },
-      members: existing.members.map((m) => ({ ...m })),
+      members: membersForPublish,
     }
 
     const saved = await saveProjectToNormalVault(updated)
@@ -525,6 +554,7 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
   }): Promise<Project> {
     const ctx = requireContext()
     const now = Date.now()
+    const actor = await ctx.ensureCurrentActorIdentity()
     const plainRemoteProject = ctx.toPlainClone(params.remoteProject)
     const plainRemoteTransactions = ctx.toPlainClone(params.remoteTransactions)
 
@@ -534,6 +564,10 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
 
     const trimmedNewName = params.newMemberName?.trim()
     if (!claimedMemberId && trimmedNewName) {
+      const alreadyBound = findMemberBoundByActor(members, actor)
+      if (alreadyBound) {
+        throw new Error('ERR_ACTOR_ALREADY_BOUND')
+      }
       const createdMember: ProjectMember = {
         id: `m_${members.length + 1}_${now.toString(36)}`,
         name: trimmedNewName,
@@ -546,35 +580,50 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
         ...(ctx.userProfile.value.paymentInfo
           ? { paymentInfo: ctx.userProfile.value.paymentInfo }
           : {}),
+        boundBy: createMemberBinding(actor, now),
       }
       members = [...members, createdMember]
       claimedMemberId = createdMember.id
       projectMemberChanged = true
-    } else if (claimedMemberId && params.applyMyProfile) {
+    } else if (claimedMemberId) {
+      const bindCheck = canActorBindMember(members, claimedMemberId, actor)
+      if (!bindCheck.ok) {
+        if (bindCheck.reason === 'already_bound_by_other') {
+          throw new Error('ERR_MEMBER_ALREADY_BOUND')
+        }
+        if (bindCheck.reason === 'actor_already_bound_another') {
+          throw new Error('ERR_ACTOR_ALREADY_BOUND')
+        }
+      }
       const profile = ctx.userProfile.value
       const hasProfileCustom = Boolean(
-        profile.displayName ||
-          profile.avatarImage ||
-          profile.avatarColor ||
-          profile.paymentInfo,
+        params.applyMyProfile &&
+          (profile.displayName ||
+            profile.avatarImage ||
+            profile.avatarColor ||
+            profile.paymentInfo),
       )
-      if (hasProfileCustom) {
-        members = members.map((m) => {
-          if (m.id !== claimedMemberId) return m
-          return {
-            ...m,
-            name: profile.displayName || m.name,
-            avatarColor: profile.avatarColor || m.avatarColor,
-            ...(profile.avatarImage
-              ? { avatarImage: profile.avatarImage }
-              : {}),
-            ...(profile.paymentInfo
-              ? { paymentInfo: profile.paymentInfo }
-              : {}),
-          }
-        })
-        projectMemberChanged = true
-      }
+      const binding = createMemberBinding(actor, now)
+      members = members.map((m) => {
+        if (m.id !== claimedMemberId) return m
+        return {
+          ...m,
+          ...(hasProfileCustom
+            ? {
+                name: profile.displayName || m.name,
+                avatarColor: profile.avatarColor || m.avatarColor,
+                ...(profile.avatarImage
+                  ? { avatarImage: profile.avatarImage }
+                  : {}),
+                ...(profile.paymentInfo
+                  ? { paymentInfo: profile.paymentInfo }
+                  : {}),
+              }
+            : {}),
+          boundBy: binding,
+        }
+      })
+      projectMemberChanged = true
     }
 
     const existingLocal = ctx.projects.value.find(
@@ -636,26 +685,40 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
   async function setMyMemberForProject(
     projectId: string,
     memberId: string,
-  ): Promise<void> {
+  ): Promise<BindMemberCheckResult> {
     const ctx = requireContext()
     const existing = ctx.projects.value.find(
       (p) => p.id === projectId && !p.isDeleted,
     )
-    if (!existing) return
-    if (!existing.members.some((m) => m.id === memberId)) return
+    if (!existing) return { ok: false, reason: 'member_not_found' }
+    const actor = await ctx.ensureCurrentActorIdentity()
+    const check = canActorBindMember(existing.members, memberId, actor)
+    if (!check.ok) return check
 
+    const now = Date.now()
+    const binding = createMemberBinding(actor, now)
     const updated: Project = {
       ...existing,
       defaultPayerId: memberId,
       syncMeta: existing.syncMeta
         ? { ...existing.syncMeta, myMemberId: memberId }
         : undefined,
-      members: existing.members.map((m) => ({ ...m })),
+      members: existing.members.map((m) =>
+        m.id === memberId ? { ...m, boundBy: binding } : { ...m },
+      ),
+      updatedAt: now,
     }
     const saved = await saveProjectToNormalVault(updated)
     ctx.projects.value = ctx.projects.value.map((p) =>
       p.id === projectId ? saved : p,
     )
+    await enqueueAndFlushProjectChange(
+      projectId,
+      'project',
+      saved.id,
+      saved.updatedAt,
+    )
+    return { ok: true }
   }
 
   async function rotateProjectInviteLink(

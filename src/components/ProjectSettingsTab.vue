@@ -10,6 +10,8 @@ import {
   FileJson,
   ImagePlus,
   Info,
+  Lock,
+  LockOpen,
   Pencil,
   RotateCcw,
   Trash2,
@@ -481,11 +483,49 @@ async function handleAddMember() {
 }
 
 function startEditMember(member: ProjectMember) {
+  if (!store.canEditProjectMember(member)) {
+    emit('toast', t('memberBinding.lockedByOtherEditError'))
+    return
+  }
   editingMemberId.value = member.id
   editingMemberName.value = member.name
   editingMemberColor.value = member.avatarColor || AVATAR_PALETTE[0]
   editingMemberAvatarImage.value = member.avatarImage
   editingMemberPaymentInfo.value = member.paymentInfo ?? ''
+}
+
+async function handleBindMember(member: ProjectMember) {
+  const res = await store.bindProjectMember(props.project.id, member.id)
+  if (!res.ok) {
+    if (res.reason === 'already_bound_by_other') {
+      emit('toast', t('memberBinding.alreadyBoundByOtherError'))
+    } else if (res.reason === 'actor_already_bound_another') {
+      const existingName =
+        props.project.members.find((m) => m.id === res.existingMemberId)?.name ?? ''
+      emit(
+        'toast',
+        t('memberBinding.actorAlreadyBoundAnotherError', { name: existingName }),
+      )
+    }
+    return
+  }
+  emit('toast', t('memberBinding.boundSuccessToast', { name: member.name }))
+}
+
+async function handleUnbindMember(member: ProjectMember) {
+  const confirmed = await askConfirm({
+    title: t('memberBinding.unbindConfirmTitle'),
+    message: t('memberBinding.unbindConfirmMessage', { name: member.name }),
+    confirmText: t('memberBinding.unbindButton'),
+    tone: 'primary',
+  })
+  if (!confirmed) return
+  const res = await store.unbindProjectMember(props.project.id, member.id)
+  if (!res.ok) {
+    emit('toast', t('memberBinding.unbindDeniedError'))
+    return
+  }
+  emit('toast', t('memberBinding.unboundSuccessToast', { name: member.name }))
 }
 
 async function handleMemberAvatarUpload(event: Event) {
@@ -540,6 +580,10 @@ async function handleSaveMemberEdit() {
 }
 
 async function handleRemoveMember(member: ProjectMember) {
+  if (store.isProjectMemberBoundByOther(member)) {
+    emit('toast', t('memberBinding.lockedByOtherEditError'))
+    return
+  }
   const confirmed = await askConfirm({
     title: t('home.deleteTx'),
     message: `${t('home.deleteTx')}「${member.name}」？`,
@@ -553,6 +597,8 @@ async function handleRemoveMember(member: ProjectMember) {
       emit('toast', t('project.memberDeleteLastError'))
     } else if (res.reason === 'in_use') {
       emit('toast', t('project.memberDeleteInUseError'))
+    } else if (res.reason === 'bound_by_other') {
+      emit('toast', t('memberBinding.lockedByOtherEditError'))
     }
     return
   }
@@ -999,6 +1045,29 @@ function handleExportProjectJson() {
                     {{ member.name }}
                   </span>
                   <span
+                    v-if="member.boundBy"
+                    :title="
+                      store.isProjectMemberBoundByMe(member)
+                        ? t('memberBinding.boundByMeTooltip')
+                        : t('memberBinding.boundByOtherTooltip')
+                    "
+                    class="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold"
+                    :class="
+                      store.isProjectMemberBoundByMe(member)
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                        : 'bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
+                    "
+                  >
+                    <Lock class="h-2.5 w-2.5" />
+                    <span>
+                      {{
+                        store.isProjectMemberBoundByMe(member)
+                          ? t('memberBinding.boundByMeBadge')
+                          : t('memberBinding.boundByOtherBadge')
+                      }}
+                    </span>
+                  </span>
+                  <span
                     v-if="member.isPool"
                     class="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold text-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
                   >
@@ -1111,10 +1180,38 @@ function handleExportProjectJson() {
                 <span>{{ t('project.defaultPayerShort') }}</span>
               </button>
 
+              <!-- 綁定／解除綁定按鈕（非公費袋成員） -->
+              <button
+                v-if="!member.isPool && store.isProjectMemberBoundByMe(member)"
+                type="button"
+                :title="t('memberBinding.unbindButton')"
+                class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300"
+                @click="handleUnbindMember(member)"
+              >
+                <LockOpen class="h-3 w-3" />
+                <span>{{ t('memberBinding.unbindButton') }}</span>
+              </button>
+              <button
+                v-else-if="!member.isPool && !member.boundBy"
+                type="button"
+                :title="t('memberBinding.bindButton')"
+                class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-emerald-500/15 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-emerald-300"
+                @click="handleBindMember(member)"
+              >
+                <Lock class="h-3 w-3" />
+                <span>{{ t('memberBinding.bindButton') }}</span>
+              </button>
+
               <button
                 type="button"
                 :aria-label="t('home.editTx')"
-                class="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-950/60"
+                :disabled="!store.canEditProjectMember(member)"
+                :title="
+                  !store.canEditProjectMember(member)
+                    ? t('memberBinding.lockedByOtherEditError')
+                    : t('home.editTx')
+                "
+                class="rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-emerald-950/60"
                 @click="startEditMember(member)"
               >
                 <Pencil class="h-3.5 w-3.5" />
@@ -1122,7 +1219,13 @@ function handleExportProjectJson() {
               <button
                 type="button"
                 :aria-label="t('home.deleteTx')"
-                class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                :disabled="store.isProjectMemberBoundByOther(member)"
+                :title="
+                  store.isProjectMemberBoundByOther(member)
+                    ? t('memberBinding.lockedByOtherEditError')
+                    : t('home.deleteTx')
+                "
+                class="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-rose-950/60"
                 @click="handleRemoveMember(member)"
               >
                 <Trash2 class="h-3.5 w-3.5" />

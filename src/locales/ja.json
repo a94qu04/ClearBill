@@ -675,5 +675,22 @@
     "undoBatchConfirm": "直近の一括集金 {count} 件（1人 {amount}、合計 {total}）をまとめて取り消しますか？削除後もトーストやゴミ箱から復元できます。",
     "undoBatchConfirmButton": "まとめて取消",
     "batchUndoneToast": "一括集金 {count} 件を取り消しました"
+  },
+  "memberBinding": {
+    "bindButton": "紐付け",
+    "unbindButton": "紐付け解除",
+    "boundByMeBadge": "紐付け済",
+    "boundByOtherBadge": "ロック中",
+    "boundByMeTooltip": "あなたが紐付け済みです。名前・アイコン・受取口座は本人のみ編集できます。",
+    "boundByOtherTooltip": "他のユーザーが紐付け済みです。紐付けた本人のみ編集できます。",
+    "boundSuccessToast": "メンバー「{name}」を紐付けました",
+    "unboundSuccessToast": "「{name}」の紐付けを解除しました",
+    "unbindConfirmTitle": "メンバーの紐付けを解除",
+    "unbindConfirmMessage": "「{name}」の紐付けロックを解除しますか？解除後は他のメンバーも選択・編集できるようになります。",
+    "unbindDeniedError": "紐付け解除は本人のみ実行できます",
+    "alreadyBoundByOtherError": "このメンバーは既に他のユーザーに紐付けられています",
+    "actorAlreadyBoundAnotherError": "同じ Google アカウントまたは IP で複数メンバーを同時に紐付けできません。先に「{name}」の紐付けを解除してください。",
+    "actorAlreadyBoundAnotherSimpleError": "同じ Google アカウントまたは IP で複数メンバーを同時に紐付けできません。先に現在の紐付けを解除してください。",
+    "lockedByOtherEditError": "このメンバーは他ユーザーに紐付けられているため、名前・アイコン・受取口座は本人のみ編集できます。"
   }
 }

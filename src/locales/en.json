@@ -675,5 +675,22 @@
     "undoBatchConfirm": "Remove all {count} deposits from the latest pool batch ({amount} each, total {total})? You can restore them anytime from the toast or Trash.",
     "undoBatchConfirmButton": "Undo Batch",
     "batchUndoneToast": "Removed {count} pool deposit records"
+  },
+  "memberBinding": {
+    "bindButton": "Bind",
+    "unbindButton": "Unbind",
+    "boundByMeBadge": "Bound",
+    "boundByOtherBadge": "Locked",
+    "boundByMeTooltip": "Bound by you. Only you can edit this member's name, avatar, and payment info.",
+    "boundByOtherTooltip": "Bound by another user. Only the owner can edit this member's profile.",
+    "boundSuccessToast": "Bound to member \"{name}\"",
+    "unboundSuccessToast": "Unbound from \"{name}\"",
+    "unbindConfirmTitle": "Unbind Member",
+    "unbindConfirmMessage": "Unbind \"{name}\"? Once unbound, others can claim or edit this member's profile.",
+    "unbindDeniedError": "Only the bound owner can unbind this member",
+    "alreadyBoundByOtherError": "This member is already bound by someone else",
+    "actorAlreadyBoundAnotherError": "The same Google account or IP cannot bind multiple members. Unbind \"{name}\" first.",
+    "actorAlreadyBoundAnotherSimpleError": "The same Google account or IP cannot bind multiple members. Unbind your current member first.",
+    "lockedByOtherEditError": "This member is bound by someone else. Only the owner can edit name, avatar, or payment info."
   }
 }

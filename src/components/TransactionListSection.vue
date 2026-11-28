@@ -798,8 +798,8 @@ defineExpose({ resetFilters, setMemberFilter })
                   class="mt-3 space-y-2.5 rounded-xl bg-[#F2F2F7]/90 p-3 text-xs dark:bg-[#2C2C2E]"
                   @click.stop
                 >
-                  <!-- 墊付明細 -->
-                  <div v-if="getTxPayerBreakdown(tx).length > 0" class="space-y-1">
+                  <!-- 墊付明細（僅多人墊付時展開顯示，單人墊付已於列上標示不重複顯示） -->
+                  <div v-if="getTxPayerBreakdown(tx).length > 1" class="space-y-1">
                     <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                       {{ t('split.payerLabel') }}
                     </div>
