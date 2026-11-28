@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus, RefreshCw, Search, X } from 'lucide-vue-next'
+import { ChevronDown, Plus, RefreshCw, Search, X } from 'lucide-vue-next'
 import { searchCurrencyCatalog } from '@/core/currencyCatalog'
 import { useLedgerStore } from '@/stores/ledgerStore'
 
@@ -12,6 +12,8 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const store = useLedgerStore()
 
+// 即時參考匯率面板展開狀態（預設收合）
+const isLiveRatesExpanded = ref(false)
 // 幣別搜尋與自訂匯率輸入狀態
 const currencySearchQuery = ref('')
 const customRateDrafts = ref<Record<string, string>>({})
@@ -145,7 +147,7 @@ function handleRemoveCurrency(code: string) {
     <section
       class="space-y-3 rounded-2xl border border-amber-200/80 bg-amber-50/40 p-4 dark:border-amber-900/60 dark:bg-amber-950/20"
     >
-      <div class="flex items-start justify-between gap-2">
+      <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div class="text-xs font-bold text-slate-900 dark:text-white">
             {{ t('rates.boardTitle', { base: store.defaultCurrency }) }}
@@ -158,27 +160,53 @@ function handleRemoveCurrency(code: string) {
             }}
           </div>
         </div>
-        <button
-          type="button"
-          :disabled="store.isRefreshingLiveRates"
-          class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900 transition hover:bg-amber-200 disabled:opacity-50 dark:bg-amber-900/60 dark:text-amber-200"
-          @click="handleManualRefreshRates"
-        >
-          <RefreshCw
-            class="h-3 w-3"
-            :class="store.isRefreshingLiveRates ? 'animate-spin' : ''"
-          />
-          <span>{{ t('rates.refreshNow') }}</span>
-        </button>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            :aria-expanded="isLiveRatesExpanded"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition"
+            :class="
+              isLiveRatesExpanded
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                : 'border border-amber-300/80 bg-white text-slate-700 shadow-xs hover:bg-amber-50 dark:border-amber-800/70 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+            "
+            @click="isLiveRatesExpanded = !isLiveRatesExpanded"
+          >
+            <span>
+              {{
+                isLiveRatesExpanded
+                  ? t('rates.collapseRates')
+                  : t('rates.expandRates')
+              }}
+            </span>
+            <ChevronDown
+              class="h-3 w-3 transition-transform"
+              :class="isLiveRatesExpanded ? 'rotate-180' : ''"
+            />
+          </button>
+          <button
+            type="button"
+            :disabled="store.isRefreshingLiveRates"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900 transition hover:bg-amber-200 disabled:opacity-50 dark:bg-amber-900/60 dark:text-amber-200"
+            @click="handleManualRefreshRates"
+          >
+            <RefreshCw
+              class="h-3 w-3"
+              :class="store.isRefreshingLiveRates ? 'animate-spin' : ''"
+            />
+            <span>{{ t('rates.refreshNow') }}</span>
+          </button>
+        </div>
       </div>
 
-      <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-        {{ t('rates.hourlyHint') }}
-      </p>
+      <div v-if="isLiveRatesExpanded" class="space-y-3">
+        <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+          {{ t('rates.hourlyHint') }}
+        </p>
 
-      <ul
-        class="divide-y divide-amber-200/50 rounded-xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900"
-      >
+        <ul
+          class="divide-y divide-amber-200/50 rounded-xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900"
+        >
         <li
           v-for="code in foreignEnabledCurrencies"
           :key="code"
@@ -259,7 +287,8 @@ function handleRemoveCurrency(code: string) {
             </button>
           </div>
         </li>
-      </ul>
+        </ul>
+      </div>
     </section>
 
     <!-- 已啟用幣別與預設幣別 -->

@@ -8,7 +8,6 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Tag,
   Trash2,
   X,
 } from 'lucide-vue-next'
@@ -118,13 +117,7 @@ function handleResetCategories() {
 <template>
   <div class="space-y-4">
     <div class="space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span
-          class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"
-        >
-          <Tag class="h-3.5 w-3.5" />
-          <span>{{ t('settings.customCategories') }}</span>
-        </span>
+      <div class="flex items-center justify-end">
         <button
           type="button"
           class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-emerald-600 dark:text-slate-400"
