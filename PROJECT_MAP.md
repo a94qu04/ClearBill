@@ -130,7 +130,8 @@
 | split/SplitGroupToolbar.vue | 172 | 大團一鍵快選（全選／全不選／反選／僅墊付人）、常用子群組儲存與套用／刪除膠囊列 | — | QuickSplitPanel | 否 |
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數比例步進、百分比、參與均攤勾選與即時分攤金額） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel | 否 |
 | TransactionListSection.vue | 941 | 明細清單與展開詳情 UI（搜尋／篩選／排序／日期分組與小計已抽至 `composables/useTxFilters`） | store、currency、useTxFilters | App | 否（篩選邏輯已抽離） |
-| ProjectSettingsTab.vue | 765 | 專案設定、成員管理、單專案備份 | store、platform/imageCompressor、platform/download | App | 是 |
+| ProjectSettingsTab.vue | 765 | 專案設定、成員管理、單專案備份 | store、platform/imageCompressor、platform/download、ProjectDefaultSplitEditor | App | 是 |
+| ProjectDefaultSplitEditor.vue | 162 | 專案預設「按份數比例／按百分比(%)」各成員設定編輯器 | ledgerSchema | ProjectCreateView、ProjectSettingsTab | 否 |
 | CurrencyAmountInput.vue | 815 | 金額輸入、四則算式求值（含不完整算式保護與 `=` 回填）、服務費／刷卡費雙向持久化 | expressionEvaluator、ledgerHelpers、userPrefsSchema | PoolCollect、ProjectExpense、QuickSplit、SettlementPayment | 邊界 |
 | ProjectShareModal.vue | 645 | 啟用共享、邀請連結、認領成員（全數經 Store 封裝） | store、useClipboardShare | App（lazy） | 是 |
 | SettlementPaymentModal.vue | 730 | 記錄／編輯還款、跨幣別換算、標題列日期膠囊與首頁記帳專案切換（改經 `settlementRateResolver` 同步結算匯率） | store、currency、ledgerHelpers | App | 邊界 |

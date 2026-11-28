@@ -15,6 +15,9 @@ import {
   X,
 } from 'lucide-vue-next'
 import MemberAvatar from '@/components/MemberAvatar.vue'
+import ProjectDefaultSplitEditor, {
+  type DefaultSplitMemberItem,
+} from '@/components/ProjectDefaultSplitEditor.vue'
 import {
   compressAvatarImageFileToDataUrl,
   compressCoverImageFileToDataUrl,
@@ -46,9 +49,17 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const store = useLedgerStore()
 
+function normalizeDefaultSplitMode(mode: SplitMode): SplitMode {
+  return mode === 'custom_plus_equal' ? 'equal' : mode
+}
+
 const editProjectName = ref(props.project.name)
 const editProjectCurrency = ref(props.project.baseCurrency)
-const editProjectDefaultSplitMode = ref<SplitMode>(props.project.defaultSplitMode)
+const editProjectDefaultSplitMode = ref<SplitMode>(
+  normalizeDefaultSplitMode(props.project.defaultSplitMode),
+)
+const editDefaultWeights = ref<Record<string, number>>({})
+const editDefaultPercents = ref<Record<string, number | null>>({})
 const editProjectDefaultPayerId = ref(
   props.project.defaultPayerId || props.project.members[0]?.id || '',
 )
@@ -64,11 +75,94 @@ const editingMemberColor = ref<string>(AVATAR_PALETTE[0])
 const editingMemberAvatarImage = ref<string | undefined>(undefined)
 const editingMemberPaymentInfo = ref('')
 
+const humanMembersForSplit = computed<DefaultSplitMemberItem[]>(() => {
+  const humans = props.project.members.filter((m) => !m.isPool)
+  const list = humans.length > 0 ? humans : props.project.members
+  return list.map((m) => ({
+    key: m.id,
+    name: m.name,
+    color: m.avatarColor,
+  }))
+})
+
+function buildEqualPercentsForMembers(
+  members: ProjectMember[],
+): Record<string, number | null> {
+  const humans = members.filter((m) => !m.isPool)
+  const targets = humans.length > 0 ? humans : members
+  const n = targets.length
+  const map: Record<string, number | null> = {}
+  if (n <= 0) return map
+  const base = Math.floor(10000 / n) / 100
+  const sumOthers = Number((base * (n - 1)).toFixed(2))
+  targets.forEach((m, idx) => {
+    map[m.id] = idx === 0 ? Number((100 - sumOthers).toFixed(2)) : base
+  })
+  return map
+}
+
+function buildDefaultSplitDraftsFromProject(proj: Project) {
+  const humans = proj.members.filter((m) => !m.isPool)
+  const targets = humans.length > 0 ? humans : proj.members
+  const nextWeights: Record<string, number> = {}
+  for (const m of targets) {
+    const saved = proj.defaultSplitWeights?.[m.id]
+    nextWeights[m.id] =
+      typeof saved === 'number' && Number.isFinite(saved) && saved >= 0 ? saved : 1
+  }
+  editDefaultWeights.value = nextWeights
+
+  if (proj.defaultSplitPercents) {
+    const nextPercents: Record<string, number | null> = {}
+    let sum = 0
+    for (const m of targets) {
+      const saved = proj.defaultSplitPercents[m.id]
+      const val =
+        typeof saved === 'number' && Number.isFinite(saved) && saved >= 0 ? saved : 0
+      nextPercents[m.id] = val
+      sum += val
+    }
+    editDefaultPercents.value =
+      Math.abs(sum - 100) <= 0.05
+        ? nextPercents
+        : buildEqualPercentsForMembers(proj.members)
+  } else {
+    editDefaultPercents.value = buildEqualPercentsForMembers(proj.members)
+  }
+}
+
+buildDefaultSplitDraftsFromProject(props.project)
+
+function handleUpdateEditWeight(payload: { key: string; value: number }) {
+  editDefaultWeights.value = {
+    ...editDefaultWeights.value,
+    [payload.key]: payload.value,
+  }
+}
+
+function handleUpdateEditPercent(payload: { key: string; value: number | null }) {
+  editDefaultPercents.value = {
+    ...editDefaultPercents.value,
+    [payload.key]: payload.value,
+  }
+}
+
+function handleResetEditSplitEqual() {
+  const nextW: Record<string, number> = {}
+  for (const m of humanMembersForSplit.value) {
+    nextW[m.key] = 1
+  }
+  editDefaultWeights.value = nextW
+  editDefaultPercents.value = buildEqualPercentsForMembers(props.project.members)
+}
+
 function captureSettingsDraft(): string {
   return JSON.stringify({
     name: editProjectName.value,
     baseCurrency: editProjectCurrency.value,
     defaultSplitMode: editProjectDefaultSplitMode.value,
+    defaultSplitWeights: editDefaultWeights.value,
+    defaultSplitPercents: editDefaultPercents.value,
     defaultPayerId: editProjectDefaultPayerId.value,
     cardColor: editProjectCardColor.value ?? null,
     cardCoverImage: editProjectCardCoverImage.value ?? null,
@@ -81,7 +175,10 @@ let lastSyncedDraftSnapshot = captureSettingsDraft()
 function hydrateSettingsFromProject(proj: Project) {
   editProjectName.value = proj.name
   editProjectCurrency.value = proj.baseCurrency
-  editProjectDefaultSplitMode.value = proj.defaultSplitMode
+  editProjectDefaultSplitMode.value = normalizeDefaultSplitMode(
+    proj.defaultSplitMode,
+  )
+  buildDefaultSplitDraftsFromProject(proj)
   editProjectDefaultPayerId.value =
     proj.defaultPayerId || proj.members[0]?.id || ''
   editProjectCardColor.value = proj.cardColor
@@ -214,11 +311,51 @@ async function handleSaveProjectSettings() {
     }
   }
 
+  let nextWeightsPayload: Record<string, number> | undefined
+  let nextPercentsPayload: Record<string, number> | undefined
+
+  if (editProjectDefaultSplitMode.value === 'weight') {
+    const map: Record<string, number> = {}
+    let totalW = 0
+    for (const m of humanMembersForSplit.value) {
+      const val = Number(editDefaultWeights.value[m.key] ?? 0)
+      const safe = Number.isFinite(val) && val >= 0 ? val : 0
+      map[m.key] = safe
+      totalW += safe
+    }
+    if (totalW <= 0) {
+      emit('toast', t('split.errInvalidWeights'))
+      return
+    }
+    nextWeightsPayload = map
+  } else if (editProjectDefaultSplitMode.value === 'percentage') {
+    const map: Record<string, number> = {}
+    let totalPct = 0
+    for (const m of humanMembersForSplit.value) {
+      const val = Number(editDefaultPercents.value[m.key] ?? 0)
+      const safe = Number.isFinite(val) && val >= 0 ? val : 0
+      map[m.key] = safe
+      totalPct += safe
+    }
+    const roundedPct = Number(totalPct.toFixed(2))
+    if (Math.abs(roundedPct - 100) > 0.01) {
+      emit('toast', t('split.errPercentTotal', { total: roundedPct }))
+      return
+    }
+    nextPercentsPayload = map
+  }
+
   try {
     const saved = await store.updateProject(props.project.id, {
       name: editProjectName.value,
       baseCurrency: editProjectCurrency.value,
       defaultSplitMode: editProjectDefaultSplitMode.value,
+      ...(nextWeightsPayload !== undefined
+        ? { defaultSplitWeights: nextWeightsPayload }
+        : {}),
+      ...(nextPercentsPayload !== undefined
+        ? { defaultSplitPercents: nextPercentsPayload }
+        : {}),
       defaultPayerId: editProjectDefaultPayerId.value,
       cardColor: editProjectCardColor.value ?? null,
       cardCoverImage: editProjectCardCoverImage.value ?? null,
@@ -670,19 +807,31 @@ function handleExportProjectJson() {
           </span>
         </div>
 
-        <div>
-          <label class="mb-1 block text-[11px] font-semibold text-slate-500">
-            {{ t('project.defaultSplitModeLabel') }}
-          </label>
-          <select
-            v-model="editProjectDefaultSplitMode"
-            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          >
-            <option value="equal">{{ t('split.tabEqual') }}</option>
-            <option value="custom_plus_equal">{{ t('split.tabCustomPlusEqual') }}</option>
-            <option value="weight">{{ t('split.tabWeight') }}</option>
-            <option value="percentage">{{ t('split.tabPercent') }}</option>
-          </select>
+        <div class="space-y-2.5">
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold text-slate-500">
+              {{ t('project.defaultSplitModeLabel') }}
+            </label>
+            <select
+              v-model="editProjectDefaultSplitMode"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            >
+              <option value="equal">{{ t('split.tabEqualShort') }}</option>
+              <option value="weight">{{ t('split.tabWeight') }}</option>
+              <option value="percentage">{{ t('split.tabPercent') }}</option>
+            </select>
+          </div>
+
+          <!-- 預設拆帳為按份數比例／按百分比時，顯示各成員填寫面板 -->
+          <ProjectDefaultSplitEditor
+            :mode="editProjectDefaultSplitMode"
+            :members="humanMembersForSplit"
+            :weights="editDefaultWeights"
+            :percents="editDefaultPercents"
+            @update:weight="handleUpdateEditWeight"
+            @update:percent="handleUpdateEditPercent"
+            @reset-equal="handleResetEditSplitEqual"
+          />
         </div>
 
         <!-- 專案卡片背景（自訂色票或上傳封面照片） -->

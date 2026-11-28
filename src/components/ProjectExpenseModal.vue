@@ -16,6 +16,7 @@ import { askConfirm } from '@/composables/useConfirm'
 import { useModalLayer } from '@/composables/useModalLayer'
 import { formatCurrencyAmount } from '@/core/currency'
 import { findPotentialDuplicateTransaction } from '@/core/duplicateDetector'
+import { calculateSettleUp } from '@/core/settleUpEngine'
 import { compressImageFileToDataUrl } from '@/platform/imageCompressor'
 import {
   buildOrderedCurrencyOptions,
@@ -99,6 +100,7 @@ const categoryPickerRef = ref<InstanceType<typeof ExpenseCategoryPicker> | null>
 const ratePanelExpanded = ref(false)
 const dateTimePanelExpanded = ref(false)
 const photoPanelExpanded = ref(false)
+const payerPanelExpanded = ref(false)
 const splitPanelExpanded = ref(false)
 const isSubmitting = ref(false)
 const isCompressingImages = ref(false)
@@ -110,13 +112,16 @@ const headerDateLabel = computed(() =>
   formatCompactHeaderDate(date.value, getTodayIso(), t('project.todayShort'), time.value),
 )
 
-/** 收合拆帳面板時顯示的結構化摘要（墊付者小圈圈＋墊付文案＋拆帳模式＋分攤成員小圈圈） */
+/** 收合拆帳面板時顯示的結構化摘要（墊付人與分攤人員各自獨立顯示） */
 const splitSummaryMeta = computed(() => {
   if (!props.project) {
     return {
       payers: [] as ProjectMember[],
-      payerLabel: '',
+      payerCapsuleText: '',
+      isSinglePayer: true,
       modeLabel: '',
+      equalPerPersonAmount: null as number | null,
+      groupBadgeLabel: null as string | null,
       shareMembers: [] as ProjectMember[],
     }
   }
@@ -142,10 +147,11 @@ const splitSummaryMeta = computed(() => {
     if (singlePayer) payers = [singlePayer]
   }
 
-  const payerLabel =
+  const isSinglePayer = payers.length <= 1
+  const payerCapsuleText =
     payers.length > 1
       ? t('project.multiPayerBadge', { count: payers.length })
-      : t('project.paidByLabel', { name: payers[0]?.name ?? '' })
+      : (payers[0]?.name ?? '')
 
   let shareMembers: ProjectMember[] = []
   if (cfg) {
@@ -169,20 +175,108 @@ const splitSummaryMeta = computed(() => {
     shareMembers = nonPool.length > 0 ? nonPool : members
   }
 
+  const resolvedMode = cfg?.mode ?? props.project.defaultSplitMode
   const modeLabel =
-    cfg?.mode === 'custom_plus_equal'
-      ? t('split.tabCustomShort')
-      : cfg?.mode === 'weight'
-        ? t('split.tabWeightShort')
-        : cfg?.mode === 'percentage'
-          ? t('split.tabPercentShort')
-          : t('split.tabEqualShort')
+    resolvedMode === 'weight'
+      ? t('split.tabWeightShort')
+      : resolvedMode === 'percentage'
+        ? t('split.tabPercentShort')
+        : t('split.tabEqualShort')
+
+  // 平均均攤模式於收合列後方顯示每人金額
+  let equalPerPersonAmount: number | null = null
+  const currentAmt = amount.value ?? 0
+  if (
+    (resolvedMode === 'equal' || resolvedMode === 'custom_plus_equal') &&
+    currentAmt > 0 &&
+    shareMembers.length > 0
+  ) {
+    if (cfg && cfg.shares.length > 0) {
+      const remainderShares = cfg.shares.filter(
+        (s) => s.isIncludedInRemainder && !(s.customAmount && s.customAmount > 0) && s.finalAmount > 0,
+      )
+      if (remainderShares.length > 0) {
+        equalPerPersonAmount = remainderShares[0].finalAmount
+      } else {
+        const firstPositive = cfg.shares.find((s) => s.finalAmount > 0)
+        if (firstPositive) {
+          equalPerPersonAmount = firstPositive.finalAmount
+        }
+      }
+    } else {
+      equalPerPersonAmount = currentAmt / shareMembers.length
+    }
+  }
+
+  // 比對常用子群組或全員，決定收合列顯示「(群組名稱)」或「(全員)」
+  const selectedIdSet = new Set(shareMembers.map((m) => m.id))
+  let groupBadgeLabel: string | null = null
+  const splitGroups = props.project.splitGroups ?? []
+  const matchedGroup = splitGroups.find((grp) => {
+    const validIds = grp.memberIds.filter((id) => memberById.has(id))
+    return (
+      validIds.length > 0 &&
+      validIds.length === selectedIdSet.size &&
+      validIds.every((id) => selectedIdSet.has(id))
+    )
+  })
+  if (matchedGroup) {
+    groupBadgeLabel = matchedGroup.name
+  } else {
+    const humanMembers = members.filter((m) => !m.isPool)
+    const allTargets = humanMembers.length > 0 ? humanMembers : members
+    if (
+      allTargets.length > 0 &&
+      allTargets.length === selectedIdSet.size &&
+      allTargets.every((m) => selectedIdSet.has(m.id))
+    ) {
+      groupBadgeLabel = t('split.allMembersTag')
+    }
+  }
 
   return {
     payers,
-    payerLabel,
+    payerCapsuleText,
+    isSinglePayer,
     modeLabel,
+    equalPerPersonAmount,
+    groupBadgeLabel,
     shareMembers,
+  }
+})
+
+/** 若目前墊付人包含公費袋，計算該專案公費餘額（正數為剩餘現金、負數為超支） */
+const poolBalanceInfo = computed<{
+  hasPoolPayer: boolean
+  remainingAmount: number
+  currency: string
+}>(() => {
+  if (!props.project) {
+    return { hasPoolPayer: false, remainingAmount: 0, currency: 'TWD' }
+  }
+  const poolPayer = splitSummaryMeta.value.payers.find((m) => m.isPool)
+  if (!poolPayer) {
+    return {
+      hasPoolPayer: false,
+      remainingAmount: 0,
+      currency: props.project.baseCurrency,
+    }
+  }
+  const settle =
+    props.project.id === store.activeProjectId && store.activeProjectBaseSettleUp
+      ? store.activeProjectBaseSettleUp
+      : calculateSettleUp(
+          store.visibleTransactions.filter(
+            (tx) => tx.projectId === props.project?.id,
+          ),
+          props.project.baseCurrency,
+          props.project.members.map((m) => m.id),
+        )
+  const poolBal = settle.balances.find((b) => b.memberId === poolPayer.id)
+  return {
+    hasPoolPayer: true,
+    remainingAmount: poolBal ? -poolBal.netAmount : 0,
+    currency: props.project.baseCurrency,
   }
 })
 
@@ -414,6 +508,7 @@ function hydrateForm() {
   ratePanelExpanded.value = false
   dateTimePanelExpanded.value = false
   photoPanelExpanded.value = false
+  payerPanelExpanded.value = false
   splitPanelExpanded.value = false
 
   if (props.editingTx) {
@@ -433,10 +528,11 @@ function hydrateForm() {
     photoPanelExpanded.value = receiptImages.value.length > 0
     dateTimePanelExpanded.value = false
     splitPreset.value = cloneSplitConfig(tx.splitConfig)
+    payerPanelExpanded.value = Boolean(
+      tx.splitConfig?.payers && tx.splitConfig.payers.length > 1,
+    )
     splitPanelExpanded.value = Boolean(
-      tx.splitConfig &&
-        (tx.splitConfig.mode !== 'equal' ||
-          (tx.splitConfig.payers && tx.splitConfig.payers.length > 1)),
+      tx.splitConfig && tx.splitConfig.mode !== 'equal',
     )
   } else if (props.duplicateTx) {
     // 複製既有帳目再記一筆：保留類型、金額、幣別、匯率、分類、備註與拆帳配置，日期重設為今天且不帶舊收據
@@ -678,6 +774,7 @@ async function handleSubmit(continueAdding = false) {
   }
 
   if (!splitValid.value || !splitConfig.value) {
+    payerPanelExpanded.value = true
     splitPanelExpanded.value = true
     showValidationError(splitErrorText.value || t('split.errInvalidAmount'))
     return
@@ -979,120 +1076,185 @@ async function handleSubmit(continueAdding = false) {
               @preview="emit('previewPhotos', $event)"
             />
 
-            <!-- 分組 3：誰先付與拆帳（預設精簡為 1 行視覺化摘要列，點「調整」才展開四模式面板，用 v-show 維持即時試算） -->
+            <!-- 分組 3：墊付人與分攤人員（各自獨立展開收合，維持單一 QuickSplitPanel 即時試算） -->
             <div
               class="overflow-hidden rounded-2xl border bg-white shadow-sm transition dark:bg-[#1C1C1E]"
               :class="
-                splitPanelExpanded
+                payerPanelExpanded || splitPanelExpanded
                   ? 'border-emerald-500/40 dark:border-emerald-400/35'
                   : 'border-slate-200/80 dark:border-white/15'
               "
             >
-              <button
-                type="button"
-                class="flex w-full items-center justify-between gap-2.5 px-3.5 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-[#2C2C2E]"
-                @click="splitPanelExpanded = !splitPanelExpanded"
+              <QuickSplitPanel
+                :total-amount="amount ?? 0"
+                :currency="currency"
+                :members="project.members"
+                :split-groups="project.splitGroups"
+                :default-payer-id="project.defaultPayerId"
+                :initial-mode="project.defaultSplitMode"
+                :initial-split-config="splitPreset"
+                :default-split-weights="project.defaultSplitWeights"
+                :default-split-percents="project.defaultSplitPercents"
+                :show-payer-section="payerPanelExpanded"
+                :show-split-section="splitPanelExpanded"
+                :reset-key="splitResetKey"
+                @update:split-config="splitConfig = $event"
+                @update:split-preview="splitDraftPreview = $event"
+                @validity-change="splitValid = $event"
+                @error-change="splitErrorText = $event"
+                @save-split-group="handleSaveSplitGroup"
+                @remove-split-group="handleRemoveSplitGroup"
               >
-                <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                    <Users class="h-4 w-4" />
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px]">
-                      <!-- 墊付者小圈圈＋付款文案 -->
+                <template #payer-header>
+                  <button
+                    type="button"
+                    :aria-expanded="payerPanelExpanded"
+                    class="flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-[#2C2C2E]"
+                    @click="payerPanelExpanded = !payerPanelExpanded"
+                  >
+                    <div class="flex min-w-0 flex-1 items-center gap-2.5">
                       <span
-                        class="inline-flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-1 pr-2 font-semibold text-slate-800 dark:bg-white/10 dark:text-slate-100"
+                        class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
+                        :class="
+                          poolBalanceInfo.hasPoolPayer
+                            ? 'bg-teal-500/15 text-teal-600 dark:text-teal-400'
+                            : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        "
                       >
-                        <span class="inline-flex items-center -space-x-1">
-                          <template
-                            v-for="payer in splitSummaryMeta.payers.slice(0, 3)"
-                            :key="payer.id"
-                          >
-                            <span
-                              v-if="payer.isPool"
-                              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-white dark:ring-[#1C1C1E]"
-                            >
-                              <Wallet class="h-2.5 w-2.5" />
-                            </span>
-                            <MemberAvatar
-                              v-else
-                              :name="payer.name"
-                              :color="payer.avatarColor"
-                              :image="payer.avatarImage"
-                              size="xs"
-                              ring
-                            />
-                          </template>
-                        </span>
-                        <span class="truncate">{{ splitSummaryMeta.payerLabel }}</span>
+                        <Wallet v-if="poolBalanceInfo.hasPoolPayer" class="h-3.5 w-3.5" />
+                        <Users v-else class="h-3.5 w-3.5" />
                       </span>
-
-                      <span class="text-slate-300 dark:text-slate-600">·</span>
-
-                      <!-- 分攤方式＋均攤／分攤成員小圈圈放後面 -->
-                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
-                        <span>{{ splitSummaryMeta.modeLabel }}</span>
-                        <span class="inline-flex items-center -space-x-1">
-                          <template
-                            v-for="member in splitSummaryMeta.shareMembers.slice(0, 5)"
-                            :key="member.id"
-                          >
-                            <span
-                              v-if="member.isPool"
-                              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-white dark:ring-[#1C1C1E]"
-                            >
-                              <Wallet class="h-2.5 w-2.5" />
-                            </span>
-                            <MemberAvatar
-                              v-else
-                              :name="member.name"
-                              :color="member.avatarColor"
-                              :image="member.avatarImage"
-                              size="xs"
-                              ring
-                            />
-                          </template>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                          <!-- 墊付人膠囊（「付款」文字放膠囊外部右側） -->
                           <span
-                            v-if="splitSummaryMeta.shareMembers.length > 5"
-                            class="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-slate-200 px-1 text-[9px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-200 dark:ring-[#1C1C1E]"
+                            class="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-1 pr-2 font-semibold text-slate-800 dark:bg-white/10 dark:text-slate-100"
                           >
-                            +{{ splitSummaryMeta.shareMembers.length - 5 }}
+                            <span class="inline-flex items-center -space-x-1">
+                              <template
+                                v-for="payer in splitSummaryMeta.payers.slice(0, 3)"
+                                :key="payer.id"
+                              >
+                                <span
+                                  v-if="payer.isPool"
+                                  class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-white dark:ring-[#1C1C1E]"
+                                >
+                                  <Wallet class="h-2.5 w-2.5" />
+                                </span>
+                                <MemberAvatar
+                                  v-else
+                                  :name="payer.name"
+                                  :color="payer.avatarColor"
+                                  :image="payer.avatarImage"
+                                  size="xs"
+                                  ring
+                                />
+                              </template>
+                            </span>
+                            <span class="truncate">{{ splitSummaryMeta.payerCapsuleText }}</span>
                           </span>
+                          <span
+                            v-if="splitSummaryMeta.isSinglePayer"
+                            class="font-medium text-slate-500 dark:text-slate-400"
+                          >
+                            {{ t('split.paidSuffix') }}
+                          </span>
+                        </div>
+                        <!-- 若為公費付款，於膠囊下方顯示公費餘額 -->
+                        <div
+                          v-if="poolBalanceInfo.hasPoolPayer"
+                          class="mt-0.5 text-[10px] font-semibold tabular-nums"
+                          :class="
+                            poolBalanceInfo.remainingAmount < 0
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-teal-600 dark:text-teal-400'
+                          "
+                        >
+                          {{ t('pool.balanceShort') }}
+                          <MoneyText
+                            :amount="poolBalanceInfo.remainingAmount"
+                            :currency="poolBalanceInfo.currency"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-[#2C2C2E] dark:text-slate-300">
+                      <span>{{ payerPanelExpanded ? t('home.showLess') : t('project.adjustShort') }}</span>
+                      <ChevronRight
+                        class="h-3 w-3 transition-transform"
+                        :class="payerPanelExpanded ? 'rotate-90' : ''"
+                      />
+                    </span>
+                  </button>
+                </template>
+
+                <template #split-header>
+                  <button
+                    type="button"
+                    :aria-expanded="splitPanelExpanded"
+                    class="flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-[#2C2C2E]"
+                    @click="splitPanelExpanded = !splitPanelExpanded"
+                  >
+                    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+                      <span class="font-semibold text-slate-800 dark:text-slate-100">
+                        {{ splitSummaryMeta.modeLabel }}
+                      </span>
+                      <span
+                        v-if="splitSummaryMeta.equalPerPersonAmount !== null"
+                        class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
+                      >
+                        <MoneyText
+                          :amount="splitSummaryMeta.equalPerPersonAmount"
+                          :currency="currency"
+                        />
+                      </span>
+                      <span
+                        v-if="splitSummaryMeta.groupBadgeLabel"
+                        class="font-medium text-slate-500 dark:text-slate-400"
+                      >
+                        ({{ splitSummaryMeta.groupBadgeLabel }})
+                      </span>
+                      <span
+                        v-else
+                        class="inline-flex items-center -space-x-1"
+                      >
+                        <template
+                          v-for="member in splitSummaryMeta.shareMembers.slice(0, 5)"
+                          :key="member.id"
+                        >
+                          <span
+                            v-if="member.isPool"
+                            class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-white dark:ring-[#1C1C1E]"
+                          >
+                            <Wallet class="h-2.5 w-2.5" />
+                          </span>
+                          <MemberAvatar
+                            v-else
+                            :name="member.name"
+                            :color="member.avatarColor"
+                            :image="member.avatarImage"
+                            size="xs"
+                            ring
+                          />
+                        </template>
+                        <span
+                          v-if="splitSummaryMeta.shareMembers.length > 5"
+                          class="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-slate-200 px-1 text-[9px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-200 dark:ring-[#1C1C1E]"
+                        >
+                          +{{ splitSummaryMeta.shareMembers.length - 5 }}
                         </span>
                       </span>
                     </div>
-                  </div>
-                </div>
-                <span class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/12 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-                  <span>{{ splitPanelExpanded ? t('home.showLess') : t('project.adjustShort') }}</span>
-                  <ChevronRight
-                    class="h-3.5 w-3.5 transition-transform"
-                    :class="splitPanelExpanded ? 'rotate-90' : ''"
-                  />
-                </span>
-              </button>
-
-              <div
-                v-show="splitPanelExpanded"
-                class="border-t border-slate-100 p-2 dark:border-white/10"
-              >
-                <QuickSplitPanel
-                  :total-amount="amount ?? 0"
-                  :currency="currency"
-                  :members="project.members"
-                  :split-groups="project.splitGroups"
-                  :default-payer-id="project.defaultPayerId"
-                  :initial-mode="project.defaultSplitMode"
-                  :initial-split-config="splitPreset"
-                  :reset-key="splitResetKey"
-                  @update:split-config="splitConfig = $event"
-                  @update:split-preview="splitDraftPreview = $event"
-                  @validity-change="splitValid = $event"
-                  @error-change="splitErrorText = $event"
-                  @save-split-group="handleSaveSplitGroup"
-                  @remove-split-group="handleRemoveSplitGroup"
-                />
-              </div>
+                    <span class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                      <span>{{ splitPanelExpanded ? t('home.showLess') : t('project.adjustShort') }}</span>
+                      <ChevronRight
+                        class="h-3 w-3 transition-transform"
+                        :class="splitPanelExpanded ? 'rotate-90' : ''"
+                      />
+                    </span>
+                  </button>
+                </template>
+              </QuickSplitPanel>
             </div>
 
             <p

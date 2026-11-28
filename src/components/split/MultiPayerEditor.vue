@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Users, Wallet } from 'lucide-vue-next'
+import { ChevronDown, Users, Wallet } from 'lucide-vue-next'
 import type { ProjectMember } from '@/schemas/ledgerSchema'
 import {
   formatCurrencyAmount,
@@ -32,6 +33,10 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+
+const selectedPayer = computed(
+  () => props.members.find((m) => m.id === props.payerId) ?? props.members[0] ?? null,
+)
 
 function fmt(amount: number): string {
   return formatCurrencyAmount(amount, props.currency, locale.value)
@@ -82,92 +87,78 @@ function fillRemainingToPayer(memberId: string) {
 </script>
 
 <template>
-  <!-- 付款人區塊（支援單人快選與多人墊付切換） -->
-  <div class="mb-3.5 space-y-2.5">
+  <!-- 墊付人區塊（單人採膠囊式下拉選單置於「墊付人」與「多人墊付」之間） -->
+  <div class="space-y-2.5">
     <div class="flex items-center justify-between gap-2">
       <div
-        class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
+        class="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
       >
         <Users class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
         <span>{{ t('split.payerLabel') }}</span>
       </div>
 
+      <!-- 單人墊付：膠囊式下拉選單（放於「墊付人」與「多人墊付」之間） -->
       <div
-        role="group"
-        class="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800"
+        v-if="!isMultiPayer && selectedPayer"
+        class="relative inline-flex min-w-0 max-w-[180px] flex-1 items-center justify-center"
       >
-        <button
-          type="button"
-          :aria-pressed="!isMultiPayer"
-          class="rounded-lg px-2.5 py-1 text-xs font-semibold transition"
-          :class="
-            !isMultiPayer
-              ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
-              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-          "
-          @click="setMultiPayerMode(false)"
+        <div
+          class="relative inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-semibold text-white shadow-sm ring-1 ring-black/10 transition dark:ring-white/15"
+          :style="{ backgroundColor: selectedPayer.avatarColor || '#0f172a' }"
         >
-          {{ t('split.singlePayerMode') }}
-        </button>
-        <button
-          type="button"
-          :aria-pressed="isMultiPayer"
-          class="rounded-lg px-2.5 py-1 text-xs font-semibold transition"
-          :class="
-            isMultiPayer
-              ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
-              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-          "
-          @click="setMultiPayerMode(true)"
-        >
-          {{ t('split.multiPayerMode') }}
-        </button>
+          <span
+            v-if="selectedPayer.isPool"
+            class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/20"
+          >
+            <Wallet class="h-2.5 w-2.5" />
+          </span>
+          <MemberAvatar
+            v-else
+            :name="selectedPayer.name"
+            :color="selectedPayer.avatarColor"
+            :image="selectedPayer.avatarImage"
+            size="xxs"
+            ring
+          />
+          <span class="truncate">{{ selectedPayer.name }}</span>
+          <ChevronDown class="h-3.5 w-3.5 shrink-0 opacity-85" />
+          <select
+            :value="payerId"
+            :aria-label="t('split.payerLabel')"
+            class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            @change="emit('update:payerId', ($event.target as HTMLSelectElement).value)"
+          >
+            <option
+              v-for="member in members"
+              :key="member.id"
+              :value="member.id"
+              class="bg-white text-slate-900 dark:bg-slate-900 dark:text-white"
+            >
+              {{ member.name }}
+            </option>
+          </select>
+        </div>
       </div>
-    </div>
 
-    <!-- 單人墊付膠囊（6 人以上於手機採單行橫向滑動省高度，平板以上展開） -->
-    <div
-      v-if="!isMultiPayer"
-      class="flex items-center gap-1.5"
-      :class="
-        members.length >= 6
-          ? 'no-scrollbar flex-nowrap overflow-x-auto pb-0.5 sm:flex-wrap'
-          : 'flex-wrap'
-      "
-    >
+      <!-- 切換單人／多人墊付 -->
       <button
-        v-for="member in members"
-        :key="member.id"
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition"
+        :aria-pressed="isMultiPayer"
+        class="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold transition"
         :class="
-          payerId === member.id
-            ? 'text-white shadow-sm ring-2 ring-offset-1 ring-slate-900/20 dark:ring-white/30 dark:ring-offset-slate-900'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+          isMultiPayer
+            ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white'
         "
-        :style="
-          payerId === member.id
-            ? { backgroundColor: member.avatarColor || '#0f172a' }
-            : undefined
-        "
-        @click="emit('update:payerId', member.id)"
+        @click="setMultiPayerMode(!isMultiPayer)"
       >
-        <Wallet v-if="member.isPool" class="h-3.5 w-3.5 shrink-0" />
-        <MemberAvatar
-          v-else
-          :name="member.name"
-          :color="member.avatarColor"
-          :image="member.avatarImage"
-          size="xxs"
-          ring
-        />
-        <span>{{ member.name }}</span>
+        {{ isMultiPayer ? t('split.singlePayerMode') : t('split.multiPayerMode') }}
       </button>
     </div>
 
     <!-- 多人墊付金額輸入列（同步顯示每位成員專屬色標） -->
     <div
-      v-else
+      v-if="isMultiPayer"
       class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50"
     >
       <div

@@ -403,6 +403,14 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
     saveUserPrefs()
   }
 
+  function clearProjectLastSplitConfig(projectId: string): void {
+    if (!projectId || !lastSplitByProject.value[projectId]) return
+    const next = { ...lastSplitByProject.value }
+    delete next[projectId]
+    lastSplitByProject.value = next
+    saveUserPrefs()
+  }
+
   /** 取得任意兩幣別的最佳參考匯率與來源（即時快取 > 記憶自訂 > 離線估算；查無時回傳 null，不再靜默 1:1） */
   function getEffectiveExchangeRateWithSource(
     from: string,
@@ -563,6 +571,7 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
     rememberLastExpenseProject,
     rememberProjectLastCurrency,
     rememberProjectLastSplitConfig,
+    clearProjectLastSplitConfig,
     getEffectiveExchangeRateWithSource,
     getEffectiveExchangeRate,
     setDefaultCurrency,

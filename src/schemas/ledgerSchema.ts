@@ -192,6 +192,14 @@ export const ProjectSchema = z.object({
   baseCurrency: CurrencyCodeSchema.default('TWD'),
   members: z.array(ProjectMemberSchema).min(1, '專案至少須包含一位成員'),
   defaultSplitMode: SplitModeSchema.default('equal'),
+  /** 選填：專案預設「按份數比例」各成員份數（key 為 memberId） */
+  defaultSplitWeights: z
+    .record(z.string(), z.number().finite().min(0).max(1e6))
+    .optional(),
+  /** 選填：專案預設「按百分比(%)」各成員百分比（key 為 memberId） */
+  defaultSplitPercents: z
+    .record(z.string(), z.number().finite().min(0).max(100))
+    .optional(),
   defaultPayerId: z.string().trim().min(1).optional(),
   isActive: z.boolean().default(true),
   isArchived: z.boolean().optional(),

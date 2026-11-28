@@ -63,6 +63,14 @@ const headerDateLabel = computed(() =>
   formatCompactHeaderDate(date.value, getTodayIso(), t('project.todayShort')),
 )
 
+/** 依 ISO 日期（YYYY-MM-DD）產出「mm/dd 繳公費」預設項目名稱 */
+function buildDefaultPoolNote(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim())
+  const mmdd = match ? `${match[2]}/${match[3]}` : ''
+  if (!mmdd) return t('pool.defaultNote')
+  return t('pool.defaultNoteWithDate', { date: mmdd })
+}
+
 const existingPoolMember = computed(
   () => props.project?.members.find((m) => m.isPool) ?? null,
 )
@@ -187,11 +195,20 @@ watch(
     }
     amountPerMember.value = null
     date.value = getTodayIso()
-    note.value = t('pool.defaultNote')
+    note.value = buildDefaultPoolNote(date.value)
     syncDefaultContributors()
   },
   { immediate: true },
 )
+
+// 新增模式更改日期時，若項目名稱仍為舊日期預設值或空白，自動同步為新日期的「mm/dd 繳公費」
+watch(date, (nextDate, prevDate) => {
+  if (props.editingTx) return
+  const trimmed = note.value.trim()
+  if (!trimmed || (prevDate && trimmed === buildDefaultPoolNote(prevDate))) {
+    note.value = buildDefaultPoolNote(nextDate)
+  }
+})
 
 /** 僅由使用者主動切換幣別時更新匯率，避免開啟編輯歷史公費帳目時覆寫原始匯率 */
 function handleUserCurrencyChange(nextCur: string) {
@@ -259,7 +276,7 @@ async function handleSubmit() {
       currency: currency.value,
       exchangeRateToBase: rate,
       date: date.value || getTodayIso(),
-      note: note.value.trim() || t('pool.defaultNote'),
+      note: note.value.trim() || buildDefaultPoolNote(date.value || getTodayIso()),
       editingTxId: props.editingTx?.id,
     })
 
@@ -376,18 +393,17 @@ async function handleSubmit() {
             </select>
           </div>
 
-          <!-- 分組 1：公費袋說明與名稱（首次建立時可自訂） -->
+          <!-- 分組 1：首次建立公費袋時可自訂名稱 -->
           <div
-            class="space-y-1.5 rounded-2xl border border-teal-200/80 bg-teal-50/70 p-3.5 text-[11px] leading-relaxed text-teal-900 shadow-sm dark:border-teal-800/60 dark:bg-teal-950/35 dark:text-teal-200"
+            v-if="!existingPoolMember"
+            class="rounded-2xl border border-teal-200/80 bg-teal-50/70 p-3.5 shadow-sm dark:border-teal-800/60 dark:bg-teal-950/35"
           >
-            <p>{{ t('pool.virtualPoolHint') }}</p>
             <input
-              v-if="!existingPoolMember"
               v-model="customPoolName"
               type="text"
               maxlength="30"
               :placeholder="t('pool.defaultName')"
-              class="mt-1 w-full rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-teal-500 focus:outline-none dark:border-teal-800 dark:bg-[#1C1C1E] dark:text-white"
+              class="w-full rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-teal-500 focus:outline-none dark:border-teal-800 dark:bg-[#1C1C1E] dark:text-white"
             />
           </div>
 

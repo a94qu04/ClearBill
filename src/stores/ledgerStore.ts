@@ -91,6 +91,8 @@ export interface CreateProjectPayload {
   baseCurrency: string
   memberNames: string[]
   defaultSplitMode?: SplitMode
+  defaultSplitWeightsByIndex?: number[]
+  defaultSplitPercentsByIndex?: number[]
   cardColor?: string
   cardCoverImage?: string
 }
@@ -99,6 +101,8 @@ export interface UpdateProjectPayload {
   name?: string
   baseCurrency?: string
   defaultSplitMode?: SplitMode
+  defaultSplitWeights?: Record<string, number> | null
+  defaultSplitPercents?: Record<string, number> | null
   defaultPayerId?: string
   cardColor?: string | null
   cardCoverImage?: string | null
@@ -698,6 +702,27 @@ export const useLedgerStore = defineStore('ledger', () => {
         }
       })
 
+    const defaultSplitWeights: Record<string, number> | undefined =
+      payload.defaultSplitWeightsByIndex &&
+      payload.defaultSplitWeightsByIndex.length === members.length
+        ? Object.fromEntries(
+            members.map((m, idx) => [
+              m.id,
+              Math.max(0, Number(payload.defaultSplitWeightsByIndex?.[idx] ?? 1)),
+            ]),
+          )
+        : undefined
+    const defaultSplitPercents: Record<string, number> | undefined =
+      payload.defaultSplitPercentsByIndex &&
+      payload.defaultSplitPercentsByIndex.length === members.length
+        ? Object.fromEntries(
+            members.map((m, idx) => [
+              m.id,
+              Math.max(0, Number(payload.defaultSplitPercentsByIndex?.[idx] ?? 0)),
+            ]),
+          )
+        : undefined
+
     const project: Project = {
       id: generateUuid(),
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -705,6 +730,8 @@ export const useLedgerStore = defineStore('ledger', () => {
       baseCurrency: payload.baseCurrency.trim().toUpperCase(),
       members,
       defaultSplitMode: payload.defaultSplitMode ?? 'equal',
+      ...(defaultSplitWeights ? { defaultSplitWeights } : {}),
+      ...(defaultSplitPercents ? { defaultSplitPercents } : {}),
       defaultPayerId: members[0]?.id,
       isActive: true,
       ...(payload.cardColor ? { cardColor: payload.cardColor } : {}),
@@ -760,10 +787,28 @@ export const useLedgerStore = defineStore('ledger', () => {
     const nextName = patch.name !== undefined ? patch.name.trim() : existing.name
     const nextDefaultSplitMode =
       patch.defaultSplitMode ?? existing.defaultSplitMode
+    const nextDefaultSplitWeights =
+      patch.defaultSplitWeights === null
+        ? undefined
+        : patch.defaultSplitWeights !== undefined
+          ? { ...patch.defaultSplitWeights }
+          : existing.defaultSplitWeights
+    const nextDefaultSplitPercents =
+      patch.defaultSplitPercents === null
+        ? undefined
+        : patch.defaultSplitPercents !== undefined
+          ? { ...patch.defaultSplitPercents }
+          : existing.defaultSplitPercents
+    const defaultSplitPresetChanged =
+      nextDefaultSplitMode !== existing.defaultSplitMode ||
+      JSON.stringify(nextDefaultSplitWeights ?? null) !==
+        JSON.stringify(existing.defaultSplitWeights ?? null) ||
+      JSON.stringify(nextDefaultSplitPercents ?? null) !==
+        JSON.stringify(existing.defaultSplitPercents ?? null)
     const sharedFieldsChanged =
       nextName !== existing.name ||
       baseCurrencyChanged ||
-      nextDefaultSplitMode !== existing.defaultSplitMode ||
+      defaultSplitPresetChanged ||
       nextCardColor !== existing.cardColor ||
       nextCardCoverImage !== existing.cardCoverImage
     const now = Date.now()
@@ -775,6 +820,8 @@ export const useLedgerStore = defineStore('ledger', () => {
       name: nextName,
       baseCurrency: nextBase,
       defaultSplitMode: nextDefaultSplitMode,
+      defaultSplitWeights: nextDefaultSplitWeights,
+      defaultSplitPercents: nextDefaultSplitPercents,
       defaultPayerId: patch.defaultPayerId ?? existing.defaultPayerId,
       cardColor: nextCardColor,
       cardCoverImage: nextCardCoverImage,
@@ -784,6 +831,10 @@ export const useLedgerStore = defineStore('ledger', () => {
 
     const saved = await saveProjectToNormalVault(updated)
     projects.value = projects.value.map((p) => (p.id === projectId ? saved : p))
+    if (defaultSplitPresetChanged) {
+      // 專案預設拆帳方式／份數／百分比異動時，清除上次記帳拆帳快取以立即帶入最新設定
+      userPrefsStore.clearProjectLastSplitConfig(projectId)
+    }
     if (patch.defaultPayerId && patch.defaultPayerId !== existing.defaultPayerId) {
       syncRememberedPayerForProject(projectId, patch.defaultPayerId)
     }

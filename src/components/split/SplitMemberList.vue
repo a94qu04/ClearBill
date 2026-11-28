@@ -66,9 +66,9 @@ function parseNumericInput(raw: string): number | null {
       </div>
 
       <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
-        <!-- 指定金額外均攤模式 -->
+        <!-- 平均均攤模式（整合指定金額＋剩餘均攤） -->
         <CurrencyAmountInput
-          v-if="mode === 'custom_plus_equal'"
+          v-if="mode === 'equal' || mode === 'custom_plus_equal'"
           :model-value="memberStateMap[member.id]?.customAmount ?? null"
           :currency="currency"
           enable-expression
@@ -142,15 +142,16 @@ function parseNumericInput(raw: string): number | null {
 
         <label
           v-if="mode === 'equal' || mode === 'custom_plus_equal'"
-          class="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium transition"
+          class="inline-flex cursor-pointer select-none items-center justify-center rounded-lg border p-1.5 transition"
           :class="
             memberStateMap[member.id]?.isIncludedInRemainder
-              ? 'border-emerald-300 bg-emerald-50/70 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200'
-              : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
+              ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-700 dark:bg-emerald-950/60'
+              : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
           "
         >
           <input
             :checked="memberStateMap[member.id]?.isIncludedInRemainder ?? false"
+            :aria-label="t('split.includeInEqual')"
             type="checkbox"
             class="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-800"
             @change="
@@ -160,11 +161,6 @@ function parseNumericInput(raw: string): number | null {
               })
             "
           />
-          <span>{{
-            mode === 'equal'
-              ? t('split.includeInEqual')
-              : t('split.includeInRemainder')
-          }}</span>
         </label>
 
         <div class="min-w-[74px] text-right text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">

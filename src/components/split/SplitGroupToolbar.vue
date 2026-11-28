@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus, X } from 'lucide-vue-next'
 import type { ProjectMember, ProjectSplitGroup } from '@/schemas/ledgerSchema'
@@ -14,14 +14,25 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'selectAll'): void
   (e: 'selectNone'): void
-  (e: 'invert'): void
-  (e: 'selectOnlyPayer'): void
   (e: 'applyGroup', group: ProjectSplitGroup): void
   (e: 'saveGroup', payload: { name: string; memberIds: string[] }): void
   (e: 'removeGroup', groupId: string): void
 }>()
 
 const { t } = useI18n()
+
+const isAllSelected = computed(() => {
+  const targetCount = props.nonPoolCount || props.members.length
+  return targetCount > 0 && props.selectedMemberIds.length >= targetCount
+})
+
+function handleToggleSelectAll() {
+  if (isAllSelected.value) {
+    emit('selectNone')
+  } else {
+    emit('selectAll')
+  }
+}
 
 const saveGroupInputOpen = ref(false)
 const newGroupName = ref('')
@@ -71,30 +82,9 @@ function confirmSaveCurrentAsGroup() {
       <button
         type="button"
         class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-        @click="emit('selectAll')"
+        @click="handleToggleSelectAll"
       >
-        {{ t('split.quickSelectAll') }}
-      </button>
-      <button
-        type="button"
-        class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-        @click="emit('selectNone')"
-      >
-        {{ t('split.quickSelectNone') }}
-      </button>
-      <button
-        type="button"
-        class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-        @click="emit('invert')"
-      >
-        {{ t('split.quickSelectInvert') }}
-      </button>
-      <button
-        type="button"
-        class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-        @click="emit('selectOnlyPayer')"
-      >
-        {{ t('split.quickSelectPayerOnly') }}
+        {{ isAllSelected ? t('split.quickSelectNone') : t('split.quickSelectAll') }}
       </button>
 
       <!-- 選取至少一位成員即可將目前名單存為常用子群組 -->

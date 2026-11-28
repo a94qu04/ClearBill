@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   AlertCircle,
@@ -38,6 +38,10 @@ interface Props {
   defaultPayerId?: string
   initialMode?: SplitMode
   initialSplitConfig?: SplitConfig | null
+  defaultSplitWeights?: Record<string, number>
+  defaultSplitPercents?: Record<string, number>
+  showPayerSection?: boolean
+  showSplitSection?: boolean
   resetKey?: number
 }
 
@@ -46,6 +50,10 @@ const props = withDefaults(defineProps<Props>(), {
   defaultPayerId: undefined,
   initialMode: 'equal',
   initialSplitConfig: null,
+  defaultSplitWeights: undefined,
+  defaultSplitPercents: undefined,
+  showPayerSection: true,
+  showSplitSection: true,
   resetKey: 0,
 })
 
@@ -59,13 +67,57 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const slots = useSlots()
 
-const mode = ref<SplitMode>(props.initialMode)
+type SplitTabMode = 'equal' | 'weight' | 'percentage'
+
+function normalizeTabMode(raw: SplitMode | undefined): SplitTabMode {
+  if (raw === 'weight' || raw === 'percentage') return raw
+  return 'equal'
+}
+
+const mode = ref<SplitTabMode>(normalizeTabMode(props.initialMode))
 const payerId = ref<string>(props.defaultPayerId || props.members[0]?.id || '')
 const isMultiPayer = ref(false)
 const multiPayerAmounts = reactive<Record<string, number | null>>({})
 
 const memberStateMap = reactive<Record<string, SplitMemberRowState>>({})
+
+const hasHeaderSlots = computed(
+  () => Boolean(slots['payer-header'] || slots['split-header']),
+)
+
+/** 實際計算與儲存之拆帳模式：在「平均均攤」頁籤有填指定額時自動轉為 custom_plus_equal */
+const effectiveSplitMode = computed<SplitMode>(() => {
+  if (mode.value !== 'equal') return mode.value
+  const hasCustom = props.members.some(
+    (m) => (memberStateMap[m.id]?.customAmount ?? 0) > 0,
+  )
+  return hasCustom ? 'custom_plus_equal' : 'equal'
+})
+
+function resolveDefaultWeight(memberId: string, defaultIncluded: boolean): number {
+  const preset = props.defaultSplitWeights?.[memberId]
+  if (typeof preset === 'number' && Number.isFinite(preset) && preset >= 0) {
+    return preset
+  }
+  return defaultIncluded ? 1 : 0
+}
+
+function resolveDefaultPercents(): number[] {
+  const presetMap = props.defaultSplitPercents
+  if (presetMap) {
+    const raw = props.members.map((m) => {
+      const val = presetMap[m.id]
+      return typeof val === 'number' && Number.isFinite(val) && val >= 0 ? val : 0
+    })
+    const sum = raw.reduce((acc, v) => acc + v, 0)
+    if (Math.abs(sum - 100) <= 0.05) {
+      return raw
+    }
+  }
+  return initEqualPercents()
+}
 
 function initEqualPercents(): number[] {
   const nonPoolIndices = props.members
@@ -104,10 +156,11 @@ function applyPresetFromConfig(config: SplitConfig | null | undefined) {
     multiPayerAmounts[member.id] = null
   }
 
-  const defaultPercents = initEqualPercents()
+  const defaultPercents = resolveDefaultPercents()
+  const hasNonPoolMember = props.members.some((m) => !m.isPool)
 
   if (config) {
-    mode.value = config.mode
+    mode.value = normalizeTabMode(config.mode)
     payerId.value = validIds.has(config.payerId)
       ? config.payerId
       : props.defaultPayerId || props.members[0]?.id || ''
@@ -206,21 +259,21 @@ function applyPresetFromConfig(config: SplitConfig | null | undefined) {
     return
   }
 
-  mode.value = props.initialMode
+  mode.value = normalizeTabMode(props.initialMode)
   isMultiPayer.value = false
   payerId.value =
     (props.defaultPayerId && validIds.has(props.defaultPayerId)
       ? props.defaultPayerId
       : props.members[0]?.id) ?? ''
 
-  const hasNonPoolMember = props.members.some((m) => !m.isPool)
   props.members.forEach((member, idx) => {
     // 公費袋虛擬成員預設不參與分攤消費（只當墊付人／收款池），若真需要仍可手動勾選
     const defaultIncluded = hasNonPoolMember ? !member.isPool : true
+    const defaultW = resolveDefaultWeight(member.id, defaultIncluded)
     memberStateMap[member.id] = {
       customAmount: null,
       isIncludedInRemainder: defaultIncluded,
-      weight: defaultIncluded ? 1 : 0,
+      weight: defaultW,
       percent: defaultPercents[idx] ?? 0,
     }
   })
@@ -253,15 +306,15 @@ function handleUpdateMultiPayerAmount(payload: {
 }
 
 function resetAllSharesToEqual() {
-  const eqPercents = initEqualPercents()
+  const defaultPercents = resolveDefaultPercents()
   const hasNonPoolMember = props.members.some((m) => !m.isPool)
   props.members.forEach((member, idx) => {
     const defaultIncluded = hasNonPoolMember ? !member.isPool : true
     memberStateMap[member.id] = {
       customAmount: null,
       isIncludedInRemainder: defaultIncluded,
-      weight: defaultIncluded ? 1 : 0,
-      percent: eqPercents[idx] ?? 0,
+      weight: resolveDefaultWeight(member.id, defaultIncluded),
+      percent: defaultPercents[idx] ?? 0,
     }
   })
 }
@@ -277,7 +330,7 @@ const selectedSplitMemberIds = computed<string[]>(() =>
       if (!st) return false
       if (mode.value === 'weight') return st.weight > 0
       if (mode.value === 'percentage') return (st.percent ?? 0) > 0
-      return st.isIncludedInRemainder
+      return st.isIncludedInRemainder || (st.customAmount ?? 0) > 0
     })
     .map((m) => m.id),
 )
@@ -329,28 +382,6 @@ function selectNoneMembers() {
   applyMemberSelection(new Set())
 }
 
-function invertSelectedMembers() {
-  const current = new Set(selectedSplitMemberIds.value)
-  const pool = nonPoolMembers.value.length > 0 ? nonPoolMembers.value : props.members
-  const inverted = new Set(pool.filter((m) => !current.has(m.id)).map((m) => m.id))
-  applyMemberSelection(inverted)
-}
-
-function selectOnlyPayer() {
-  if (isMultiPayer.value) {
-    const ids = new Set(
-      props.members
-        .filter((m) => (multiPayerAmounts[m.id] ?? 0) > 0)
-        .map((m) => m.id),
-    )
-    if (ids.size > 0) applyMemberSelection(ids)
-    return
-  }
-  if (payerId.value) {
-    applyMemberSelection(new Set([payerId.value]))
-  }
-}
-
 function applySplitGroup(group: ProjectSplitGroup) {
   applyMemberSelection(new Set(group.memberIds))
 }
@@ -396,7 +427,7 @@ function stepMemberWeight(memberId: string, delta: number) {
   state.isIncludedInRemainder = next > 0
 }
 
-function handleSwitchMode(nextMode: SplitMode) {
+function handleSwitchMode(nextMode: SplitTabMode) {
   mode.value = nextMode
   if (nextMode === 'equal') {
     const anyChecked = props.members.some(
@@ -415,10 +446,12 @@ function handleSwitchMode(nextMode: SplitMode) {
       return sum + (Number.isFinite(w) && w > 0 ? w : 0)
     }, 0)
     if (totalW <= 0) {
+      const hasNonPool = props.members.some((m) => !m.isPool)
       for (const member of props.members) {
         if (memberStateMap[member.id]) {
-          memberStateMap[member.id].weight = 1
-          memberStateMap[member.id].isIncludedInRemainder = true
+          const w = resolveDefaultWeight(member.id, hasNonPool ? !member.isPool : true)
+          memberStateMap[member.id].weight = w
+          memberStateMap[member.id].isIncludedInRemainder = w > 0
         }
       }
     }
@@ -428,10 +461,10 @@ function handleSwitchMode(nextMode: SplitMode) {
       0,
     )
     if (totalPct <= 0) {
-      const eqPercents = initEqualPercents()
+      const defaultPercents = resolveDefaultPercents()
       props.members.forEach((member, idx) => {
         if (memberStateMap[member.id]) {
-          memberStateMap[member.id].percent = eqPercents[idx] ?? 0
+          memberStateMap[member.id].percent = defaultPercents[idx] ?? 0
         }
       })
     }
@@ -515,18 +548,19 @@ const evaluation = computed<EvaluationState>(() => {
     }
   }
 
+  const calcMode = effectiveSplitMode.value
   try {
     const result = calculateSplit({
       totalAmount: normalizedTotal.value,
       currency: props.currency,
-      mode: mode.value,
+      mode: calcMode,
       members: inputs,
     })
     return { result, errorCode: null, unallocatedRemainder: 0 }
   } catch (error) {
     if (error instanceof SplitCalculationError) {
       const customSum =
-        mode.value === 'custom_plus_equal'
+        calcMode === 'custom_plus_equal'
           ? inputs.reduce((acc, m) => acc + m.customAmount, 0)
           : 0
       return {
@@ -707,7 +741,7 @@ watch(
                 isMultiPayer.value && multiPayerCheck.value.payers.length > 0
                   ? multiPayerCheck.value.payers
                   : undefined,
-              mode: mode.value,
+              mode: effectiveSplitMode.value,
               shares: props.members.map((member) => {
                 const st = memberStateMap[member.id]
                 return {
@@ -739,7 +773,7 @@ watch(
     const config: SplitConfig = {
       payerId: primaryPayerId,
       payers: isMultiPayer.value ? multiPayerCheck.value.payers : undefined,
-      mode: mode.value,
+      mode: effectiveSplitMode.value,
       shares: res.shares.map((share) => ({
         memberId: share.memberId,
         finalAmount: share.finalAmount,
@@ -759,150 +793,162 @@ watch(
 
 <template>
   <section
-    class="rounded-2xl border border-slate-200 bg-white p-4 transition-colors dark:border-slate-800 dark:bg-slate-900"
+    :class="
+      hasHeaderSlots
+        ? 'divide-y divide-slate-100 dark:divide-white/10'
+        : 'rounded-2xl border border-slate-200 bg-white p-4 transition-colors dark:border-slate-800 dark:bg-slate-900'
+    "
   >
-    <MultiPayerEditor
-      :members="members"
-      :currency="currency"
-      :total-amount="normalizedTotal"
-      :paid-total="multiPayerCheck.paidTotal"
-      :payer-id="payerId"
-      :is-multi-payer="isMultiPayer"
-      :multi-payer-amounts="multiPayerAmounts"
-      @update:payer-id="payerId = $event"
-      @update:is-multi-payer="isMultiPayer = $event"
-      @update:member-amount="handleUpdateMultiPayerAmount"
-    />
-
-    <!-- 四模式頁籤切換：均攤 / 指定+均攤 / 份數比例 / 百分比 -->
-    <div class="mb-3 flex items-center gap-1.5">
+    <div>
+      <slot name="payer-header" />
       <div
-        role="tablist"
-        class="grid flex-1 grid-cols-4 gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+        v-show="showPayerSection"
+        :class="
+          hasHeaderSlots
+            ? 'border-t border-slate-100 px-3.5 py-3 dark:border-white/10'
+            : 'mb-3.5'
+        "
       >
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="mode === 'equal'"
-          class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
-          :class="
-            mode === 'equal'
-              ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
-              : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-          "
-          @click="handleSwitchMode('equal')"
-        >
-          {{ t('split.tabEqualShort') }}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="mode === 'custom_plus_equal'"
-          class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
-          :class="
-            mode === 'custom_plus_equal'
-              ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
-              : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-          "
-          @click="handleSwitchMode('custom_plus_equal')"
-        >
-          {{ t('split.tabCustomShort') }}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="mode === 'weight'"
-          class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
-          :class="
-            mode === 'weight'
-              ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
-              : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-          "
-          @click="handleSwitchMode('weight')"
-        >
-          {{ t('split.tabWeightShort') }}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="mode === 'percentage'"
-          class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
-          :class="
-            mode === 'percentage'
-              ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
-              : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-          "
-          @click="handleSwitchMode('percentage')"
-        >
-          {{ t('split.tabPercentShort') }}
-        </button>
+        <MultiPayerEditor
+          :members="members"
+          :currency="currency"
+          :total-amount="normalizedTotal"
+          :paid-total="multiPayerCheck.paidTotal"
+          :payer-id="payerId"
+          :is-multi-payer="isMultiPayer"
+          :multi-payer-amounts="multiPayerAmounts"
+          @update:payer-id="payerId = $event"
+          @update:is-multi-payer="isMultiPayer = $event"
+          @update:member-amount="handleUpdateMultiPayerAmount"
+        />
       </div>
+    </div>
 
-      <button
-        v-if="mode !== 'equal'"
-        type="button"
-        :title="t('split.resetShares')"
-        class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-        @click="resetAllSharesToEqual"
+    <div>
+      <slot name="split-header" />
+      <div
+        v-show="showSplitSection"
+        :class="
+          hasHeaderSlots
+            ? 'border-t border-slate-100 px-3.5 py-3 dark:border-white/10'
+            : ''
+        "
       >
-        <RotateCcw class="h-3.5 w-3.5" />
-      </button>
+        <!-- 三模式頁籤切換：平均均攤（整合指定額＋均攤） / 按份數比例 / 按百分比(%) -->
+        <div class="mb-3 flex items-center gap-1.5">
+          <div
+            role="tablist"
+            class="grid flex-1 grid-cols-3 gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+          >
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="mode === 'equal'"
+              class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
+              :class="
+                mode === 'equal'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              "
+              @click="handleSwitchMode('equal')"
+            >
+              {{ t('split.tabEqualShort') }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="mode === 'weight'"
+              class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
+              :class="
+                mode === 'weight'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              "
+              @click="handleSwitchMode('weight')"
+            >
+              {{ t('split.tabWeightShort') }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="mode === 'percentage'"
+              class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
+              :class="
+                mode === 'percentage'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              "
+              @click="handleSwitchMode('percentage')"
+            >
+              {{ t('split.tabPercentShort') }}
+            </button>
+          </div>
+
+          <button
+            v-if="mode !== 'equal' || effectiveSplitMode === 'custom_plus_equal'"
+            type="button"
+            :title="t('split.resetShares')"
+            class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            @click="resetAllSharesToEqual"
+          >
+            <RotateCcw class="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <!-- 動態白話提示橫幅（未輸入金額時隱藏不佔位） -->
+        <div
+          v-if="dynamicHint"
+          class="mb-3 flex items-start gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed"
+          :class="{
+            'border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300':
+              dynamicHint.tone === 'info',
+            'border border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200':
+              dynamicHint.tone === 'success',
+            'border border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200':
+              dynamicHint.tone === 'error',
+          }"
+        >
+          <Info
+            v-if="dynamicHint.tone === 'info'"
+            class="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
+          />
+          <CheckCircle2
+            v-else-if="dynamicHint.tone === 'success'"
+            class="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+          />
+          <AlertCircle
+            v-else
+            class="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400"
+          />
+          <p>{{ dynamicHint.text }}</p>
+        </div>
+
+        <SplitGroupToolbar
+          v-if="members.length >= 2"
+          :members="members"
+          :non-pool-count="nonPoolMembers.length"
+          :selected-member-ids="selectedSplitMemberIds"
+          :split-groups="splitGroups"
+          @select-all="selectAllMembers"
+          @select-none="selectNoneMembers"
+          @apply-group="applySplitGroup"
+          @save-group="emit('saveSplitGroup', $event)"
+          @remove-group="emit('removeSplitGroup', $event)"
+        />
+
+        <SplitMemberList
+          :members="members"
+          :mode="effectiveSplitMode"
+          :currency="currency"
+          :member-state-map="memberStateMap"
+          :share-by-member-id="shareByMemberId"
+          @update-custom-amount="handleUpdateMemberCustomAmount"
+          @step-weight="stepMemberWeight($event.memberId, $event.delta)"
+          @update-weight="handleUpdateMemberWeight"
+          @update-percent="handleUpdateMemberPercent"
+          @toggle-remainder="handleToggleMemberRemainder"
+        />
+      </div>
     </div>
-
-    <!-- 動態白話提示橫幅（未輸入金額時隱藏不佔位） -->
-    <div
-      v-if="dynamicHint"
-      class="mb-3 flex items-start gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed"
-      :class="{
-        'border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300':
-          dynamicHint.tone === 'info',
-        'border border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200':
-          dynamicHint.tone === 'success',
-        'border border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200':
-          dynamicHint.tone === 'error',
-      }"
-    >
-      <Info
-        v-if="dynamicHint.tone === 'info'"
-        class="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
-      />
-      <CheckCircle2
-        v-else-if="dynamicHint.tone === 'success'"
-        class="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-      />
-      <AlertCircle
-        v-else
-        class="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400"
-      />
-      <p>{{ dynamicHint.text }}</p>
-    </div>
-
-    <SplitGroupToolbar
-      v-if="members.length >= 2"
-      :members="members"
-      :non-pool-count="nonPoolMembers.length"
-      :selected-member-ids="selectedSplitMemberIds"
-      :split-groups="splitGroups"
-      @select-all="selectAllMembers"
-      @select-none="selectNoneMembers"
-      @invert="invertSelectedMembers"
-      @select-only-payer="selectOnlyPayer"
-      @apply-group="applySplitGroup"
-      @save-group="emit('saveSplitGroup', $event)"
-      @remove-group="emit('removeSplitGroup', $event)"
-    />
-
-    <SplitMemberList
-      :members="members"
-      :mode="mode"
-      :currency="currency"
-      :member-state-map="memberStateMap"
-      :share-by-member-id="shareByMemberId"
-      @update-custom-amount="handleUpdateMemberCustomAmount"
-      @step-weight="stepMemberWeight($event.memberId, $event.delta)"
-      @update-weight="handleUpdateMemberWeight"
-      @update-percent="handleUpdateMemberPercent"
-      @toggle-remainder="handleToggleMemberRemainder"
-    />
   </section>
 </template>
