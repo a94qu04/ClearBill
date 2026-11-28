@@ -4,13 +4,9 @@ import { useI18n } from 'vue-i18n'
 import {
   Calendar,
   Camera,
-  ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Clock,
   Loader2,
-  Plus,
-  RefreshCw,
   Users,
   Wallet,
   X,
@@ -36,9 +32,11 @@ import type {
   SplitConfig,
   Transaction,
 } from '@/schemas/ledgerSchema'
-import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
 import CurrencyAmountInput from '@/components/CurrencyAmountInput.vue'
 import EntryModeSelector, { type EntryMode } from '@/components/EntryModeSelector.vue'
+import ExpenseCategoryPicker from '@/components/expense/ExpenseCategoryPicker.vue'
+import ExpenseExchangeRatePanel from '@/components/expense/ExpenseExchangeRatePanel.vue'
+import ExpenseReceiptSection from '@/components/expense/ExpenseReceiptSection.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import QuickSplitPanel from '@/components/QuickSplitPanel.vue'
@@ -96,88 +94,8 @@ const splitErrorText = ref<string | null>(null)
 const errorText = ref('')
 const errorBoxRef = ref<HTMLElement | null>(null)
 const dialogRef = ref<HTMLElement | null>(null)
-const categoryScrollRef = ref<HTMLElement | null>(null)
-const isDraggingCategoryBar = ref(false)
-const canScrollCatLeft = ref(false)
-const canScrollCatRight = ref(false)
+const categoryPickerRef = ref<InstanceType<typeof ExpenseCategoryPicker> | null>(null)
 
-let catDragStartX = 0
-let catDragStartScrollLeft = 0
-let catDragMoved = false
-let catSuppressNextClick = false
-
-function updateCategoryScrollButtons() {
-  const el = categoryScrollRef.value
-  if (!el) {
-    canScrollCatLeft.value = false
-    canScrollCatRight.value = false
-    return
-  }
-  canScrollCatLeft.value = el.scrollLeft > 4
-  canScrollCatRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
-}
-
-function handleCategoryPointerDown(event: PointerEvent) {
-  if (event.pointerType !== 'mouse' || event.button !== 0) return
-  const el = categoryScrollRef.value
-  if (!el) return
-  isDraggingCategoryBar.value = true
-  catDragStartX = event.clientX
-  catDragStartScrollLeft = el.scrollLeft
-  catDragMoved = false
-  catSuppressNextClick = false
-}
-
-function handleCategoryPointerMove(event: PointerEvent) {
-  if (!isDraggingCategoryBar.value) return
-  const el = categoryScrollRef.value
-  if (!el) return
-  const dx = event.clientX - catDragStartX
-  if (Math.abs(dx) > 5) {
-    catDragMoved = true
-    catSuppressNextClick = true
-  }
-  if (catDragMoved) {
-    el.scrollLeft = catDragStartScrollLeft - dx
-    updateCategoryScrollButtons()
-  }
-}
-
-function handleCategoryPointerUp() {
-  isDraggingCategoryBar.value = false
-  catDragMoved = false
-}
-
-function handleCategoryClickCapture(event: MouseEvent) {
-  if (catSuppressNextClick) {
-    catSuppressNextClick = false
-    event.preventDefault()
-    event.stopPropagation()
-  }
-}
-
-function handleCategoryWheel(event: WheelEvent) {
-  const el = categoryScrollRef.value
-  if (!el || el.scrollWidth <= el.clientWidth) return
-  const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-  if (delta !== 0) {
-    event.preventDefault()
-    el.scrollLeft += delta
-    updateCategoryScrollButtons()
-  }
-}
-
-function scrollCategoryBar(direction: 'left' | 'right') {
-  const el = categoryScrollRef.value
-  if (!el) return
-  el.scrollBy({
-    left: direction === 'right' ? 180 : -180,
-    behavior: 'smooth',
-  })
-}
-
-const inlineNewCategoryOpen = ref(false)
-const inlineNewCategoryName = ref('')
 const ratePanelExpanded = ref(false)
 const dateTimePanelExpanded = ref(false)
 const photoPanelExpanded = ref(false)
@@ -421,13 +339,6 @@ const needsExchangeRate = computed(() => {
   return currency.value !== props.project.baseCurrency
 })
 
-const convertedPreviewAmount = computed(() => {
-  const amt = amount.value ?? 0
-  const rate = exchangeRate.value ?? 0
-  if (amt <= 0 || rate <= 0) return 0
-  return amt * rate
-})
-
 function cloneSplitConfig(config: SplitConfig | undefined): SplitConfig | null {
   if (!config) return null
   return {
@@ -499,7 +410,7 @@ async function handleApplyLiveRate() {
 function hydrateForm() {
   if (!props.project) return
   errorText.value = ''
-  inlineNewCategoryOpen.value = false
+  categoryPickerRef.value?.resetInlineInput()
   ratePanelExpanded.value = false
   dateTimePanelExpanded.value = false
   photoPanelExpanded.value = false
@@ -612,7 +523,7 @@ function hydrateForm() {
   void nextTick(() => {
     initialSnapshot.value = captureFormSnapshot()
     snapshotReady.value = true
-    updateCategoryScrollButtons()
+    categoryPickerRef.value?.updateScrollButtons()
   })
 }
 
@@ -700,13 +611,9 @@ function fmt(val: number, cur: string): string {
   return formatCurrencyAmount(val, cur, locale.value)
 }
 
-function confirmInlineAddCategory() {
-  const trimmed = inlineNewCategoryName.value.trim()
-  if (!trimmed) return
-  const created = store.addCategory(trimmed)
+function handleInlineAddCategory(name: string) {
+  const created = store.addCategory(name)
   categoryKey.value = created.key
-  inlineNewCategoryName.value = ''
-  inlineNewCategoryOpen.value = false
   emit('toast', t('settings.categoryAddedToast'))
 }
 
@@ -1002,261 +909,32 @@ async function handleSubmit(continueAdding = false) {
                 @update:currency="handleUserCurrencyChange"
               />
 
-              <!-- 外幣匯率預設精簡為 1 行摘要列，點開才顯示即時參考與現金／刷卡價預設 -->
-              <div
+              <ExpenseExchangeRatePanel
                 v-if="needsExchangeRate"
-                class="border-t border-slate-100 pt-2.5 dark:border-white/10"
-              >
-                <button
-                  type="button"
-                  class="flex w-full items-center justify-between gap-2 text-left text-xs"
-                  @click="ratePanelExpanded = !ratePanelExpanded"
-                >
-                  <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span
-                      v-if="exchangeRate !== null && exchangeRate > 0"
-                      class="font-semibold tabular-nums text-slate-700 dark:text-slate-200"
-                    >
-                      1 {{ currency }} = {{ exchangeRate }} {{ project.baseCurrency }}
-                    </span>
-                    <span
-                      v-else
-                      class="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
-                    >
-                      1 {{ currency }} = ? {{ project.baseCurrency }} · {{ t('project.exchangeRateInputRequiredShort') }}
-                    </span>
-                    <span
-                      v-if="exchangeRateSource === 'estimated' && exchangeRate !== null && exchangeRate > 0"
-                      class="rounded-md bg-amber-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
-                    >
-                      {{ t('rates.sourceEstimatedTag') }}
-                    </span>
-                    <span
-                      v-if="convertedPreviewAmount > 0"
-                      class="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
-                    >
-                      · {{ t('project.convertedPreview', { amount: fmt(convertedPreviewAmount, project.baseCurrency) }) }}
-                    </span>
-                  </div>
-                  <span class="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    <span>{{ t('project.adjustShort') }}</span>
-                    <ChevronDown
-                      class="h-3.5 w-3.5 transition-transform"
-                      :class="ratePanelExpanded ? 'rotate-180' : ''"
-                    />
-                  </span>
-                </button>
-
-                <div
-                  v-if="ratePanelExpanded"
-                  class="mt-2.5 space-y-2 rounded-xl bg-[#F2F2F7]/90 p-2.5 text-xs dark:bg-[#2C2C2E]"
-                >
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-semibold text-slate-600 dark:text-slate-300">
-                      {{ t('project.exchangeRateLabel', { from: currency }) }}
-                    </span>
-                    <CurrencyAmountInput
-                      v-model="exchangeRate"
-                      :allow-decimals="true"
-                      :max-decimals="8"
-                      size="sm"
-                      :placeholder="t('rates.needInputShort')"
-                      class="w-28"
-                    />
-                    <span class="font-semibold text-slate-600 dark:text-slate-300">
-                      {{ project.baseCurrency }}
-                    </span>
-                    <button
-                      type="button"
-                      :disabled="isFetchingLiveRate"
-                      class="ml-auto inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:opacity-50 dark:bg-[#1C1C1E] dark:text-emerald-400"
-                      @click="handleApplyLiveRate"
-                    >
-                      <RefreshCw
-                        class="h-3 w-3"
-                        :class="isFetchingLiveRate ? 'animate-spin' : ''"
-                      />
-                      <span>{{ t('project.refreshLiveRateButton') }}</span>
-                    </button>
-                  </div>
-
-                  <div
-                    class="text-[10px] font-medium"
-                    :class="
-                      exchangeRate === null || exchangeRate <= 0
-                        ? 'text-amber-700 dark:text-amber-300'
-                        : 'text-slate-500 dark:text-slate-400'
-                    "
-                  >
-                    <template v-if="exchangeRate === null || exchangeRate <= 0">
-                      {{ t('project.exchangeRateMissingHint') }}
-                    </template>
-                    <template v-else-if="currentLiveRateValue !== null">
-                      {{
-                        t('rates.inlineLiveRef', {
-                          rate: currentLiveRateValue,
-                          time: formattedRateFetchedTime || '--:--',
-                        })
-                      }}
-                    </template>
-                    <template v-else-if="exchangeRateSource !== 'saved'">
-                      {{
-                        exchangeRateSource === 'remembered'
-                          ? t('project.exchangeRateRememberedHint')
-                          : exchangeRateSource === 'live'
-                            ? t('project.exchangeRateLiveHint')
-                            : exchangeRateSource === 'missing'
-                              ? t('project.exchangeRateMissingHint')
-                              : t('project.exchangeRateEstimatedHint')
-                      }}
-                    </template>
-                  </div>
-
-                  <!-- 現金價／刷卡價雙快捷匯率膠囊 -->
-                  <div class="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pt-1 text-[10px]">
-                    <button
-                      v-if="quickRatePresets.cash"
-                      type="button"
-                      class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-bold tabular-nums transition"
-                      :class="
-                        exchangeRate === quickRatePresets.cash
-                          ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
-                          : 'bg-white text-slate-700 dark:bg-[#1C1C1E] dark:text-slate-200'
-                      "
-                      @click="handleApplyQuickRatePreset(quickRatePresets.cash)"
-                    >
-                      {{ t('rates.cashPresetLabel', { rate: quickRatePresets.cash }) }}
-                    </button>
-                    <button
-                      v-if="quickRatePresets.card"
-                      type="button"
-                      class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-bold tabular-nums transition"
-                      :class="
-                        exchangeRate === quickRatePresets.card
-                          ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
-                          : 'bg-white text-slate-700 dark:bg-[#1C1C1E] dark:text-slate-200'
-                      "
-                      @click="handleApplyQuickRatePreset(quickRatePresets.card)"
-                    >
-                      {{ t('rates.cardPresetLabel', { rate: quickRatePresets.card }) }}
-                    </button>
-                    <button
-                      type="button"
-                      class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-slate-300 px-2 py-0.5 font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-600 dark:text-slate-300"
-                      @click="handleSaveQuickRatePreset('cash')"
-                    >
-                      {{ t('rates.saveAsCashPreset') }}
-                    </button>
-                    <button
-                      type="button"
-                      class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-slate-300 px-2 py-0.5 font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-600 dark:text-slate-300"
-                      @click="handleSaveQuickRatePreset('card')"
-                    >
-                      {{ t('rates.saveAsCardPreset') }}
-                    </button>
-                  </div>
-                </div>
-              </div>
+                v-model:exchange-rate="exchangeRate"
+                v-model:expanded="ratePanelExpanded"
+                :currency="currency"
+                :base-currency="project.baseCurrency"
+                :amount="amount"
+                :exchange-rate-source="exchangeRateSource"
+                :quick-rate-presets="quickRatePresets"
+                :current-live-rate-value="currentLiveRateValue"
+                :formatted-rate-fetched-time="formattedRateFetchedTime"
+                :is-fetching-live-rate="isFetchingLiveRate"
+                @apply-live-rate="handleApplyLiveRate"
+                @apply-quick-preset="handleApplyQuickRatePreset"
+                @save-quick-preset="handleSaveQuickRatePreset"
+              />
             </div>
 
             <!-- 分組 2：單行橫滑分類膠囊（上） ＋ 項目名稱與相機圖示（下） -->
             <div class="divide-y divide-slate-100 rounded-2xl bg-white shadow-sm dark:divide-white/10 dark:bg-[#1C1C1E]">
-              <div class="space-y-2 px-3.5 py-2.5">
-                <div class="relative flex items-center gap-1">
-                  <button
-                    v-if="canScrollCatLeft"
-                    type="button"
-                    :aria-label="t('photo.prev')"
-                    class="hidden h-7 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900 dark:bg-[#2C2C2E] dark:text-slate-300 sm:inline-flex"
-                    @click="scrollCategoryBar('left')"
-                  >
-                    <ChevronLeft class="h-3.5 w-3.5" />
-                  </button>
-
-                  <div
-                    ref="categoryScrollRef"
-                    class="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 select-none"
-                    :class="isDraggingCategoryBar ? 'cursor-grabbing' : 'cursor-grab'"
-                    @pointerdown="handleCategoryPointerDown"
-                    @pointermove="handleCategoryPointerMove"
-                    @pointerup="handleCategoryPointerUp"
-                    @pointerleave="handleCategoryPointerUp"
-                    @pointercancel="handleCategoryPointerUp"
-                    @click.capture="handleCategoryClickCapture"
-                    @wheel="handleCategoryWheel"
-                    @scroll="updateCategoryScrollButtons"
-                  >
-                    <button
-                      v-for="cat in allCategories"
-                      :key="cat.key"
-                      type="button"
-                      class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition"
-                      :style="
-                        categoryKey === cat.key
-                          ? { backgroundColor: cat.color }
-                          : undefined
-                      "
-                      :class="
-                        categoryKey === cat.key
-                          ? 'text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-600 dark:bg-[#2C2C2E] dark:text-slate-300'
-                      "
-                      @click="categoryKey = cat.key"
-                    >
-                      <CategoryIconBadge
-                        v-if="categoryKey === cat.key"
-                        :icon="cat.icon"
-                        :category-key="cat.key"
-                        size="xs"
-                        plain
-                      />
-                      <CategoryIconBadge
-                        v-else
-                        :icon="cat.icon"
-                        :category-key="cat.key"
-                        :color="cat.color"
-                        size="xs"
-                      />
-                      <span>{{ cat.label }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-500 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-600"
-                      @click="inlineNewCategoryOpen = !inlineNewCategoryOpen"
-                    >
-                      <Plus class="h-3 w-3" />
-                      <span>{{ t('search.addCategoryInline') }}</span>
-                    </button>
-                  </div>
-
-                  <button
-                    v-if="canScrollCatRight"
-                    type="button"
-                    :aria-label="t('photo.next')"
-                    class="hidden h-7 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900 dark:bg-[#2C2C2E] dark:text-slate-300 sm:inline-flex"
-                    @click="scrollCategoryBar('right')"
-                  >
-                    <ChevronRight class="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div v-if="inlineNewCategoryOpen" class="flex gap-1.5">
-                  <input
-                    v-model="inlineNewCategoryName"
-                    type="text"
-                    maxlength="24"
-                    :placeholder="t('search.newCategoryPlaceholder')"
-                    class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-[#2C2C2E] dark:text-white"
-                    @keydown.enter.prevent.stop="confirmInlineAddCategory"
-                  />
-                  <button
-                    type="button"
-                    class="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
-                    @click="confirmInlineAddCategory"
-                  >
-                    {{ t('settings.add') }}
-                  </button>
-                </div>
-              </div>
+              <ExpenseCategoryPicker
+                ref="categoryPickerRef"
+                v-model="categoryKey"
+                :categories="allCategories"
+                @add-category="handleInlineAddCategory"
+              />
 
               <div class="flex items-center gap-2 px-3.5 py-1.5">
                 <input
@@ -1293,54 +971,13 @@ async function handleSubmit(continueAdding = false) {
             </div>
 
             <!-- 展開：收據照片 -->
-            <div
+            <ExpenseReceiptSection
               v-if="photoPanelExpanded || receiptImages.length > 0"
-              class="space-y-2 rounded-2xl bg-white p-3 shadow-sm dark:bg-[#1C1C1E]"
-            >
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {{ t('photo.title') }}
-                </span>
-                <label
-                  v-if="receiptImages.length < 3"
-                  class="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
-                >
-                  <Camera class="h-3.5 w-3.5" />
-                  <span>{{ t('photo.addButton') }}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    class="hidden"
-                    @change="handleImageFilesSelected"
-                  />
-                </label>
-              </div>
-              <div v-if="receiptImages.length > 0" class="flex gap-2">
-                <div
-                  v-for="(img, idx) in receiptImages"
-                  :key="idx"
-                  class="relative h-16 w-16 overflow-hidden rounded-xl bg-slate-100 dark:bg-[#2C2C2E]"
-                >
-                  <img
-                    :src="img"
-                    alt="receipt preview"
-                    class="h-full w-full cursor-pointer object-cover"
-                    @click="
-                      emit('previewPhotos', { photos: receiptImages, index: idx })
-                    "
-                  />
-                  <button
-                    type="button"
-                    :aria-label="t('photo.remove')"
-                    class="absolute right-0.5 top-0.5 rounded-full bg-black/75 p-0.5 text-white"
-                    @click="removeImage(idx)"
-                  >
-                    <X class="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
-            </div>
+              :images="receiptImages"
+              @files-selected="handleImageFilesSelected"
+              @remove="removeImage"
+              @preview="emit('previewPhotos', $event)"
+            />
 
             <!-- 分組 3：誰先付與拆帳（預設精簡為 1 行視覺化摘要列，點「調整」才展開四模式面板，用 v-show 維持即時試算） -->
             <div

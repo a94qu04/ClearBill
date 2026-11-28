@@ -404,14 +404,18 @@ function handleInput(event: Event) {
 
 function commitExpressionIfValid() {
   if (!isExpressionInput.value) return
-  if (evaluatedExpressionValue.value !== null) {
+  const result = evaluatedExpressionValue.value
+  if (result !== null) {
     const formatted = formatGroupedNumberInput(
-      evaluatedExpressionValue.value,
+      result,
       effectiveAllowDecimals.value,
       props.maxDecimals,
     )
     displayValue.value = formatted
-    emitModelValue(evaluatedExpressionValue.value)
+    if (inputElRef.value && inputElRef.value.value !== formatted) {
+      inputElRef.value.value = formatted
+    }
+    emitModelValue(result)
   }
 }
 

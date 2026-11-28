@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   AlertCircle,
   CheckCircle2,
   Info,
-  Plus,
   RotateCcw,
-  Wallet,
-  X,
 } from 'lucide-vue-next'
 import type {
   ProjectMember,
@@ -27,10 +24,11 @@ import {
   fromMinorUnits,
   toMinorUnits,
 } from '@/core/currency'
-import CurrencyAmountInput from '@/components/CurrencyAmountInput.vue'
-import MemberAvatar from '@/components/MemberAvatar.vue'
-import MoneyText from '@/components/MoneyText.vue'
 import MultiPayerEditor from '@/components/split/MultiPayerEditor.vue'
+import SplitGroupToolbar from '@/components/split/SplitGroupToolbar.vue'
+import SplitMemberList, {
+  type SplitMemberRowState,
+} from '@/components/split/SplitMemberList.vue'
 
 interface Props {
   totalAmount: number
@@ -67,14 +65,7 @@ const payerId = ref<string>(props.defaultPayerId || props.members[0]?.id || '')
 const isMultiPayer = ref(false)
 const multiPayerAmounts = reactive<Record<string, number | null>>({})
 
-interface MemberRowState {
-  customAmount: number | null
-  isIncludedInRemainder: boolean
-  weight: number
-  percent: number | null
-}
-
-const memberStateMap = reactive<Record<string, MemberRowState>>({})
+const memberStateMap = reactive<Record<string, SplitMemberRowState>>({})
 
 function initEqualPercents(): number[] {
   const nonPoolIndices = props.members
@@ -275,20 +266,6 @@ function resetAllSharesToEqual() {
   })
 }
 
-// 大團一鍵快選與常用子群組操作
-const saveGroupInputOpen = ref(false)
-const newGroupName = ref('')
-const newGroupInputRef = ref<HTMLInputElement | null>(null)
-
-function toggleSaveGroupInput() {
-  saveGroupInputOpen.value = !saveGroupInputOpen.value
-  if (saveGroupInputOpen.value) {
-    void nextTick(() => {
-      newGroupInputRef.value?.focus()
-    })
-  }
-}
-
 const nonPoolMembers = computed(() =>
   props.members.filter((m) => !m.isPool),
 )
@@ -378,26 +355,35 @@ function applySplitGroup(group: ProjectSplitGroup) {
   applyMemberSelection(new Set(group.memberIds))
 }
 
-function isGroupActive(group: ProjectSplitGroup): boolean {
-  const current = new Set(selectedSplitMemberIds.value)
-  const validGroupIds = group.memberIds.filter((id) =>
-    props.members.some((m) => m.id === id),
-  )
-  if (validGroupIds.length === 0 || current.size !== validGroupIds.length) {
-    return false
-  }
-  return validGroupIds.every((id) => current.has(id))
+function handleUpdateMemberCustomAmount(payload: {
+  memberId: string
+  amount: number | null
+}) {
+  const st = memberStateMap[payload.memberId]
+  if (st) st.customAmount = payload.amount
 }
 
-function confirmSaveCurrentAsGroup() {
-  const trimmed = newGroupName.value.trim()
-  if (!trimmed || selectedSplitMemberIds.value.length === 0) return
-  emit('saveSplitGroup', {
-    name: trimmed,
-    memberIds: [...selectedSplitMemberIds.value],
-  })
-  newGroupName.value = ''
-  saveGroupInputOpen.value = false
+function handleUpdateMemberWeight(payload: { memberId: string; weight: number }) {
+  const st = memberStateMap[payload.memberId]
+  if (!st) return
+  st.weight = payload.weight
+  st.isIncludedInRemainder = payload.weight > 0
+}
+
+function handleUpdateMemberPercent(payload: {
+  memberId: string
+  percent: number | null
+}) {
+  const st = memberStateMap[payload.memberId]
+  if (st) st.percent = payload.percent
+}
+
+function handleToggleMemberRemainder(payload: {
+  memberId: string
+  checked: boolean
+}) {
+  const st = memberStateMap[payload.memberId]
+  if (st) st.isIncludedInRemainder = payload.checked
 }
 
 function stepMemberWeight(memberId: string, delta: number) {
@@ -891,231 +877,32 @@ watch(
       <p>{{ dynamicHint.text }}</p>
     </div>
 
-    <!-- 大團一鍵快選與常用子群組工具列（採自動換行呈現，已存群組與「+ 存群組」於電腦與手機皆完整可見不裁切） -->
-    <div v-if="members.length >= 2" class="mb-2.5 space-y-2">
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span
-          class="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-        >
-          {{ selectedSplitMemberIds.length }}/{{ nonPoolMembers.length || members.length }}
-        </span>
-        <button
-          type="button"
-          class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-          @click="selectAllMembers"
-        >
-          {{ t('split.quickSelectAll') }}
-        </button>
-        <button
-          type="button"
-          class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-          @click="selectNoneMembers"
-        >
-          {{ t('split.quickSelectNone') }}
-        </button>
-        <button
-          type="button"
-          class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-          @click="invertSelectedMembers"
-        >
-          {{ t('split.quickSelectInvert') }}
-        </button>
-        <button
-          type="button"
-          class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-          @click="selectOnlyPayer"
-        >
-          {{ t('split.quickSelectPayerOnly') }}
-        </button>
+    <SplitGroupToolbar
+      v-if="members.length >= 2"
+      :members="members"
+      :non-pool-count="nonPoolMembers.length"
+      :selected-member-ids="selectedSplitMemberIds"
+      :split-groups="splitGroups"
+      @select-all="selectAllMembers"
+      @select-none="selectNoneMembers"
+      @invert="invertSelectedMembers"
+      @select-only-payer="selectOnlyPayer"
+      @apply-group="applySplitGroup"
+      @save-group="emit('saveSplitGroup', $event)"
+      @remove-group="emit('removeSplitGroup', $event)"
+    />
 
-        <!-- 選取至少一位成員即可將目前名單存為常用子群組 -->
-        <button
-          v-if="selectedSplitMemberIds.length >= 1"
-          type="button"
-          class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-dashed border-emerald-400 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-600 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
-          @click="toggleSaveGroupInput"
-        >
-          <Plus class="h-3 w-3 shrink-0" />
-          <span>{{ t('split.saveAsGroupButton') }}</span>
-        </button>
-      </div>
-
-      <!-- 已存常用拆帳子群組膠囊列（獨立呈現，存完立即顯眼可見） -->
-      <div v-if="splitGroups.length > 0" class="flex flex-wrap items-center gap-1.5">
-        <span
-          v-for="grp in splitGroups"
-          :key="grp.id"
-          class="inline-flex shrink-0 items-center overflow-hidden rounded-full border text-[11px] font-semibold transition"
-          :class="
-            isGroupActive(grp)
-              ? 'border-emerald-500 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950'
-              : 'border-emerald-200 bg-emerald-50/70 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300'
-          "
-        >
-          <button
-            type="button"
-            class="whitespace-nowrap py-0.5 pl-2.5 pr-1"
-            @click="applySplitGroup(grp)"
-          >
-            {{ grp.name }} ({{ grp.memberIds.length }})
-          </button>
-          <button
-            type="button"
-            :aria-label="t('home.deleteTx')"
-            class="px-1.5 py-0.5 opacity-70 hover:opacity-100"
-            @click.stop="emit('removeSplitGroup', grp.id)"
-          >
-            <X class="h-2.5 w-2.5" />
-          </button>
-        </span>
-      </div>
-
-      <div
-        v-if="saveGroupInputOpen"
-        class="flex items-center gap-1.5 rounded-xl bg-slate-50 p-1.5 dark:bg-slate-800/70"
-      >
-        <input
-          ref="newGroupInputRef"
-          v-model="newGroupName"
-          type="text"
-          maxlength="24"
-          :placeholder="t('split.groupNamePlaceholder')"
-          class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-          @keydown.enter.prevent.stop="confirmSaveCurrentAsGroup"
-        />
-        <button
-          type="button"
-          :disabled="!newGroupName.trim() || selectedSplitMemberIds.length === 0"
-          class="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white disabled:opacity-40 dark:bg-emerald-500 dark:text-slate-950"
-          @click="confirmSaveCurrentAsGroup"
-        >
-          {{ t('daily.saveButton') }}
-        </button>
-        <button
-          type="button"
-          class="shrink-0 rounded-lg p-1 text-slate-400 hover:text-slate-600"
-          @click="saveGroupInputOpen = false"
-        >
-          <X class="h-3.5 w-3.5" />
-        </button>
-      </div>
-    </div>
-
-    <!-- 成員分攤清單（改用真實頭像 MemberAvatar ＋ 緊湊單列防爆版） -->
-    <ul class="divide-y divide-slate-100 dark:divide-slate-800">
-      <li
-        v-for="member in members"
-        :key="member.id"
-        class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-1 last:pb-0"
-      >
-        <div class="flex min-w-0 max-w-[140px] items-center gap-2 sm:max-w-[180px]">
-          <span
-            v-if="member.isPool"
-            class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white"
-          >
-            <Wallet class="h-3.5 w-3.5" />
-          </span>
-          <MemberAvatar
-            v-else
-            :name="member.name"
-            :color="member.avatarColor"
-            :image="member.avatarImage"
-            size="xs"
-          />
-          <span class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">
-            {{ member.name }}
-          </span>
-        </div>
-
-        <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
-          <!-- 指定金額外均攤模式 -->
-          <CurrencyAmountInput
-            v-if="mode === 'custom_plus_equal'"
-            v-model="memberStateMap[member.id].customAmount"
-            :currency="currency"
-            enable-expression
-            size="sm"
-            :placeholder="t('split.customAmountPlaceholder')"
-            class="w-28 sm:w-32"
-          />
-
-          <!-- 份數比例模式（可按 - / + 步進 0.5 或直接輸入份數） -->
-          <div
-            v-else-if="mode === 'weight'"
-            class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
-          >
-            <button
-              type="button"
-              class="px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700"
-              @click="stepMemberWeight(member.id, -0.5)"
-            >
-              −
-            </button>
-            <input
-              v-model.number="memberStateMap[member.id].weight"
-              type="number"
-              min="0"
-              step="0.5"
-              inputmode="decimal"
-              class="w-16 bg-white py-1 text-center text-xs font-bold tabular-nums text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white sm:w-12"
-              @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
-            />
-            <button
-              type="button"
-              class="px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700"
-              @click="stepMemberWeight(member.id, 0.5)"
-            >
-              +
-            </button>
-          </div>
-
-          <!-- 百分比模式 -->
-          <div
-            v-else-if="mode === 'percentage'"
-            class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
-          >
-            <input
-              v-model.number="memberStateMap[member.id].percent"
-              type="number"
-              min="0"
-              max="100"
-              step="any"
-              inputmode="decimal"
-              class="w-20 bg-transparent px-2 py-1 text-right text-xs font-bold tabular-nums text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white sm:w-16"
-              @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
-            />
-            <span class="pr-2 text-[11px] font-bold text-slate-400">%</span>
-          </div>
-
-          <label
-            v-if="mode === 'equal' || mode === 'custom_plus_equal'"
-            class="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium transition"
-            :class="
-              memberStateMap[member.id].isIncludedInRemainder
-                ? 'border-emerald-300 bg-emerald-50/70 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200'
-                : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
-            "
-          >
-            <input
-              v-model="memberStateMap[member.id].isIncludedInRemainder"
-              type="checkbox"
-              class="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-800"
-            />
-            <span>{{
-              mode === 'equal'
-                ? t('split.includeInEqual')
-                : t('split.includeInRemainder')
-            }}</span>
-          </label>
-
-          <div class="min-w-[74px] text-right text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-            <MoneyText
-              :amount="shareByMemberId[member.id] ?? 0"
-              :currency="currency"
-            />
-          </div>
-        </div>
-      </li>
-    </ul>
+    <SplitMemberList
+      :members="members"
+      :mode="mode"
+      :currency="currency"
+      :member-state-map="memberStateMap"
+      :share-by-member-id="shareByMemberId"
+      @update-custom-amount="handleUpdateMemberCustomAmount"
+      @step-weight="stepMemberWeight($event.memberId, $event.delta)"
+      @update-weight="handleUpdateMemberWeight"
+      @update-percent="handleUpdateMemberPercent"
+      @toggle-remainder="handleToggleMemberRemainder"
+    />
   </section>
 </template>

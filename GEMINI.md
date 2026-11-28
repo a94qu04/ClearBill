@@ -4,6 +4,7 @@
 - **產品定位**：Local-First、免註冊即可開團的「旅遊與多人協作分帳清帳 PWA 工具」。聚焦旅遊與群組共同消費、多幣別匯率核算、大團結算與一鍵報表分享。
 - **語言規範**：一律使用台灣習慣的「繁體中文（zh-TW）」與台灣技術用語回覆（如：專案、資料庫、函式、變數），UI 文案、程式碼註解與 Commit 訊息亦同。
 - **施工節奏**：採階段性模組開發，每完成一階段修改須執行 `npm run test` 與 `npm run build` 驗證通過後再進行下一階段。
+- **低 Token 定位原則**：開始探索、定位或修改專案檔案前，**優先讀取根目錄的 `PROJECT_MAP.md`**（必要時對照 `REFACTOR_PLAN.md`）直接鎖定目標檔案與行段，避免盲目掃描全目錄或重複讀取無關大檔；新增或大幅拆分檔案後須同步更新 `PROJECT_MAP.md`。
 
 ## 2. 核心技術架構（Local-First 雙軌同步＋零伺服器維運成本）
 - **前端技術棧**：Vue 3 (Composition API) + TypeScript + Vite + Tailwind CSS + Pinia + Dexie.js (IndexedDB) + `vue-i18n` + `zod` + Vitest。
