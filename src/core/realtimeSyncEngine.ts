@@ -73,22 +73,48 @@ export function parseShareInviteHash(rawUrlOrHash: string): ShareInviteParams | 
 }
 
 /**
- * 準備同步至雲端的專案資料：剔除裝置私有欄位（syncMeta、isArchived、defaultPayerId）
- * - defaultPayerId 屬本機裝置偏好（例如各成員自己的預設墊付人或本機公費優先開關），不得跨裝置互相覆寫
+ * 準備同步至雲端的專案資料：剔除裝置私有欄位（syncMeta、isArchived、defaultPayerId、defaultPayerIds）
+ * - defaultPayerId / defaultPayerIds 屬本機裝置偏好（例如各成員自己的預設墊付人或本機公費優先開關），不得跨裝置互相覆寫
  */
 export function sanitizeProjectForCloud(
   project: Project,
-): Omit<Project, 'syncMeta' | 'isArchived' | 'defaultPayerId'> {
+): Omit<Project, 'syncMeta' | 'isArchived' | 'defaultPayerId' | 'defaultPayerIds'> {
   const {
     syncMeta: _syncMeta,
     isArchived: _isArchived,
     defaultPayerId: _defaultPayerId,
+    defaultPayerIds: _defaultPayerIds,
     ...sharedPart
   } = project
   return {
     ...sharedPart,
     members: project.members.map((m) => ({ ...m })),
   }
+}
+
+/**
+ * 合併遠端或外部備份之專案時，安全保留本機裝置偏好的 defaultPayerIds（複選預設墊付人）
+ */
+export function resolvePreservedLocalDefaultPayerIds(
+  localProj: Pick<Project, 'defaultPayerId' | 'defaultPayerIds' | 'syncMeta'>,
+  incomingMembers: readonly ProjectMember[],
+  fallbackDefaultPayerId?: string,
+): string[] | undefined {
+  const memberIdSet = new Set(incomingMembers.map((m) => m.id))
+  if (localProj.defaultPayerIds && localProj.defaultPayerIds.length > 0) {
+    const filtered = Array.from(
+      new Set(localProj.defaultPayerIds.filter((id) => memberIdSet.has(id))),
+    )
+    if (filtered.length > 0) {
+      return filtered
+    }
+  }
+  const single = resolvePreservedLocalDefaultPayerId(
+    localProj,
+    incomingMembers,
+    fallbackDefaultPayerId,
+  )
+  return single ? [single] : undefined
 }
 
 /**
@@ -128,11 +154,18 @@ export function mergeRemoteProjectPreservingLocalFields(
   syncedAt = Date.now(),
 ): Project {
   const sanitizedRemote = sanitizeProjectForCloud(remoteProject)
-  const resolvedDefaultPayerId = resolvePreservedLocalDefaultPayerId(
+  const resolvedDefaultPayerIds = resolvePreservedLocalDefaultPayerIds(
     localProj,
     sanitizedRemote.members,
     remoteProject.defaultPayerId,
   )
+  const resolvedDefaultPayerId =
+    resolvedDefaultPayerIds?.[0] ??
+    resolvePreservedLocalDefaultPayerId(
+      localProj,
+      sanitizedRemote.members,
+      remoteProject.defaultPayerId,
+    )
 
   return {
     ...sanitizedRemote,
@@ -140,6 +173,9 @@ export function mergeRemoteProjectPreservingLocalFields(
     ...(localProj.isArchived !== undefined ? { isArchived: localProj.isArchived } : {}),
     ...(resolvedDefaultPayerId !== undefined
       ? { defaultPayerId: resolvedDefaultPayerId }
+      : {}),
+    ...(resolvedDefaultPayerIds && resolvedDefaultPayerIds.length > 0
+      ? { defaultPayerIds: resolvedDefaultPayerIds }
       : {}),
     syncMeta: localProj.syncMeta
       ? { ...localProj.syncMeta, lastSyncedAt: syncedAt }

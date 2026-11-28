@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Undo2, Wallet } from 'lucide-vue-next'
+import { ChevronRight, Undo2, Wallet } from 'lucide-vue-next'
 import type { Project } from '@/schemas/ledgerSchema'
 import type { MemberNetBalance } from '@/core/settleUpEngine'
 import { isPoolMemberId, type PoolCollectBatchSummary } from '@/core/poolFund'
@@ -19,17 +19,20 @@ interface Props {
   latestPoolCollectBatch: PoolCollectBatchSummary | null
   settlementCurrency: string
   isCrossCurrencySettlement: boolean
+  selectedPoolDetailId?: string | null
   /** 嵌入「各成員總支出與結算」最上方一格時套用內嵌卡片風格 */
   embedded?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  selectedPoolDetailId: null,
   embedded: false,
 })
 
 const emit = defineEmits<{
   (e: 'openPoolCollect'): void
   (e: 'deleteSettlementsBatch', ids: string[]): void
+  (e: 'togglePoolDetail', memberId: string): void
 }>()
 
 const { t, locale } = useI18n()
@@ -106,47 +109,72 @@ async function handleUndoLatestPoolBatch() {
       <div
         v-for="{ balance: pb, baseBalance } in poolBalanceRows"
         :key="pb.memberId"
-        class="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+        class="space-y-2 py-2.5 first:pt-0 last:pb-0"
       >
-        <div class="min-w-0">
-          <div class="text-sm font-semibold text-slate-900 dark:text-white">
-            {{ getMemberName(pb.memberId) }}
+        <button
+          type="button"
+          class="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl px-1.5 py-1 text-left transition hover:bg-teal-500/10 active:scale-[0.99]"
+          @click="emit('togglePoolDetail', pb.memberId)"
+        >
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-slate-900 dark:text-white">
+              {{ getMemberName(pb.memberId) }}
+            </div>
+            <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+              {{ t('pool.paidOutLabel') }}
+              <MoneyText :amount="pb.totalPaid" :currency="settlementCurrency" />
+              <span
+                v-if="isCrossCurrencySettlement && baseBalance"
+                class="ml-1"
+              >
+                (<MoneyText :amount="baseBalance.totalPaid" :currency="project.baseCurrency" />)
+              </span>
+            </div>
           </div>
-          <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
-            {{ t('pool.paidOutLabel') }}
-            <MoneyText :amount="pb.totalPaid" :currency="settlementCurrency" />
-            <span
-              v-if="isCrossCurrencySettlement && baseBalance"
-              class="ml-1"
+          <div class="text-right">
+            <div
+              class="text-base font-bold tabular-nums"
+              :class="
+                pb.netAmount <= 0
+                  ? 'text-teal-600 dark:text-teal-400'
+                  : 'text-rose-600 dark:text-rose-400'
+              "
             >
-              (<MoneyText :amount="baseBalance.totalPaid" :currency="project.baseCurrency" />)
-            </span>
+              <MoneyText :amount="Math.abs(pb.netAmount)" :currency="settlementCurrency" />
+            </div>
+            <div
+              v-if="isCrossCurrencySettlement && baseBalance"
+              class="text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
+            >
+              <MoneyText :amount="Math.abs(baseBalance.netAmount)" :currency="project.baseCurrency" />
+            </div>
+            <div class="flex items-center justify-end gap-1 text-[10px] font-medium text-slate-400">
+              <span>
+                {{
+                  pb.netAmount > 0
+                    ? t('pool.overdrawnLabel')
+                    : t('pool.remainingCashLabel')
+                }}
+              </span>
+              <span class="inline-flex items-center gap-0.5 font-semibold text-teal-600 dark:text-teal-400">
+                ·
+                {{
+                  selectedPoolDetailId === pb.memberId
+                    ? t('settle.hideMemberDetails')
+                    : t('settle.viewMemberDetails')
+                }}
+                <ChevronRight
+                  class="h-3 w-3 transition-transform"
+                  :class="selectedPoolDetailId === pb.memberId ? 'rotate-90' : ''"
+                />
+              </span>
+            </div>
           </div>
-        </div>
-        <div class="text-right">
-          <div
-            class="text-base font-bold tabular-nums"
-            :class="
-              pb.netAmount <= 0
-                ? 'text-teal-600 dark:text-teal-400'
-                : 'text-rose-600 dark:text-rose-400'
-            "
-          >
-            <MoneyText :amount="Math.abs(pb.netAmount)" :currency="settlementCurrency" />
-          </div>
-          <div
-            v-if="isCrossCurrencySettlement && baseBalance"
-            class="text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
-          >
-            <MoneyText :amount="Math.abs(baseBalance.netAmount)" :currency="project.baseCurrency" />
-          </div>
-          <div class="text-[10px] font-medium text-slate-400">
-            {{
-              pb.netAmount > 0
-                ? t('pool.overdrawnLabel')
-                : t('pool.remainingCashLabel')
-            }}
-          </div>
+        </button>
+
+        <!-- 點擊公費餘額展開公費收支明細 -->
+        <div v-if="selectedPoolDetailId === pb.memberId">
+          <slot name="statement" />
         </div>
       </div>
     </div>

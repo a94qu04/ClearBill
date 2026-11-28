@@ -201,6 +201,8 @@ export const ProjectSchema = z.object({
     .record(z.string(), z.number().finite().min(0).max(100))
     .optional(),
   defaultPayerId: z.string().trim().min(1).optional(),
+  /** 選填：本機裝置偏好之預設墊付人（支援複選多人墊付；向下相容 defaultPayerId） */
+  defaultPayerIds: z.array(z.string().trim().min(1)).optional(),
   isActive: z.boolean().default(true),
   isArchived: z.boolean().optional(),
   /** 選填：專案小卡自訂背景色（Hex 色碼） */

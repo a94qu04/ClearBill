@@ -31,11 +31,21 @@ export interface CategoryStatsResult {
 export function calculateCategoryStats(
   transactions: Transaction[],
   baseCurrency = 'TWD',
+  filterMemberIds?: ReadonlySet<string>,
 ): CategoryStatsResult {
   const currency = baseCurrency.trim().toUpperCase()
   const unitByCategory = new Map<string, number>()
   const countByCategory = new Map<string, number>()
   let totalNetUnits = 0
+
+  if (filterMemberIds && filterMemberIds.size === 0) {
+    return {
+      currency,
+      totalNetExpense: 0,
+      positiveChartTotal: 0,
+      items: [],
+    }
+  }
 
   for (const tx of transactions) {
     if (tx.isDeleted) continue
@@ -47,8 +57,22 @@ export function calculateCategoryStats(
     if (tx.splitConfig && tx.splitConfig.shares.length > 0) {
       const breakdown = computeTxLedgerBreakdown(tx, currency)
       if (!breakdown) continue
-      signedUnits = breakdown.direction * breakdown.totalShareUnits
+      if (filterMemberIds) {
+        let matchedUnits = 0
+        let hasMatchedMember = false
+        for (const [mid, units] of breakdown.shareUnitsByMember.entries()) {
+          if (filterMemberIds.has(mid) && units > 0) {
+            matchedUnits += units
+            hasMatchedMember = true
+          }
+        }
+        if (!hasMatchedMember) continue
+        signedUnits = breakdown.direction * matchedUnits
+      } else {
+        signedUnits = breakdown.direction * breakdown.totalShareUnits
+      }
     } else {
+      if (filterMemberIds) continue
       const rate =
         Number.isFinite(tx.exchangeRateToBase) && tx.exchangeRateToBase > 0
           ? tx.exchangeRateToBase

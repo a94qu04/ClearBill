@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PieChart } from 'lucide-vue-next'
-import type { Transaction } from '@/schemas/ledgerSchema'
+import { ChevronDown, PieChart } from 'lucide-vue-next'
+import type { ProjectMember, Transaction } from '@/schemas/ledgerSchema'
 import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
 import { calculateCategoryStats } from '@/core/categoryStats'
-import { formatCurrencyAmount } from '@/core/currency'
+import { formatCurrencyAmount, fromMinorUnits } from '@/core/currency'
+import { computeTxLedgerBreakdown } from '@/core/memberLedger'
+import { isPoolMemberId } from '@/core/poolFund'
+import { describePayers, getTxPayerIds } from '@/core/txPresentation'
 import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
 import MoneyText from '@/components/MoneyText.vue'
 
@@ -14,6 +17,8 @@ interface Props {
   rawTransactions?: Transaction[]
   baseCurrency: string
   projectBaseCurrency?: string
+  members?: ProjectMember[]
+  filterMemberIds?: ReadonlySet<string>
   /** 嵌入頂部整合總覽卡時不重複外層白卡與標題 */
   embedded?: boolean
 }
@@ -21,8 +26,14 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   rawTransactions: undefined,
   projectBaseCurrency: undefined,
+  members: () => [],
+  filterMemberIds: undefined,
   embedded: false,
 })
+
+const emit = defineEmits<{
+  (e: 'editExpense', tx: Transaction): void
+}>()
 
 const { t, locale } = useI18n()
 const store = useLedgerStore()
@@ -44,6 +55,7 @@ const projectBaseStats = computed(() => {
   return calculateCategoryStats(
     props.rawTransactions ?? props.transactions,
     props.projectBaseCurrency,
+    props.filterMemberIds,
   )
 })
 
@@ -78,8 +90,105 @@ function getCategoryIcon(key: string): string | undefined {
 }
 
 const stats = computed(() =>
-  calculateCategoryStats(props.transactions, props.baseCurrency),
+  calculateCategoryStats(
+    props.transactions,
+    props.baseCurrency,
+    props.filterMemberIds,
+  ),
 )
+
+function getMemberName(memberId: string): string {
+  const found = props.members.find((m) => m.id === memberId)
+  if (found) return found.name
+  if (isPoolMemberId(memberId)) return t('pool.defaultName')
+  return memberId
+}
+
+function getMemberColor(memberId: string): string {
+  return (
+    props.members.find((m) => m.id === memberId)?.avatarColor ?? '#10b981'
+  )
+}
+
+interface CategoryDetailEntry {
+  tx: Transaction
+  rawTx: Transaction
+  title: string
+  amountInBase: number
+  isRefund: boolean
+  payerLabel: string
+  payerIds: string[]
+}
+
+const rawTxMap = computed(() => {
+  const map = new Map<string, Transaction>()
+  for (const tx of props.rawTransactions ?? props.transactions) {
+    map.set(tx.id, tx)
+  }
+  return map
+})
+
+function getCategoryDetailEntries(categoryKey: string): CategoryDetailEntry[] {
+  const filterSet = props.filterMemberIds
+  const list: CategoryDetailEntry[] = []
+
+  for (const tx of props.transactions) {
+    if (tx.isDeleted) continue
+    if (tx.type !== 'expense' && tx.type !== 'refund') continue
+    if (tx.categoryKey !== categoryKey) continue
+
+    let amountInBase = 0
+    if (tx.splitConfig && tx.splitConfig.shares.length > 0) {
+      const breakdown = computeTxLedgerBreakdown(tx, props.baseCurrency)
+      if (!breakdown) continue
+      if (filterSet) {
+        let matchedUnits = 0
+        let hasMatched = false
+        for (const [mid, units] of breakdown.shareUnitsByMember.entries()) {
+          if (filterSet.has(mid) && units > 0) {
+            matchedUnits += units
+            hasMatched = true
+          }
+        }
+        if (!hasMatched) continue
+        amountInBase = fromMinorUnits(
+          breakdown.direction * matchedUnits,
+          props.baseCurrency,
+        )
+      } else {
+        amountInBase = fromMinorUnits(
+          breakdown.direction * breakdown.totalShareUnits,
+          props.baseCurrency,
+        )
+      }
+    } else {
+      if (filterSet) continue
+      const rate =
+        Number.isFinite(tx.exchangeRateToBase) && tx.exchangeRateToBase > 0
+          ? tx.exchangeRateToBase
+          : 1
+      const direction = tx.type === 'refund' ? -1 : 1
+      amountInBase = direction * tx.amount * rate
+    }
+
+    const rawTx = rawTxMap.value.get(tx.id) ?? tx
+    list.push({
+      tx,
+      rawTx,
+      title: tx.note?.trim() || getCategoryLabel(tx.categoryKey),
+      amountInBase,
+      isRefund: tx.type === 'refund',
+      payerLabel: describePayers(rawTx, getMemberName, { separator: '、' }),
+      payerIds: getTxPayerIds(rawTx),
+    })
+  }
+
+  return list.sort((a, b) => {
+    const d = b.tx.date.localeCompare(a.tx.date)
+    if (d !== 0) return d
+    return b.tx.time.localeCompare(a.tx.time)
+  })
+}
 
 const CHART_RADIUS = 54
 const CHART_CIRCUMFERENCE = 2 * Math.PI * CHART_RADIUS
@@ -335,16 +444,99 @@ function clearSelection() {
                 </div>
               </div>
               <!-- 緊湊比例進度條 -->
-              <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div
-                  class="h-full rounded-full transition-all duration-300"
-                  :style="{
-                    width: `${Math.min(100, Math.max(2, slice.percentage))}%`,
-                    backgroundColor: slice.color,
-                  }"
+              <div class="mt-1.5 flex items-center gap-2">
+                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    class="h-full rounded-full transition-all duration-300"
+                    :style="{
+                      width: `${Math.min(100, Math.max(2, slice.percentage))}%`,
+                      backgroundColor: slice.color,
+                    }"
+                  />
+                </div>
+                <ChevronDown
+                  class="h-3 w-3 shrink-0 text-slate-400 transition-transform"
+                  :class="selectedKey === slice.categoryKey ? 'rotate-180 text-emerald-500' : ''"
                 />
               </div>
             </button>
+
+            <!-- 點擊分類後於該分類條正下方展開明細（項目、金額、墊付人；不顯示拆帳狀況） -->
+            <div
+              v-if="selectedKey === slice.categoryKey"
+              class="mt-1.5 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/80 dark:border-white/10 dark:bg-[#2C2C2E]/70"
+            >
+              <ul class="max-h-56 divide-y divide-slate-200/70 overflow-y-auto dark:divide-white/10">
+                <li
+                  v-for="item in getCategoryDetailEntries(slice.categoryKey)"
+                  :key="item.tx.id"
+                  class="px-2.5 py-2"
+                >
+                  <button
+                    type="button"
+                    class="flex w-full items-center justify-between gap-2 text-left transition hover:opacity-80"
+                    @click="emit('editExpense', item.rawTx)"
+                  >
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5">
+                        <span
+                          v-if="item.isRefund"
+                          class="shrink-0 rounded bg-teal-500/15 px-1.5 py-0.5 text-[9px] font-bold text-teal-700 dark:text-teal-300"
+                        >
+                          {{ t('project.refundBadge') }}
+                        </span>
+                        <span class="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                          {{ item.title }}
+                        </span>
+                      </div>
+                      <div
+                        v-if="item.payerLabel"
+                        class="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400"
+                      >
+                        <span class="inline-flex shrink-0 items-center -space-x-1">
+                          <span
+                            v-for="pid in item.payerIds.slice(0, 3)"
+                            :key="pid"
+                            class="h-2 w-2 rounded-full ring-1 ring-white dark:ring-[#2C2C2E]"
+                            :style="{ backgroundColor: getMemberColor(pid) }"
+                          />
+                        </span>
+                        <span class="truncate">
+                          {{ t('split.payerLabel') }}：{{ item.payerLabel }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="shrink-0 text-right tabular-nums">
+                      <div
+                        class="text-xs font-bold"
+                        :class="
+                          item.isRefund
+                            ? 'text-teal-600 dark:text-teal-400'
+                            : 'text-slate-900 dark:text-white'
+                        "
+                      >
+                        <MoneyText
+                          :amount="item.amountInBase"
+                          :currency="baseCurrency"
+                        />
+                      </div>
+                      <div
+                        v-if="
+                          item.rawTx.currency.trim().toUpperCase() !==
+                          baseCurrency.trim().toUpperCase()
+                        "
+                        class="text-[10px] text-slate-400 dark:text-slate-500"
+                      >
+                        <MoneyText
+                          :amount="item.rawTx.amount"
+                          :currency="item.rawTx.currency"
+                        />
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              </ul>
+            </div>
           </li>
         </ul>
       </div>

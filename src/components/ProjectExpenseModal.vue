@@ -136,13 +136,20 @@ const splitSummaryMeta = computed(() => {
       .filter((m): m is ProjectMember => Boolean(m))
   }
   if (payers.length === 0) {
-    const singlePayer =
-      (cfg ? memberById.get(cfg.payerId) : undefined) ??
-      (props.project.defaultPayerId
-        ? memberById.get(props.project.defaultPayerId)
-        : undefined) ??
-      members[0]
-    if (singlePayer) payers = [singlePayer]
+    if (!cfg && props.project.defaultPayerIds && props.project.defaultPayerIds.length > 0) {
+      payers = props.project.defaultPayerIds
+        .map((id) => memberById.get(id))
+        .filter((m): m is ProjectMember => Boolean(m))
+    }
+    if (payers.length === 0) {
+      const singlePayer =
+        (cfg ? memberById.get(cfg.payerId) : undefined) ??
+        (props.project.defaultPayerId
+          ? memberById.get(props.project.defaultPayerId)
+          : undefined) ??
+        members[0]
+      if (singlePayer) payers = [singlePayer]
+    }
   }
 
   const isSinglePayer = payers.length <= 1
@@ -1084,6 +1091,7 @@ async function handleSubmit(continueAdding = false) {
                 :members="project.members"
                 :split-groups="project.splitGroups"
                 :default-payer-id="project.defaultPayerId"
+                :default-payer-ids="project.defaultPayerIds"
                 :initial-mode="project.defaultSplitMode"
                 :initial-split-config="splitPreset"
                 :default-split-weights="project.defaultSplitWeights"
@@ -1097,6 +1105,7 @@ async function handleSubmit(continueAdding = false) {
                 @error-change="splitErrorText = $event"
                 @save-split-group="handleSaveSplitGroup"
                 @remove-split-group="handleRemoveSplitGroup"
+                @toast="emit('toast', $event)"
               >
                 <template #payer-footer>
                   <!-- 若為公費付款，於墊付人區塊下方顯示公費餘額 -->

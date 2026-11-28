@@ -9,6 +9,7 @@ import {
 import { migrateLedgerBackup } from '@/core/migrationEngine'
 import {
   resolvePreservedLocalDefaultPayerId,
+  resolvePreservedLocalDefaultPayerIds,
   sanitizeProjectForCloud,
 } from '@/core/realtimeSyncEngine'
 
@@ -30,15 +31,24 @@ function mergeIncomingProjectPreservingPrivateFields(
   if (!existing) {
     return sanitizedIncoming
   }
-  const resolvedDefaultPayerId = resolvePreservedLocalDefaultPayerId(
+  const resolvedDefaultPayerIds = resolvePreservedLocalDefaultPayerIds(
     existing,
     sanitizedIncoming.members,
   )
+  const resolvedDefaultPayerId =
+    resolvedDefaultPayerIds?.[0] ??
+    resolvePreservedLocalDefaultPayerId(
+      existing,
+      sanitizedIncoming.members,
+    )
   return {
     ...sanitizedIncoming,
     ...(existing.isArchived !== undefined ? { isArchived: existing.isArchived } : {}),
     ...(resolvedDefaultPayerId !== undefined
       ? { defaultPayerId: resolvedDefaultPayerId }
+      : {}),
+    ...(resolvedDefaultPayerIds && resolvedDefaultPayerIds.length > 0
+      ? { defaultPayerIds: resolvedDefaultPayerIds }
       : {}),
     ...(existing.syncMeta ? { syncMeta: { ...existing.syncMeta } } : {}),
   }

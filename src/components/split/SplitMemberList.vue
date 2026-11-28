@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { Wallet } from 'lucide-vue-next'
 import type { ProjectMember, SplitMode } from '@/schemas/ledgerSchema'
+import { snapWeightToHalfStep } from '@/core/ledgerHelpers'
 import CurrencyAmountInput from '@/components/CurrencyAmountInput.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   (e: 'updateCustomAmount', payload: { memberId: string; amount: number | null }): void
   (e: 'stepWeight', payload: { memberId: string; delta: number }): void
   (e: 'updateWeight', payload: { memberId: string; weight: number }): void
+  (e: 'weightAdjusted', value: number): void
   (e: 'updatePercent', payload: { memberId: string; percent: number | null }): void
   (e: 'toggleRemainder', payload: { memberId: string; checked: boolean }): void
 }>()
@@ -35,6 +37,16 @@ function parseNumericInput(raw: string): number | null {
   if (raw.trim() === '') return null
   const num = Number(raw)
   return Number.isFinite(num) ? num : null
+}
+
+function commitWeightInput(memberId: string, inputEl: HTMLInputElement) {
+  const parsed = parseNumericInput(inputEl.value)
+  const { value: snapped, adjusted } = snapWeightToHalfStep(parsed ?? 0)
+  emit('updateWeight', { memberId, weight: snapped })
+  inputEl.value = String(snapped)
+  if (adjusted) {
+    emit('weightAdjusted', snapped)
+  }
 }
 </script>
 
@@ -102,9 +114,11 @@ function parseNumericInput(raw: string): number | null {
             @input="
               emit('updateWeight', {
                 memberId: member.id,
-                weight: parseNumericInput(($event.target as HTMLInputElement).value) ?? 0,
+                weight: Math.max(0, parseNumericInput(($event.target as HTMLInputElement).value) ?? 0),
               })
             "
+            @change="commitWeightInput(member.id, $event.target as HTMLInputElement)"
+            @blur="commitWeightInput(member.id, $event.target as HTMLInputElement)"
             @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
           />
           <button

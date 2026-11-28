@@ -110,6 +110,7 @@ export interface UpdateProjectPayload {
   defaultSplitWeights?: Record<string, number> | null
   defaultSplitPercents?: Record<string, number> | null
   defaultPayerId?: string
+  defaultPayerIds?: string[]
   cardColor?: string | null
   cardCoverImage?: string | null
 }
@@ -820,7 +821,21 @@ export const useLedgerStore = defineStore('ledger', () => {
       nextCardCoverImage !== existing.cardCoverImage
     const now = Date.now()
 
-    // defaultPayerId 屬本機裝置偏好；若本次僅調整預設墊付人而未改動任何共享欄位，
+    const validMemberIds = new Set(existing.members.map((m) => m.id))
+    let nextDefaultPayerIds: string[] | undefined = existing.defaultPayerIds
+    let nextDefaultPayerId: string | undefined = existing.defaultPayerId
+    if (patch.defaultPayerIds !== undefined) {
+      const cleaned = Array.from(
+        new Set(patch.defaultPayerIds.filter((id) => validMemberIds.has(id))),
+      )
+      nextDefaultPayerIds = cleaned.length > 0 ? cleaned : undefined
+      nextDefaultPayerId = cleaned[0] ?? existing.members[0]?.id
+    } else if (patch.defaultPayerId !== undefined) {
+      nextDefaultPayerId = patch.defaultPayerId
+      nextDefaultPayerIds = patch.defaultPayerId ? [patch.defaultPayerId] : undefined
+    }
+
+    // defaultPayerId / defaultPayerIds 屬本機裝置偏好；若本次僅調整預設墊付人而未改動任何共享欄位，
     // 僅更新本機 IndexedDB，不遞增 updatedAt 亦不推播雲端，避免與多人協作遠端更新衝突
     const updated: Project = {
       ...existing,
@@ -829,7 +844,10 @@ export const useLedgerStore = defineStore('ledger', () => {
       defaultSplitMode: nextDefaultSplitMode,
       defaultSplitWeights: nextDefaultSplitWeights,
       defaultSplitPercents: nextDefaultSplitPercents,
-      defaultPayerId: patch.defaultPayerId ?? existing.defaultPayerId,
+      defaultPayerId: nextDefaultPayerId,
+      ...(nextDefaultPayerIds && nextDefaultPayerIds.length > 0
+        ? { defaultPayerIds: nextDefaultPayerIds }
+        : { defaultPayerIds: undefined }),
       cardColor: nextCardColor,
       cardCoverImage: nextCardCoverImage,
       members: existing.members.map((m) => ({ ...m })),
@@ -838,12 +856,18 @@ export const useLedgerStore = defineStore('ledger', () => {
 
     const saved = await saveProjectToNormalVault(updated)
     projects.value = projects.value.map((p) => (p.id === projectId ? saved : p))
-    if (defaultSplitPresetChanged) {
-      // 專案預設拆帳方式／份數／百分比異動時，清除上次記帳拆帳快取以立即帶入最新設定
+    // 只要透過設定儲存了預設拆帳方式或預設墊付人，即清除上次記帳拆帳快取，確保下次記一筆立即代入最新專案預設
+    const hasSplitOrPayerPatch =
+      patch.defaultSplitMode !== undefined ||
+      patch.defaultSplitWeights !== undefined ||
+      patch.defaultSplitPercents !== undefined ||
+      patch.defaultPayerId !== undefined ||
+      patch.defaultPayerIds !== undefined
+    if (defaultSplitPresetChanged || hasSplitOrPayerPatch) {
       userPrefsStore.clearProjectLastSplitConfig(projectId)
     }
-    if (patch.defaultPayerId && patch.defaultPayerId !== existing.defaultPayerId) {
-      syncRememberedPayerForProject(projectId, patch.defaultPayerId)
+    if (nextDefaultPayerId && nextDefaultPayerId !== existing.defaultPayerId) {
+      syncRememberedPayerForProject(projectId, nextDefaultPayerId)
     }
 
     if (!sharedFieldsChanged) {

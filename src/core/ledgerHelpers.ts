@@ -246,3 +246,30 @@ export function formatCompactHeaderDate(
       : isoDate.replace(/-/g, '/')
   return trimmedTime ? `${dateLabel} ${trimmedTime}` : dateLabel
 }
+
+/**
+ * 將份數權重修正為最接近的 0.5 倍數（大於等於 0），並回報是否經過修正。
+ */
+export function snapWeightToHalfStep(raw: number): {
+  value: number
+  adjusted: boolean
+} {
+  if (!Number.isFinite(raw) || raw < 0) {
+    return { value: 0, adjusted: Number.isFinite(raw) && raw < 0 }
+  }
+  const doubled = raw * 2
+  const roundedDoubled = Math.round(doubled)
+  const snapped = Math.max(0, roundedDoubled / 2)
+  const adjusted = Math.abs(doubled - roundedDoubled) > 1e-6
+  return { value: snapped, adjusted }
+}
+
+/**
+ * 份數按 +/- 按鈕步進後，修正為最接近的 0.5 倍數（大於等於 0）。
+ */
+export function stepWeightToHalfStep(current: number, delta: number): number {
+  const safe = Number.isFinite(current) && current >= 0 ? current : 0
+  const nextRaw = safe + delta
+  if (nextRaw <= 0) return 0
+  return Math.max(0, Math.round(nextRaw * 2) / 2)
+}

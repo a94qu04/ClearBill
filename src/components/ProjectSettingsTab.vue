@@ -31,6 +31,8 @@ import { askConfirm } from '@/composables/useConfirm'
 import {
   getTodayIso,
   sanitizeExportFilename,
+  snapWeightToHalfStep,
+  stepWeightToHalfStep,
 } from '@/core/ledgerHelpers'
 import { triggerTextFileDownload } from '@/platform/download'
 import type { Project, ProjectMember, SplitMode } from '@/schemas/ledgerSchema'
@@ -60,9 +62,33 @@ const editProjectDefaultSplitMode = ref<SplitMode>(
 )
 const editDefaultWeights = ref<Record<string, number>>({})
 const editDefaultPercents = ref<Record<string, number | null>>({})
-const editProjectDefaultPayerId = ref(
-  props.project.defaultPayerId || props.project.members[0]?.id || '',
+function resolveProjectDefaultPayerIds(proj: Project): string[] {
+  const memberIds = new Set(proj.members.map((m) => m.id))
+  if (proj.defaultPayerIds && proj.defaultPayerIds.length > 0) {
+    const valid = Array.from(
+      new Set(proj.defaultPayerIds.filter((id) => memberIds.has(id))),
+    )
+    if (valid.length > 0) return valid
+  }
+  if (proj.defaultPayerId && memberIds.has(proj.defaultPayerId)) {
+    return [proj.defaultPayerId]
+  }
+  return proj.members[0]?.id ? [proj.members[0].id] : []
+}
+
+const editProjectDefaultPayerIds = ref<string[]>(
+  resolveProjectDefaultPayerIds(props.project),
 )
+
+function toggleEditDefaultPayer(memberId: string) {
+  const cur = editProjectDefaultPayerIds.value
+  if (cur.includes(memberId)) {
+    if (cur.length <= 1) return
+    editProjectDefaultPayerIds.value = cur.filter((id) => id !== memberId)
+  } else {
+    editProjectDefaultPayerIds.value = [...cur, memberId]
+  }
+}
 const editProjectCardColor = ref<string | undefined>(props.project.cardColor)
 const editProjectCardCoverImage = ref<string | undefined>(
   props.project.cardCoverImage,
@@ -120,9 +146,19 @@ function parseSplitNumber(raw: string): number | null {
 
 function stepEditWeight(memberId: string, delta: number) {
   const cur = Number(editDefaultWeights.value[memberId] ?? 0)
-  const safe = Number.isFinite(cur) && cur >= 0 ? cur : 0
-  const next = Math.max(0, Number((safe + delta).toFixed(2)))
+  const next = stepWeightToHalfStep(cur, delta)
   handleUpdateEditWeight({ key: memberId, value: next })
+}
+
+function handleCommitEditWeight(memberId: string, inputEl: HTMLInputElement) {
+  const parsed = parseSplitNumber(inputEl.value)
+  const raw = parsed ?? 0
+  const { value: snapped, adjusted } = snapWeightToHalfStep(raw)
+  handleUpdateEditWeight({ key: memberId, value: snapped })
+  inputEl.value = String(snapped)
+  if (adjusted) {
+    emit('toast', t('split.weightSnappedToast', { value: snapped }))
+  }
 }
 
 function buildEqualPercentsForMembers(
@@ -203,7 +239,7 @@ function captureSettingsDraft(): string {
     defaultSplitMode: editProjectDefaultSplitMode.value,
     defaultSplitWeights: editDefaultWeights.value,
     defaultSplitPercents: editDefaultPercents.value,
-    defaultPayerId: editProjectDefaultPayerId.value,
+    defaultPayerIds: editProjectDefaultPayerIds.value,
     cardColor: editProjectCardColor.value ?? null,
     cardCoverImage: editProjectCardCoverImage.value ?? null,
   })
@@ -219,8 +255,7 @@ function hydrateSettingsFromProject(proj: Project) {
     proj.defaultSplitMode,
   )
   buildDefaultSplitDraftsFromProject(proj)
-  editProjectDefaultPayerId.value =
-    proj.defaultPayerId || proj.members[0]?.id || ''
+  editProjectDefaultPayerIds.value = resolveProjectDefaultPayerIds(proj)
   editProjectCardColor.value = proj.cardColor
   editProjectCardCoverImage.value = proj.cardCoverImage
   syncedProjectId = proj.id
@@ -238,12 +273,13 @@ watch(
       return
     }
     // 使用者正在編輯設定時保留草稿，僅在預設墊付人已被遠端刪除時安全回退
-    if (
-      editProjectDefaultPayerId.value &&
-      !proj.members.some((m) => m.id === editProjectDefaultPayerId.value)
-    ) {
-      editProjectDefaultPayerId.value =
-        proj.defaultPayerId || proj.members[0]?.id || ''
+    const memberIds = new Set(proj.members.map((m) => m.id))
+    const remaining = editProjectDefaultPayerIds.value.filter((id) =>
+      memberIds.has(id),
+    )
+    if (remaining.length !== editProjectDefaultPayerIds.value.length) {
+      editProjectDefaultPayerIds.value =
+        remaining.length > 0 ? remaining : resolveProjectDefaultPayerIds(proj)
     }
   },
   { deep: true },
@@ -290,17 +326,21 @@ const currencyOptions = computed<string[]>(() => {
   return list
 })
 
-/** 偵測是否正從「公費優先墊付」切換為指定真人成員 */
+/** 偵測是否正從「公費優先墊付」切換為不含公費的指定真人成員 */
 const switchingFromPoolPayer = computed<ProjectMember | null>(() => {
-  const currentDefault = props.project.members.find(
-    (m) => m.id === props.project.defaultPayerId,
+  const prevIds = resolveProjectDefaultPayerIds(props.project)
+  const wasPoolOnly =
+    prevIds.length === 1 &&
+    Boolean(props.project.members.find((m) => m.id === prevIds[0])?.isPool)
+  if (!wasPoolOnly) return null
+  const nextHasPool = editProjectDefaultPayerIds.value.some((id) =>
+    Boolean(props.project.members.find((m) => m.id === id)?.isPool),
   )
-  if (!currentDefault?.isPool) return null
-  const nextSelected = props.project.members.find(
-    (m) => m.id === editProjectDefaultPayerId.value,
-  )
-  if (!nextSelected || nextSelected.isPool) return null
-  return nextSelected
+  if (nextHasPool) return null
+  const firstHuman = editProjectDefaultPayerIds.value
+    .map((id) => props.project.members.find((m) => m.id === id))
+    .find((m): m is ProjectMember => Boolean(m && !m.isPool))
+  return firstHuman ?? null
 })
 
 async function handleSaveProjectSettings() {
@@ -359,9 +399,9 @@ async function handleSaveProjectSettings() {
     let totalW = 0
     for (const m of humanMembersForSplit.value) {
       const val = Number(editDefaultWeights.value[m.key] ?? 0)
-      const safe = Number.isFinite(val) && val >= 0 ? val : 0
-      map[m.key] = safe
-      totalW += safe
+      const { value: snapped } = snapWeightToHalfStep(val)
+      map[m.key] = snapped
+      totalW += snapped
     }
     if (totalW <= 0) {
       emit('toast', t('split.errInvalidWeights'))
@@ -385,6 +425,13 @@ async function handleSaveProjectSettings() {
     nextPercentsPayload = map
   }
 
+  const nextPayerIds =
+    editProjectDefaultPayerIds.value.length > 0
+      ? [...editProjectDefaultPayerIds.value]
+      : props.project.members[0]?.id
+        ? [props.project.members[0].id]
+        : []
+
   try {
     const saved = await store.updateProject(props.project.id, {
       name: editProjectName.value,
@@ -396,7 +443,8 @@ async function handleSaveProjectSettings() {
       ...(nextPercentsPayload !== undefined
         ? { defaultSplitPercents: nextPercentsPayload }
         : {}),
-      defaultPayerId: editProjectDefaultPayerId.value,
+      defaultPayerId: nextPayerIds[0],
+      defaultPayerIds: nextPayerIds,
       cardColor: editProjectCardColor.value ?? null,
       cardCoverImage: editProjectCardCoverImage.value ?? null,
     })
@@ -727,10 +775,6 @@ function handleExportProjectJson() {
           </div>
         </div>
 
-        <p class="text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
-          {{ t('project.baseCurrencyHint') }}
-        </p>
-
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div class="flex flex-wrap items-center gap-3">
             <button
@@ -999,6 +1043,13 @@ function handleExportProjectJson() {
                       ),
                     })
                   "
+                  @change="
+                    handleCommitEditWeight(member.id, $event.target as HTMLInputElement)
+                  "
+                  @blur="
+                    handleCommitEditWeight(member.id, $event.target as HTMLInputElement)
+                  "
+                  @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
                 />
                 <button
                   type="button"
@@ -1031,29 +1082,29 @@ function handleExportProjectJson() {
                 <span class="pr-1.5 text-[10px] font-bold text-slate-400">%</span>
               </div>
 
-              <!-- 後方放「預設墊付人」勾選 -->
+              <!-- 後方放「預設墊付人」複選勾選 -->
               <button
                 type="button"
                 role="checkbox"
-                :aria-checked="editProjectDefaultPayerId === member.id"
+                :aria-checked="editProjectDefaultPayerIds.includes(member.id)"
                 class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold transition"
                 :class="
-                  editProjectDefaultPayerId === member.id
+                  editProjectDefaultPayerIds.includes(member.id)
                     ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300'
                     : 'bg-slate-100 text-slate-500 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-400'
                 "
-                @click="editProjectDefaultPayerId = member.id"
+                @click="toggleEditDefaultPayer(member.id)"
               >
                 <span
                   class="inline-flex h-3.5 w-3.5 items-center justify-center rounded border transition"
                   :class="
-                    editProjectDefaultPayerId === member.id
+                    editProjectDefaultPayerIds.includes(member.id)
                       ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-slate-950'
                       : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900'
                   "
                 >
                   <Check
-                    v-if="editProjectDefaultPayerId === member.id"
+                    v-if="editProjectDefaultPayerIds.includes(member.id)"
                     class="h-2.5 w-2.5"
                   />
                 </span>

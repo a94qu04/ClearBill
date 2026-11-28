@@ -24,6 +24,7 @@ import {
   fromMinorUnits,
   toMinorUnits,
 } from '@/core/currency'
+import { stepWeightToHalfStep } from '@/core/ledgerHelpers'
 import MultiPayerEditor from '@/components/split/MultiPayerEditor.vue'
 import SplitGroupToolbar from '@/components/split/SplitGroupToolbar.vue'
 import SplitMemberList, {
@@ -36,6 +37,7 @@ interface Props {
   members: ProjectMember[]
   splitGroups?: ProjectSplitGroup[]
   defaultPayerId?: string
+  defaultPayerIds?: string[]
   initialMode?: SplitMode
   initialSplitConfig?: SplitConfig | null
   defaultSplitWeights?: Record<string, number>
@@ -48,6 +50,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   splitGroups: () => [],
   defaultPayerId: undefined,
+  defaultPayerIds: undefined,
   initialMode: 'equal',
   initialSplitConfig: null,
   defaultSplitWeights: undefined,
@@ -64,6 +67,7 @@ const emit = defineEmits<{
   (e: 'errorChange', message: string | null): void
   (e: 'saveSplitGroup', payload: { name: string; memberIds: string[] }): void
   (e: 'removeSplitGroup', groupId: string): void
+  (e: 'toast', message: string): void
 }>()
 
 const { t, locale } = useI18n()
@@ -80,6 +84,25 @@ const mode = ref<SplitTabMode>(normalizeTabMode(props.initialMode))
 const payerId = ref<string>(props.defaultPayerId || props.members[0]?.id || '')
 const isMultiPayer = ref(false)
 const multiPayerAmounts = reactive<Record<string, number | null>>({})
+const autoDistributePayerIds = ref<string[]>([])
+const hasUserEditedMultiPayer = ref(false)
+
+function distributeTotalToDefaultPayers(total: number) {
+  const targets = autoDistributePayerIds.value
+  if (targets.length <= 1) return
+  for (const member of props.members) {
+    multiPayerAmounts[member.id] = null
+  }
+  if (!Number.isFinite(total) || total <= 0) return
+  const totalUnits = toMinorUnits(total, props.currency)
+  if (totalUnits <= 0) return
+  const baseUnits = Math.floor(totalUnits / targets.length)
+  const remainder = totalUnits - baseUnits * targets.length
+  targets.forEach((id, idx) => {
+    const units = baseUnits + (idx < remainder ? 1 : 0)
+    multiPayerAmounts[id] = fromMinorUnits(units, props.currency)
+  })
+}
 
 const memberStateMap = reactive<Record<string, SplitMemberRowState>>({})
 
@@ -160,6 +183,8 @@ function applyPresetFromConfig(config: SplitConfig | null | undefined) {
   const hasNonPoolMember = props.members.some((m) => !m.isPool)
 
   if (config) {
+    autoDistributePayerIds.value = []
+    hasUserEditedMultiPayer.value = true
     mode.value = normalizeTabMode(config.mode)
     payerId.value = validIds.has(config.payerId)
       ? config.payerId
@@ -260,11 +285,34 @@ function applyPresetFromConfig(config: SplitConfig | null | undefined) {
   }
 
   mode.value = normalizeTabMode(props.initialMode)
-  isMultiPayer.value = false
-  payerId.value =
-    (props.defaultPayerId && validIds.has(props.defaultPayerId)
-      ? props.defaultPayerId
-      : props.members[0]?.id) ?? ''
+  const validDefaultPayerIds = (props.defaultPayerIds ?? []).filter((id) =>
+    validIds.has(id),
+  )
+  const resolvedDefaultPayerIds =
+    validDefaultPayerIds.length > 0
+      ? Array.from(new Set(validDefaultPayerIds))
+      : props.defaultPayerId && validIds.has(props.defaultPayerId)
+        ? [props.defaultPayerId]
+        : props.members[0]?.id
+          ? [props.members[0].id]
+          : []
+
+  if (resolvedDefaultPayerIds.length > 1) {
+    isMultiPayer.value = true
+    payerId.value = resolvedDefaultPayerIds[0]
+    autoDistributePayerIds.value = resolvedDefaultPayerIds
+    hasUserEditedMultiPayer.value = false
+    distributeTotalToDefaultPayers(
+      Number.isFinite(props.totalAmount) && props.totalAmount > 0
+        ? props.totalAmount
+        : 0,
+    )
+  } else {
+    isMultiPayer.value = false
+    autoDistributePayerIds.value = []
+    hasUserEditedMultiPayer.value = false
+    payerId.value = resolvedDefaultPayerIds[0] ?? ''
+  }
 
   props.members.forEach((member, idx) => {
     // 公費袋虛擬成員預設不參與分攤消費（只當墊付人／收款池），若真需要仍可手動勾選
@@ -285,7 +333,12 @@ const memberIdsSignature = computed(() =>
 )
 
 watch(
-  () => [memberIdsSignature.value, props.initialSplitConfig, props.resetKey] as const,
+  () =>
+    [
+      memberIdsSignature.value,
+      props.initialSplitConfig,
+      props.resetKey,
+    ] as const,
   ([, nextConfig]) => {
     applyPresetFromConfig(nextConfig)
   },
@@ -298,10 +351,24 @@ const normalizedTotal = computed(() =>
     : 0,
 )
 
+watch(
+  () => [normalizedTotal.value, props.currency] as const,
+  ([nextTotal]) => {
+    if (
+      isMultiPayer.value &&
+      !hasUserEditedMultiPayer.value &&
+      autoDistributePayerIds.value.length > 1
+    ) {
+      distributeTotalToDefaultPayers(nextTotal)
+    }
+  },
+)
+
 function handleUpdateMultiPayerAmount(payload: {
   memberId: string
   amount: number | null
 }) {
+  hasUserEditedMultiPayer.value = true
   multiPayerAmounts[payload.memberId] = payload.amount
 }
 
@@ -420,9 +487,7 @@ function handleToggleMemberRemainder(payload: {
 function stepMemberWeight(memberId: string, delta: number) {
   const state = memberStateMap[memberId]
   if (!state) return
-  const parsedBase = Number(state.weight)
-  const safeBase = Number.isFinite(parsedBase) && parsedBase >= 0 ? parsedBase : 0
-  const next = Math.max(0, Number((safeBase + delta).toFixed(2)))
+  const next = stepWeightToHalfStep(Number(state.weight), delta)
   state.weight = next
   state.isIncludedInRemainder = next > 0
 }
@@ -948,6 +1013,7 @@ watch(
           @update-custom-amount="handleUpdateMemberCustomAmount"
           @step-weight="stepMemberWeight($event.memberId, $event.delta)"
           @update-weight="handleUpdateMemberWeight"
+          @weight-adjusted="emit('toast', t('split.weightSnappedToast', { value: $event }))"
           @update-percent="handleUpdateMemberPercent"
           @toggle-remainder="handleToggleMemberRemainder"
         />

@@ -97,10 +97,8 @@ function confirmSaveCurrentAsGroup() {
         <Plus class="h-3 w-3 shrink-0" />
         <span>{{ t('split.saveAsGroupButton') }}</span>
       </button>
-    </div>
 
-    <!-- 已存常用拆帳子群組膠囊列（獨立呈現，存完立即顯眼可見） -->
-    <div v-if="splitGroups.length > 0" class="flex flex-wrap items-center gap-1.5">
+      <!-- 已存常用拆帳子群組膠囊直接緊接於「+ 存群組」右側 -->
       <span
         v-for="grp in splitGroups"
         :key="grp.id"

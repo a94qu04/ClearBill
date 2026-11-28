@@ -54,8 +54,8 @@ export interface PoolActionsContext {
 }
 
 export function createPoolActions(ctx: PoolActionsContext) {
-  /** 記住切換「公費袋優先支出」前原本的真人預設墊付人，方便取消時無縫切回 */
-  const previousHumanPayerByProject = ref<Record<string, string>>({})
+  /** 記住切換「公費袋優先支出」前原本的真人預設墊付人名單，方便取消時無縫切回 */
+  const previousHumanPayerIdsByProject = ref<Record<string, string[]>>({})
 
   /** 判斷該筆交易是否為「繳公費」轉帳（收款對象為公費袋，或多人共同繳交之公費紀錄） */
   function isPoolCollectionTransaction(
@@ -141,42 +141,63 @@ export function createPoolActions(ctx: PoolActionsContext) {
     )
     if (!latest || !poolMember) return null
 
-    const currentlyEnabled = latest.defaultPayerId === poolMember.id
+    const currentlyEnabled =
+      latest.defaultPayerId === poolMember.id &&
+      (!latest.defaultPayerIds ||
+        (latest.defaultPayerIds.length === 1 &&
+          latest.defaultPayerIds[0] === poolMember.id))
     let nextDefaultPayerId: string | undefined
+    let nextDefaultPayerIds: string[] | undefined
 
     if (!currentlyEnabled) {
-      if (latest.defaultPayerId && latest.defaultPayerId !== poolMember.id) {
-        previousHumanPayerByProject.value = {
-          ...previousHumanPayerByProject.value,
-          [projectId]: latest.defaultPayerId,
+      const currentIds =
+        latest.defaultPayerIds && latest.defaultPayerIds.length > 0
+          ? latest.defaultPayerIds.filter((id) => id !== poolMember.id)
+          : latest.defaultPayerId && latest.defaultPayerId !== poolMember.id
+            ? [latest.defaultPayerId]
+            : []
+      if (currentIds.length > 0) {
+        previousHumanPayerIdsByProject.value = {
+          ...previousHumanPayerIdsByProject.value,
+          [projectId]: currentIds,
         }
       }
       nextDefaultPayerId = poolMember.id
+      nextDefaultPayerIds = [poolMember.id]
     } else {
-      const remembered = previousHumanPayerByProject.value[projectId]
-      const fallbackHuman =
-        (remembered &&
-        latest.members.some((m) => m.id === remembered && !m.isPool)
-          ? remembered
-          : undefined) ||
-        (latest.syncMeta?.myMemberId &&
-        latest.members.some(
-          (m) => m.id === latest.syncMeta?.myMemberId && !m.isPool,
-        )
-          ? latest.syncMeta.myMemberId
-          : undefined) ||
-        latest.members.find((m) => !m.isPool)?.id ||
-        latest.members[0]?.id
-      nextDefaultPayerId = fallbackHuman
+      const rememberedList = (
+        previousHumanPayerIdsByProject.value[projectId] ?? []
+      ).filter((id) =>
+        latest.members.some((m) => m.id === id && !m.isPool),
+      )
+      if (rememberedList.length > 0) {
+        nextDefaultPayerIds = rememberedList
+        nextDefaultPayerId = rememberedList[0]
+      } else {
+        const fallbackHuman =
+          (latest.syncMeta?.myMemberId &&
+          latest.members.some(
+            (m) => m.id === latest.syncMeta?.myMemberId && !m.isPool,
+          )
+            ? latest.syncMeta.myMemberId
+            : undefined) ||
+          latest.members.find((m) => !m.isPool)?.id ||
+          latest.members[0]?.id
+        nextDefaultPayerId = fallbackHuman
+        nextDefaultPayerIds = fallbackHuman ? [fallbackHuman] : undefined
+      }
     }
 
-    // defaultPayerId 定義為本機裝置偏好（與 isArchived、syncMeta 同級）：
+    // defaultPayerId / defaultPayerIds 定義為本機裝置偏好（與 isArchived、syncMeta 同級）：
     // 僅寫入本機 IndexedDB，不遞增 updatedAt、不推播 Firestore 亦不標記 Drive dirty，
     // 避免單一裝置切換「公費袋優先」覆蓋他機協作成員的預設墊付人（新建公費成員時已由 ensureProjectPoolMember 同步）。
     const baseLatest = ctx.toPlainClone(latest)
     const updated: Project = {
       ...baseLatest,
       defaultPayerId: nextDefaultPayerId,
+      ...(nextDefaultPayerIds && nextDefaultPayerIds.length > 0
+        ? { defaultPayerIds: nextDefaultPayerIds }
+        : { defaultPayerIds: undefined }),
       members: baseLatest.members.map((m) => ({ ...m })),
     }
     const saved = await saveProjectToNormalVault(updated)

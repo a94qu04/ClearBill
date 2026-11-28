@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RotateCcw } from 'lucide-vue-next'
 import type { SplitMode } from '@/schemas/ledgerSchema'
+import { snapWeightToHalfStep, stepWeightToHalfStep } from '@/core/ledgerHelpers'
 
 export interface DefaultSplitMemberItem {
   key: string
@@ -21,6 +22,7 @@ const emit = defineEmits<{
   (e: 'update:weight', payload: { key: string; value: number }): void
   (e: 'update:percent', payload: { key: string; value: number | null }): void
   (e: 'resetEqual'): void
+  (e: 'weightAdjusted', value: number): void
 }>()
 
 const { t } = useI18n()
@@ -57,9 +59,18 @@ function parseNum(raw: string): number | null {
 
 function stepWeight(key: string, delta: number) {
   const cur = Number(props.weights[key] ?? 0)
-  const safe = Number.isFinite(cur) && cur >= 0 ? cur : 0
-  const next = Math.max(0, Number((safe + delta).toFixed(2)))
+  const next = stepWeightToHalfStep(cur, delta)
   emit('update:weight', { key, value: next })
+}
+
+function commitWeightInput(key: string, inputEl: HTMLInputElement) {
+  const parsed = parseNum(inputEl.value)
+  const { value: snapped, adjusted } = snapWeightToHalfStep(parsed ?? 0)
+  emit('update:weight', { key, value: snapped })
+  inputEl.value = String(snapped)
+  if (adjusted) {
+    emit('weightAdjusted', snapped)
+  }
 }
 </script>
 
@@ -127,6 +138,9 @@ function stepWeight(key: string, delta: number) {
                 value: Math.max(0, parseNum(($event.target as HTMLInputElement).value) ?? 0),
               })
             "
+            @change="commitWeightInput(m.key, $event.target as HTMLInputElement)"
+            @blur="commitWeightInput(m.key, $event.target as HTMLInputElement)"
+            @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
           />
           <button
             type="button"

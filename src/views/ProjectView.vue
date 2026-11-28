@@ -11,7 +11,7 @@ import {
   Wallet,
 } from 'lucide-vue-next'
 import { useLedgerStore } from '@/stores/ledgerStore'
-import type { Project, Transaction } from '@/schemas/ledgerSchema'
+import type { Project, ProjectMember, Transaction } from '@/schemas/ledgerSchema'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import ProjectSettleTab from '@/components/ProjectSettleTab.vue'
@@ -72,6 +72,24 @@ const activeProjectMyMember = computed(() => {
   return props.project.members.find((m) => m.id === myMemberId) ?? null
 })
 
+/** 當前專案之預設墊付人名單（支援複選多人；向下相容單一 defaultPayerId） */
+const activeProjectDefaultPayers = computed<ProjectMember[]>(() => {
+  const proj = props.project
+  const memberById = new Map(proj.members.map((m) => [m.id, m]))
+  if (proj.defaultPayerIds && proj.defaultPayerIds.length > 0) {
+    const resolved = proj.defaultPayerIds
+      .map((id) => memberById.get(id))
+      .filter((m): m is ProjectMember => Boolean(m))
+    if (resolved.length > 0) return resolved
+  }
+  if (proj.defaultPayerId) {
+    const single = memberById.get(proj.defaultPayerId)
+    if (single) return [single]
+  }
+  const firstHuman = proj.members.find((m) => !m.isPool) ?? proj.members[0]
+  return firstHuman ? [firstHuman] : []
+})
+
 /** 當前專案公費袋餘額摘要（常駐顯示於專案頂部主卡，即使尚未收公費或餘額為 0 元亦明確顯示） */
 const activeProjectPoolSummary = computed<{
   poolMemberId: string
@@ -86,11 +104,16 @@ const activeProjectPoolSummary = computed<{
     (b) => (poolMember && b.memberId === poolMember.id) || b.memberId.startsWith('pool_'),
   )
   const resolvedId = poolMember?.id || poolBal?.memberId || ''
+  const defaultPayers = activeProjectDefaultPayers.value
+  const isPoolOnlyDefault =
+    Boolean(resolvedId) &&
+    defaultPayers.length === 1 &&
+    defaultPayers[0].id === resolvedId
   return {
     poolMemberId: resolvedId,
     netAmount: poolBal?.netAmount ?? 0,
     currency: proj.baseCurrency,
-    preferPoolPayer: Boolean(resolvedId && proj.defaultPayerId === resolvedId),
+    preferPoolPayer: isPoolOnlyDefault,
   }
 })
 
@@ -271,6 +294,7 @@ defineExpose({
           <button
             type="button"
             :aria-pressed="activeProjectPoolSummary.preferPoolPayer"
+            :title="activeProjectDefaultPayers.map((m) => m.name).join('、')"
             class="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold transition active:scale-95"
             :class="
               activeProjectPoolSummary.preferPoolPayer
@@ -283,6 +307,36 @@ defineExpose({
               v-if="activeProjectPoolSummary.preferPoolPayer"
               class="h-3 w-3 shrink-0 text-emerald-300"
             />
+            <span
+              v-else-if="activeProjectDefaultPayers.length > 0"
+              class="inline-flex shrink-0 items-center -space-x-1"
+            >
+              <template
+                v-for="payer in activeProjectDefaultPayers.slice(0, 3)"
+                :key="payer.id"
+              >
+                <span
+                  v-if="payer.isPool"
+                  class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-slate-900"
+                >
+                  <Wallet class="h-2.5 w-2.5" />
+                </span>
+                <MemberAvatar
+                  v-else
+                  :name="payer.name"
+                  :color="payer.avatarColor"
+                  :image="payer.avatarImage"
+                  size="xxs"
+                  ring
+                />
+              </template>
+              <span
+                v-if="activeProjectDefaultPayers.length > 3"
+                class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
+              >
+                +{{ activeProjectDefaultPayers.length - 3 }}
+              </span>
+            </span>
             <span>
               {{
                 activeProjectPoolSummary.preferPoolPayer

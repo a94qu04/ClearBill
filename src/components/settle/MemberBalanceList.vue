@@ -80,121 +80,130 @@ function getMemberColor(memberId: string): string {
     </div>
 
     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-      <button
+      <template
         v-for="{ balance: bal, baseBalance } in memberBalanceRows"
         :key="bal.memberId"
-        type="button"
-        class="overflow-hidden rounded-2xl p-3 text-left transition active:scale-[0.99]"
-        :class="
-          selectedMemberDetailId === bal.memberId
-            ? 'bg-emerald-500/10 ring-2 ring-emerald-500/60 dark:bg-emerald-500/15'
-            : 'bg-[#F2F2F7]/75 hover:bg-[#F2F2F7] dark:bg-[#2C2C2E]/70 dark:hover:bg-[#2C2C2E]'
-        "
-        @click="emit('toggleMemberDetail', bal.memberId)"
       >
-        <!-- 上排：左上成員名稱，右上總支出 -->
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex min-w-0 items-center gap-2">
-            <MemberAvatar
-              :name="getMemberName(bal.memberId)"
-              :color="getMemberColor(bal.memberId)"
-              :image="project.members.find((m) => m.id === bal.memberId)?.avatarImage"
-              size="sm"
-            />
-            <span class="truncate text-sm font-bold text-slate-900 dark:text-white">
-              {{ getMemberName(bal.memberId) }}
-            </span>
-            <span
-              v-if="myMemberId && bal.memberId === myMemberId"
-              class="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300"
-            >
-              {{ t('settle.meBadge') }}
-            </span>
-          </div>
-
-          <div class="shrink-0 text-right">
-            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-              {{ t('settle.memberTotalExpense') }}
-            </div>
-            <div class="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-              <MoneyText :amount="bal.totalExpense" :currency="settlementCurrency" />
-            </div>
-            <div
-              v-if="isCrossCurrencySettlement && baseBalance"
-              class="text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
-            >
-              <MoneyText :amount="baseBalance.totalExpense" :currency="project.baseCurrency" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 下排：左下已墊付金額，右下應支付／應收回／已結清 -->
-        <div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-2 text-[11px] dark:border-white/10">
-          <div>
-            <span class="text-slate-400 dark:text-slate-500">{{ t('settle.memberTotalPaid') }}</span>
-            <div class="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              <MoneyText :amount="bal.totalPaid" :currency="settlementCurrency" />
-            </div>
-            <div
-              v-if="isCrossCurrencySettlement && baseBalance"
-              class="text-[10px] tabular-nums text-slate-400"
-            >
-              <MoneyText :amount="baseBalance.totalPaid" :currency="project.baseCurrency" />
-            </div>
-          </div>
-          <div class="text-right">
-            <span class="text-slate-400 dark:text-slate-500">
-              {{
-                bal.netAmount > 0
-                  ? t('settle.shouldReceive')
-                  : bal.netAmount < 0
-                    ? t('settle.shouldPay')
-                    : t('settle.settled')
-              }}
-            </span>
-            <div
-              class="font-bold tabular-nums"
-              :class="
-                bal.netAmount > 0
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : bal.netAmount < 0
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-slate-400'
-              "
-            >
-              <MoneyText
-                :amount="bal.netAmount"
-                :currency="settlementCurrency"
-                :prefix="bal.netAmount > 0 ? '+' : ''"
-              />
-            </div>
-            <div
-              v-if="isCrossCurrencySettlement && baseBalance"
-              class="text-[10px] tabular-nums text-slate-400"
-            >
-              <MoneyText
-                :amount="baseBalance.netAmount"
-                :currency="project.baseCurrency"
-                :prefix="baseBalance.netAmount > 0 ? '+' : ''"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-1.5 flex items-center justify-end gap-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-          <span>{{
+        <button
+          type="button"
+          class="overflow-hidden rounded-2xl p-3 text-left transition active:scale-[0.99]"
+          :class="
             selectedMemberDetailId === bal.memberId
-              ? t('settle.hideMemberDetails')
-              : t('settle.viewMemberDetails')
-          }}</span>
-          <ChevronRight
-            class="h-3 w-3 transition-transform"
-            :class="selectedMemberDetailId === bal.memberId ? 'rotate-90' : ''"
-          />
-        </div>
-      </button>
-    </div>
+              ? 'bg-emerald-500/10 ring-2 ring-emerald-500/60 dark:bg-emerald-500/15'
+              : 'bg-[#F2F2F7]/75 hover:bg-[#F2F2F7] dark:bg-[#2C2C2E]/70 dark:hover:bg-[#2C2C2E]'
+          "
+          @click="emit('toggleMemberDetail', bal.memberId)"
+        >
+          <!-- 上排：左上成員名稱，右上總支出 -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex min-w-0 items-center gap-2">
+              <MemberAvatar
+                :name="getMemberName(bal.memberId)"
+                :color="getMemberColor(bal.memberId)"
+                :image="project.members.find((m) => m.id === bal.memberId)?.avatarImage"
+                size="sm"
+              />
+              <span class="truncate text-sm font-bold text-slate-900 dark:text-white">
+                {{ getMemberName(bal.memberId) }}
+              </span>
+              <span
+                v-if="myMemberId && bal.memberId === myMemberId"
+                class="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300"
+              >
+                {{ t('settle.meBadge') }}
+              </span>
+            </div>
 
-    <slot name="statement" />
+            <div class="shrink-0 text-right">
+              <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                {{ t('settle.memberTotalExpense') }}
+              </div>
+              <div class="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                <MoneyText :amount="bal.totalExpense" :currency="settlementCurrency" />
+              </div>
+              <div
+                v-if="isCrossCurrencySettlement && baseBalance"
+                class="text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
+              >
+                <MoneyText :amount="baseBalance.totalExpense" :currency="project.baseCurrency" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 下排：左下已墊付金額，右下應支付／應收回／已結清 -->
+          <div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-2 text-[11px] dark:border-white/10">
+            <div>
+              <span class="text-slate-400 dark:text-slate-500">{{ t('settle.memberTotalPaid') }}</span>
+              <div class="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                <MoneyText :amount="bal.totalPaid" :currency="settlementCurrency" />
+              </div>
+              <div
+                v-if="isCrossCurrencySettlement && baseBalance"
+                class="text-[10px] tabular-nums text-slate-400"
+              >
+                <MoneyText :amount="baseBalance.totalPaid" :currency="project.baseCurrency" />
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 dark:text-slate-500">
+                {{
+                  bal.netAmount > 0
+                    ? t('settle.shouldReceive')
+                    : bal.netAmount < 0
+                      ? t('settle.shouldPay')
+                      : t('settle.settled')
+                }}
+              </span>
+              <div
+                class="font-bold tabular-nums"
+                :class="
+                  bal.netAmount > 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : bal.netAmount < 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-slate-400'
+                "
+              >
+                <MoneyText
+                  :amount="bal.netAmount"
+                  :currency="settlementCurrency"
+                  :prefix="bal.netAmount > 0 ? '+' : ''"
+                />
+              </div>
+              <div
+                v-if="isCrossCurrencySettlement && baseBalance"
+                class="text-[10px] tabular-nums text-slate-400"
+              >
+                <MoneyText
+                  :amount="baseBalance.netAmount"
+                  :currency="project.baseCurrency"
+                  :prefix="baseBalance.netAmount > 0 ? '+' : ''"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-1.5 flex items-center justify-end gap-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <span>{{
+              selectedMemberDetailId === bal.memberId
+                ? t('settle.hideMemberDetails')
+                : t('settle.viewMemberDetails')
+            }}</span>
+            <ChevronRight
+              class="h-3 w-3 transition-transform"
+              :class="selectedMemberDetailId === bal.memberId ? 'rotate-90' : ''"
+            />
+          </div>
+        </button>
+
+        <!-- 點擊明細直接展開於該成員卡片正下方 -->
+        <div
+          v-if="selectedMemberDetailId === bal.memberId"
+          class="sm:col-span-2"
+        >
+          <slot name="statement" />
+        </div>
+      </template>
+    </div>
   </section>
 </template>

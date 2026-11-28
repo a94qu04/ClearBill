@@ -155,4 +155,47 @@ describe('categoryStats 與 settleUpEngine 金額換算一致性', () => {
       count: 2,
     })
   })
+
+  it('支援依選定成員過濾消費結構統計（含部分選擇與全不選）', () => {
+    const txs: Transaction[] = [
+      makeExpense({
+        id: 'tx-a',
+        amount: 300,
+        currency: 'TWD',
+        categoryKey: 'cat_food',
+        splitConfig: {
+          mode: 'equal',
+          payerId: 'm1',
+          shares: [
+            { memberId: 'm1', finalAmount: 100 },
+            { memberId: 'm2', finalAmount: 200 },
+          ],
+        },
+      }),
+      makeExpense({
+        id: 'tx-b',
+        amount: 400,
+        currency: 'TWD',
+        categoryKey: 'cat_shopping',
+        splitConfig: {
+          mode: 'equal',
+          payerId: 'm2',
+          shares: [{ memberId: 'm2', finalAmount: 400 }],
+        },
+      }),
+    ]
+
+    const onlyM1 = calculateCategoryStats(txs, 'TWD', new Set(['m1']))
+    expect(onlyM1.totalNetExpense).toBe(100)
+    expect(onlyM1.items).toHaveLength(1)
+    expect(onlyM1.items[0]).toMatchObject({
+      categoryKey: 'cat_food',
+      amount: 100,
+      count: 1,
+    })
+
+    const noneSelected = calculateCategoryStats(txs, 'TWD', new Set())
+    expect(noneSelected.totalNetExpense).toBe(0)
+    expect(noneSelected.items).toHaveLength(0)
+  })
 })

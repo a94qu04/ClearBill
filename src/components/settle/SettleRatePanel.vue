@@ -14,6 +14,7 @@ import type { SettleUpResult } from '@/core/settleUpEngine'
 import type { SettlementRateSource } from '@/core/settlementRateResolver'
 import { formatCurrencyNumber } from '@/core/currency'
 import { useLedgerStore } from '@/stores/ledgerStore'
+import MemberAvatar from '@/components/MemberAvatar.vue'
 
 interface Props {
   project: Project
@@ -26,15 +27,18 @@ interface Props {
   isCrossCurrencySettlement: boolean
   baseToSettlementRate: number | null
   baseToSettlementRateSource: SettlementRateSource
+  selectedStatsMemberIds?: string[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
   baseSettleUp: null,
+  selectedStatsMemberIds: undefined,
 })
 
 const emit = defineEmits<{
   (e: 'openShareSheet'): void
   (e: 'toast', message: string): void
+  (e: 'update:selectedStatsMemberIds', ids: string[]): void
 }>()
 
 const { t, locale } = useI18n()
@@ -173,6 +177,65 @@ const formattedLiveRatesFetchedAt = computed(() => {
 function fmtNum(amount: number, currency: string): string {
   return formatCurrencyNumber(amount, currency, locale.value)
 }
+
+const humanMembers = computed(() => {
+  const humans = props.project.members.filter((m) => !m.isPool)
+  return humans.length > 0 ? humans : props.project.members
+})
+
+const selectedMemberIdSet = computed<Set<string>>(() => {
+  if (!props.selectedStatsMemberIds) {
+    return new Set(humanMembers.value.map((m) => m.id))
+  }
+  return new Set(props.selectedStatsMemberIds)
+})
+
+const isAllStatsMembersSelected = computed(() => {
+  if (humanMembers.value.length === 0) return true
+  return humanMembers.value.every((m) => selectedMemberIdSet.value.has(m.id))
+})
+
+function toggleStatsMember(memberId: string) {
+  const next = new Set(selectedMemberIdSet.value)
+  if (next.has(memberId)) {
+    next.delete(memberId)
+  } else {
+    next.add(memberId)
+  }
+  emit('update:selectedStatsMemberIds', Array.from(next))
+}
+
+function toggleSelectAllStatsMembers() {
+  if (isAllStatsMembersSelected.value) {
+    emit('update:selectedStatsMemberIds', [])
+  } else {
+    emit(
+      'update:selectedStatsMemberIds',
+      humanMembers.value.map((m) => m.id),
+    )
+  }
+}
+
+const displayedTotalSpend = computed(() => {
+  if (isAllStatsMembersSelected.value) {
+    return props.settleUp.totalProjectExpense
+  }
+  if (selectedMemberIdSet.value.size === 0) return 0
+  return props.settleUp.balances
+    .filter((b) => selectedMemberIdSet.value.has(b.memberId))
+    .reduce((acc, b) => acc + b.totalExpense, 0)
+})
+
+const displayedBaseTotalSpend = computed(() => {
+  if (!props.baseSettleUp) return null
+  if (isAllStatsMembersSelected.value) {
+    return props.baseSettleUp.totalProjectExpense
+  }
+  if (selectedMemberIdSet.value.size === 0) return 0
+  return props.baseSettleUp.balances
+    .filter((b) => selectedMemberIdSet.value.has(b.memberId))
+    .reduce((acc, b) => acc + b.totalExpense, 0)
+})
 
 function syncSettleRateDrafts() {
   const target = props.settlementCurrency
@@ -411,29 +474,73 @@ async function handleRefreshRatesInSettle() {
       </div>
     </div>
 
-    <!-- 緊湊專案總支出摘要列 -->
-    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-        {{ t('settle.projectTotalSpend') }}
-      </span>
-      <span class="inline-flex items-baseline gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
-        <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.5em] font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-          {{ settlementCurrency }}
+    <!-- 緊湊專案總支出摘要列（同列右側顯示成員頭像圓圈複選與全選／全不選） -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+          {{ t('settle.projectTotalSpend') }}
         </span>
-        <span>
-          {{ fmtNum(settleUp.totalProjectExpense, settlementCurrency) }}
+        <span class="inline-flex items-baseline gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
+          <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.5em] font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+            {{ settlementCurrency }}
+          </span>
+          <span>
+            {{ fmtNum(displayedTotalSpend, settlementCurrency) }}
+          </span>
         </span>
-      </span>
-      <span
-        v-if="isCrossCurrencySettlement && baseSettleUp"
-        class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-slate-500 dark:bg-[#2C2C2E] dark:text-slate-300"
+        <span
+          v-if="isCrossCurrencySettlement && displayedBaseTotalSpend !== null"
+          class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-slate-500 dark:bg-[#2C2C2E] dark:text-slate-300"
+        >
+          {{
+            t('rates.baseAmountTag', {
+              amount: `${project.baseCurrency} ${fmtNum(displayedBaseTotalSpend, project.baseCurrency)}`,
+            })
+          }}
+        </span>
+      </div>
+
+      <!-- 同列右側：成員圓圈複選 ＋ 全選／全不選 -->
+      <div
+        v-if="humanMembers.length > 0"
+        class="flex flex-wrap items-center justify-end gap-1.5"
       >
-        {{
-          t('rates.baseAmountTag', {
-            amount: `${project.baseCurrency} ${fmtNum(baseSettleUp.totalProjectExpense, project.baseCurrency)}`,
-          })
-        }}
-      </span>
+        <div class="flex flex-wrap items-center gap-1">
+          <button
+            v-for="m in humanMembers"
+            :key="m.id"
+            type="button"
+            :title="m.name"
+            :aria-label="m.name"
+            :aria-pressed="selectedMemberIdSet.has(m.id)"
+            class="rounded-full transition active:scale-95"
+            :class="
+              selectedMemberIdSet.has(m.id)
+                ? 'ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-emerald-400 dark:ring-offset-[#1C1C1E]'
+                : 'opacity-35 grayscale hover:opacity-70'
+            "
+            @click="toggleStatsMember(m.id)"
+          >
+            <MemberAvatar
+              :name="m.name"
+              :color="m.avatarColor"
+              :image="m.avatarImage"
+              size="xs"
+            />
+          </button>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#2C2C2E] dark:text-slate-300 dark:hover:border-emerald-400 dark:hover:text-emerald-300"
+          @click="toggleSelectAllStatsMembers"
+        >
+          {{
+            isAllStatsMembersSelected
+              ? t('split.quickSelectNone')
+              : t('split.quickSelectAll')
+          }}
+        </button>
+      </div>
     </div>
 
     <!-- 按需展開之三模式結算匯率抽屜（原匯率永久保留，不佔平常畫面空間） -->

@@ -400,6 +400,7 @@ defineExpose({
           @update:weight="handleUpdateDefaultWeight"
           @update:percent="handleUpdateDefaultPercent"
           @reset-equal="handleResetDefaultSplitEqual"
+          @weight-adjusted="emit('toast', t('split.weightSnappedToast', { value: $event }))"
         />
 
         <p class="-mt-1.5 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">

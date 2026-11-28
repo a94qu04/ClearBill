@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Copy, X } from 'lucide-vue-next'
+import { Copy, Wallet, X } from 'lucide-vue-next'
 import type { Project, Transaction } from '@/schemas/ledgerSchema'
-import { isPoolMemberId } from '@/core/poolFund'
+import { isPoolMemberId, isPoolMemberIdInProject } from '@/core/poolFund'
 import type { SettleMemberStatementEntry } from '@/composables/useSettleExports'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
@@ -42,6 +42,10 @@ watch(
   { immediate: true },
 )
 
+const isCurrentPoolMember = computed(() =>
+  isPoolMemberIdInProject(props.memberId, props.project),
+)
+
 function getMemberName(memberId: string): string {
   const found = props.project.members.find((m) => m.id === memberId)
   if (found) return found.name
@@ -60,11 +64,18 @@ function getMemberColor(memberId: string): string {
 <template>
   <div
     ref="sectionRef"
-    class="mt-3 space-y-2.5 rounded-2xl bg-[#F2F2F7]/80 p-3 dark:bg-[#2C2C2E]/70"
+    class="space-y-2.5 rounded-2xl bg-[#F2F2F7]/80 p-3 dark:bg-[#2C2C2E]/70"
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+        <span
+          v-if="isCurrentPoolMember"
+          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white"
+        >
+          <Wallet class="h-3 w-3" />
+        </span>
         <MemberAvatar
+          v-else
           :name="getMemberName(memberId)"
           :color="getMemberColor(memberId)"
           :image="project.members.find((m) => m.id === memberId)?.avatarImage"
@@ -129,7 +140,13 @@ function getMemberColor(memberId: string): string {
         >
           <div class="flex items-center gap-1.5">
             <span
-              v-if="item.isRefund"
+              v-if="item.tx.type === 'transfer'"
+              class="rounded bg-teal-500/15 px-1.5 py-0.5 text-[9px] font-bold text-teal-700 dark:text-teal-300"
+            >
+              {{ t('pool.collectBadge') }}
+            </span>
+            <span
+              v-else-if="item.isRefund"
               class="rounded bg-teal-500/15 px-1.5 py-0.5 text-[9px] font-bold text-teal-700 dark:text-teal-300"
             >
               {{ t('project.refundBadge') }}
@@ -145,10 +162,23 @@ function getMemberColor(memberId: string): string {
         <div class="shrink-0 text-right tabular-nums">
           <div
             v-if="item.shareInSettle !== 0"
-            class="text-[11px] font-semibold text-slate-900 dark:text-white"
+            class="text-[11px] font-semibold"
+            :class="
+              item.tx.type === 'transfer' && isCurrentPoolMember
+                ? 'text-teal-600 dark:text-teal-400'
+                : 'text-slate-900 dark:text-white'
+            "
           >
-            {{ t('settle.memberTotalExpense') }}
-            <MoneyText :amount="item.shareInSettle" :currency="settlementCurrency" />
+            {{
+              item.tx.type === 'transfer' && isCurrentPoolMember
+                ? t('pool.inflowLabel')
+                : t('settle.memberTotalExpense')
+            }}
+            <MoneyText
+              :amount="item.shareInSettle"
+              :currency="settlementCurrency"
+              :prefix="item.tx.type === 'transfer' && isCurrentPoolMember ? '+' : ''"
+            />
             <span
               v-if="isCrossCurrencySettlement"
               class="block text-[9px] font-normal text-slate-400"

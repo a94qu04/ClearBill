@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Pencil, Trash2 } from 'lucide-vue-next'
 import type { Project, Transaction } from '@/schemas/ledgerSchema'
@@ -77,6 +77,31 @@ const memberSortMode = ref<'project' | 'net_desc'>('project')
 const transferPlanMode = ref<'min_transfers' | 'hub'>('min_transfers')
 const hubMemberId = ref<string>('')
 const onlyMyTransfers = ref(false)
+
+/** 頂部「專案總支出與消費結構統計」成員圓圈複選濾鏡（預設全選所有真人成員） */
+const humanMembersForStats = computed(() => {
+  const humans = props.project.members.filter((m) => !m.isPool)
+  return humans.length > 0 ? humans : props.project.members
+})
+const selectedStatsMemberIds = ref<string[]>(
+  humanMembersForStats.value.map((m) => m.id),
+)
+
+watch(
+  () => [props.project.id, humanMembersForStats.value.map((m) => m.id).join(',')] as const,
+  () => {
+    selectedStatsMemberIds.value = humanMembersForStats.value.map((m) => m.id)
+  },
+)
+
+const effectiveStatsFilterMemberSet = computed<ReadonlySet<string> | undefined>(() => {
+  const allIds = humanMembersForStats.value.map((m) => m.id)
+  const selectedSet = new Set(selectedStatsMemberIds.value)
+  if (allIds.length > 0 && allIds.every((id) => selectedSet.has(id))) {
+    return undefined
+  }
+  return selectedSet
+})
 
 const sourceRawExpenses = computed<Transaction[]>(
   () => props.rawExpenses ?? props.expenses,
@@ -253,15 +278,21 @@ const selectedMemberStatement = computed<SettleMemberStatementEntry[]>(() => {
     rawById.set(rtx.id, rtx)
   }
 
-  const sorted = [...props.expenses]
-    .filter((tx) => !tx.isDeleted && (tx.type === 'expense' || tx.type === 'refund'))
-    .sort((a, b) => {
-      const d = b.date.localeCompare(a.date)
-      if (d !== 0) return d
-      return b.time.localeCompare(a.time)
-    })
+  const isSelectedPool = poolMemberIds.value.has(memberId)
+  const candidateTxs: Transaction[] = [
+    ...props.expenses.filter(
+      (tx) => !tx.isDeleted && (tx.type === 'expense' || tx.type === 'refund'),
+    ),
+    ...(isSelectedPool
+      ? props.settlements.filter((tx) => !tx.isDeleted && tx.type === 'transfer')
+      : []),
+  ].sort((a, b) => {
+    const d = b.date.localeCompare(a.date)
+    if (d !== 0) return d
+    return b.time.localeCompare(a.time)
+  })
 
-  for (const tx of sorted) {
+  for (const tx of candidateTxs) {
     if (!tx.splitConfig) continue
     const rawTx = rawById.get(tx.id) ?? tx
     const settleContrib = computeMemberTxContribution(
@@ -283,9 +314,13 @@ const selectedMemberStatement = computed<SettleMemberStatementEntry[]>(() => {
     ) {
       continue
     }
+    const defaultTitle =
+      tx.type === 'transfer'
+        ? `${getSettlementFromLabel(tx)} → ${getMemberName(tx.splitConfig.shares[0]?.memberId ?? memberId)}`
+        : getCategoryLabel(tx.categoryKey)
     list.push({
       tx: rawTx,
-      title: tx.note?.trim() || getCategoryLabel(tx.categoryKey),
+      title: tx.note?.trim() || defaultTitle,
       shareInSettle: settleContrib.share,
       paidInSettle: settleContrib.paid,
       shareInBase: baseContrib.share,
@@ -295,6 +330,14 @@ const selectedMemberStatement = computed<SettleMemberStatementEntry[]>(() => {
   }
   return list
 })
+
+function handleEditStatementTx(tx: Transaction) {
+  if (tx.type === 'transfer') {
+    emit('editSettlement', tx)
+  } else {
+    emit('editExpense', tx)
+  }
+}
 
 function toggleMemberDetail(memberId: string) {
   selectedMemberDetailId.value =
@@ -323,6 +366,7 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
   <div class="space-y-4">
     <!-- 頂部整合卡片：消費結構統計 ＋ 專案總支出 ＋ 結帳幣別／按需展開匯率設定 ＋ 一鍵分享 -->
     <SettleRatePanel
+      v-model:selected-stats-member-ids="selectedStatsMemberIds"
       :project="project"
       :settle-up="settleUp"
       :base-settle-up="baseSettleUp"
@@ -343,6 +387,9 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
           :raw-transactions="sourceRawExpenses"
           :base-currency="settlementCurrency"
           :project-base-currency="project.baseCurrency"
+          :members="project.members"
+          :filter-member-ids="effectiveStatsFilterMemberSet"
+          @edit-expense="emit('editExpense', $event)"
         />
       </template>
     </SettleRatePanel>
@@ -485,9 +532,26 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
               :latest-pool-collect-batch="latestPoolCollectBatch"
               :settlement-currency="settlementCurrency"
               :is-cross-currency-settlement="isCrossCurrencySettlement"
+              :selected-pool-detail-id="selectedMemberDetailId"
               @open-pool-collect="emit('openPoolCollect')"
               @delete-settlements-batch="emit('deleteSettlementsBatch', $event)"
-            />
+              @toggle-pool-detail="toggleMemberDetail"
+            >
+              <template #statement>
+                <MemberStatementPanel
+                  v-if="selectedMemberDetailId"
+                  :project="project"
+                  :member-id="selectedMemberDetailId"
+                  :entries="selectedMemberStatement"
+                  :settlement-currency="settlementCurrency"
+                  :is-cross-currency-settlement="isCrossCurrencySettlement"
+                  @copy-statement="shareMemberStatement($event, selectedMemberStatement)"
+                  @inspect-member="emit('inspectMember', $event)"
+                  @edit-expense="handleEditStatementTx"
+                  @close="selectedMemberDetailId = null"
+                />
+              </template>
+            </PoolSummaryCard>
           </template>
           <template #statement>
             <MemberStatementPanel
@@ -499,7 +563,7 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
               :is-cross-currency-settlement="isCrossCurrencySettlement"
               @copy-statement="shareMemberStatement($event, selectedMemberStatement)"
               @inspect-member="emit('inspectMember', $event)"
-              @edit-expense="emit('editExpense', $event)"
+              @edit-expense="handleEditStatementTx"
               @close="selectedMemberDetailId = null"
             />
           </template>
