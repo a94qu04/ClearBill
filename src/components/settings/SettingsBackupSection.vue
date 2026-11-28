@@ -75,9 +75,6 @@ async function handleImportLocalJson(event: Event) {
       <HardDrive class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
       <span>{{ t('backup.localTitle') }}</span>
     </div>
-    <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-      {{ t('backup.localDesc') }}
-    </p>
 
     <!-- 本機資料與圖片占用空間概覽 -->
     <div

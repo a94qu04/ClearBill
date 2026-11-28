@@ -208,21 +208,15 @@ async function handleSaveProfile() {
       </div>
 
       <!-- 選填：我的收款帳號／轉帳資訊（結算與一鍵分享時自動帶出） -->
-      <div class="space-y-1">
-        <label
-          class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
-        >
-          {{ t('profile.paymentInfoLabel') }}
-        </label>
-        <input
-          v-model="profilePaymentInfo"
-          type="text"
-          maxlength="120"
-          :placeholder="t('profile.paymentInfoPlaceholder')"
-          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-          @keyup.enter="handleSaveProfile"
-        />
-      </div>
+      <input
+        v-model="profilePaymentInfo"
+        type="text"
+        maxlength="120"
+        :placeholder="t('profile.paymentInfoPlaceholder')"
+        :aria-label="t('profile.paymentInfoPlaceholder')"
+        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+        @keyup.enter="handleSaveProfile"
+      />
 
       <label
         v-if="store.allNonDeletedProjects.length > 0"

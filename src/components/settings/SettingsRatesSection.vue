@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, Plus, RefreshCw, Search, X } from 'lucide-vue-next'
-import { searchCurrencyCatalog } from '@/core/currencyCatalog'
+import { CURRENCY_CATALOG, searchCurrencyCatalog } from '@/core/currencyCatalog'
 import { useLedgerStore } from '@/stores/ledgerStore'
 
 const emit = defineEmits<{
@@ -73,6 +73,18 @@ watch(
     syncCustomRateDrafts()
   },
 )
+
+// 幣別代碼 → 貨幣符號快查表（代碼與符號相同時不重複顯示）
+const currencySymbolMap = new Map(
+  CURRENCY_CATALOG.map((item) => [item.code, item.symbol]),
+)
+
+function getCurrencySymbol(code: string): string {
+  const upper = code.toUpperCase()
+  const symbol = currencySymbolMap.get(upper)
+  if (!symbol || symbol === upper) return ''
+  return symbol
+}
 
 function getCatalogName(item: {
   names: { 'zh-TW': string; en: string; ja: string }
@@ -147,20 +159,11 @@ function handleRemoveCurrency(code: string) {
     <section
       class="space-y-3 rounded-2xl border border-amber-200/80 bg-amber-50/40 p-4 dark:border-amber-900/60 dark:bg-amber-950/20"
     >
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div>
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
           <div class="text-xs font-bold text-slate-900 dark:text-white">
             {{ t('rates.boardTitle', { base: store.defaultCurrency }) }}
           </div>
-          <div class="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-            {{
-              formattedLiveRatesTime
-                ? t('rates.fetchedAtLabel', { time: formattedLiveRatesTime })
-                : t('rates.notFetchedYet')
-            }}
-          </div>
-        </div>
-        <div class="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             :aria-expanded="isLiveRatesExpanded"
@@ -184,6 +187,16 @@ function handleRemoveCurrency(code: string) {
               :class="isLiveRatesExpanded ? 'rotate-180' : ''"
             />
           </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-[10px] text-slate-500 dark:text-slate-400">
+            {{
+              formattedLiveRatesTime
+                ? t('rates.fetchedAtLabel', { time: formattedLiveRatesTime })
+                : t('rates.notFetchedYet')
+            }}
+          </div>
           <button
             type="button"
             :disabled="store.isRefreshingLiveRates"
@@ -316,6 +329,9 @@ function handleRemoveCurrency(code: string) {
             @click="store.setDefaultCurrency(code)"
           >
             <span>{{ code }}</span>
+            <span v-if="getCurrencySymbol(code)" class="ml-1 opacity-75">
+              {{ getCurrencySymbol(code) }}
+            </span>
             <span
               v-if="store.defaultCurrency === code"
               class="ml-1 rounded bg-black/15 px-1 py-0.5 text-[9px]"

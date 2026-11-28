@@ -272,10 +272,6 @@ function handleGoogleDisconnect() {
       </span>
     </div>
 
-    <p class="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-      {{ t('backup.googleDesc') }}
-    </p>
-
     <p
       v-if="store.googleDriveAccount || store.googleDriveAutoSync"
       class="rounded-xl bg-white/70 px-2.5 py-1.5 text-[10px] leading-relaxed text-slate-500 dark:bg-slate-900/60 dark:text-slate-400"
@@ -335,11 +331,6 @@ function handleGoogleDisconnect() {
         <div class="text-xs font-bold text-slate-800 dark:text-slate-100">
           {{ t('backup.googleAutoSyncTitle') }}
         </div>
-        <p
-          class="mt-0.5 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400"
-        >
-          {{ t('backup.googleAutoSyncDesc') }}
-        </p>
       </div>
       <button
         type="button"
