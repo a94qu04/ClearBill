@@ -34,6 +34,8 @@
     "categoryColorLabel": "背景色",
     "categoryIconLabel": "アイコン",
     "customColorPicker": "カスタム",
+    "entryTypeColorsTitle": "明細の収支カラー",
+    "entryTypeColorsResetToast": "明細の収支カラーを初期値に戻しました",
     "add": "追加"
   },
   "trash": {
@@ -352,7 +354,7 @@
     "settled": "精算済",
     "suggestionsTitle": "未精算の送金プラン",
     "allSettled": "全員の精算が完了しています！",
-    "recordButton": "振込を記録",
+    "recordButton": "振込",
     "recordModalTitle": "返済を記録（一部返済も可）",
     "editModalTitle": "返済記録を編集",
     "fromLabel": "支払人",

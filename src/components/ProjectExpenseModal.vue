@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Clock,
   Loader2,
-  Users,
   Wallet,
   X,
 } from 'lucide-vue-next'
@@ -100,7 +99,6 @@ const categoryPickerRef = ref<InstanceType<typeof ExpenseCategoryPicker> | null>
 const ratePanelExpanded = ref(false)
 const dateTimePanelExpanded = ref(false)
 const photoPanelExpanded = ref(false)
-const payerPanelExpanded = ref(false)
 const splitPanelExpanded = ref(false)
 const isSubmitting = ref(false)
 const isCompressingImages = ref(false)
@@ -508,7 +506,6 @@ function hydrateForm() {
   ratePanelExpanded.value = false
   dateTimePanelExpanded.value = false
   photoPanelExpanded.value = false
-  payerPanelExpanded.value = false
   splitPanelExpanded.value = false
 
   if (props.editingTx) {
@@ -528,9 +525,6 @@ function hydrateForm() {
     photoPanelExpanded.value = receiptImages.value.length > 0
     dateTimePanelExpanded.value = false
     splitPreset.value = cloneSplitConfig(tx.splitConfig)
-    payerPanelExpanded.value = Boolean(
-      tx.splitConfig?.payers && tx.splitConfig.payers.length > 1,
-    )
     splitPanelExpanded.value = Boolean(
       tx.splitConfig && tx.splitConfig.mode !== 'equal',
     )
@@ -774,7 +768,6 @@ async function handleSubmit(continueAdding = false) {
   }
 
   if (!splitValid.value || !splitConfig.value) {
-    payerPanelExpanded.value = true
     splitPanelExpanded.value = true
     showValidationError(splitErrorText.value || t('split.errInvalidAmount'))
     return
@@ -1076,11 +1069,11 @@ async function handleSubmit(continueAdding = false) {
               @preview="emit('previewPhotos', $event)"
             />
 
-            <!-- 分組 3：墊付人與分攤人員（各自獨立展開收合，維持單一 QuickSplitPanel 即時試算） -->
+            <!-- 分組 3：墊付人（常駐展開不收合）與分攤人員（按需展開；移除 overflow-hidden 以免裁切浮動算式列） -->
             <div
-              class="overflow-hidden rounded-2xl border bg-white shadow-sm transition dark:bg-[#1C1C1E]"
+              class="rounded-2xl border bg-white shadow-sm transition dark:bg-[#1C1C1E]"
               :class="
-                payerPanelExpanded || splitPanelExpanded
+                splitPanelExpanded
                   ? 'border-emerald-500/40 dark:border-emerald-400/35'
                   : 'border-slate-200/80 dark:border-white/15'
               "
@@ -1095,7 +1088,7 @@ async function handleSubmit(continueAdding = false) {
                 :initial-split-config="splitPreset"
                 :default-split-weights="project.defaultSplitWeights"
                 :default-split-percents="project.defaultSplitPercents"
-                :show-payer-section="payerPanelExpanded"
+                :show-payer-section="true"
                 :show-split-section="splitPanelExpanded"
                 :reset-key="splitResetKey"
                 @update:split-config="splitConfig = $event"
@@ -1105,87 +1098,24 @@ async function handleSubmit(continueAdding = false) {
                 @save-split-group="handleSaveSplitGroup"
                 @remove-split-group="handleRemoveSplitGroup"
               >
-                <template #payer-header>
-                  <button
-                    type="button"
-                    :aria-expanded="payerPanelExpanded"
-                    class="flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-[#2C2C2E]"
-                    @click="payerPanelExpanded = !payerPanelExpanded"
+                <template #payer-footer>
+                  <!-- 若為公費付款，於墊付人區塊下方顯示公費餘額 -->
+                  <div
+                    v-if="poolBalanceInfo.hasPoolPayer"
+                    class="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums"
+                    :class="
+                      poolBalanceInfo.remainingAmount < 0
+                        ? 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
+                        : 'bg-teal-500/10 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400'
+                    "
                   >
-                    <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span
-                        class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
-                        :class="
-                          poolBalanceInfo.hasPoolPayer
-                            ? 'bg-teal-500/15 text-teal-600 dark:text-teal-400'
-                            : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                        "
-                      >
-                        <Wallet v-if="poolBalanceInfo.hasPoolPayer" class="h-3.5 w-3.5" />
-                        <Users v-else class="h-3.5 w-3.5" />
-                      </span>
-                      <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                          <!-- 墊付人膠囊（「付款」文字放膠囊外部右側） -->
-                          <span
-                            class="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-1 pr-2 font-semibold text-slate-800 dark:bg-white/10 dark:text-slate-100"
-                          >
-                            <span class="inline-flex items-center -space-x-1">
-                              <template
-                                v-for="payer in splitSummaryMeta.payers.slice(0, 3)"
-                                :key="payer.id"
-                              >
-                                <span
-                                  v-if="payer.isPool"
-                                  class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-white dark:ring-[#1C1C1E]"
-                                >
-                                  <Wallet class="h-2.5 w-2.5" />
-                                </span>
-                                <MemberAvatar
-                                  v-else
-                                  :name="payer.name"
-                                  :color="payer.avatarColor"
-                                  :image="payer.avatarImage"
-                                  size="xs"
-                                  ring
-                                />
-                              </template>
-                            </span>
-                            <span class="truncate">{{ splitSummaryMeta.payerCapsuleText }}</span>
-                          </span>
-                          <span
-                            v-if="splitSummaryMeta.isSinglePayer"
-                            class="font-medium text-slate-500 dark:text-slate-400"
-                          >
-                            {{ t('split.paidSuffix') }}
-                          </span>
-                        </div>
-                        <!-- 若為公費付款，於膠囊下方顯示公費餘額 -->
-                        <div
-                          v-if="poolBalanceInfo.hasPoolPayer"
-                          class="mt-0.5 text-[10px] font-semibold tabular-nums"
-                          :class="
-                            poolBalanceInfo.remainingAmount < 0
-                              ? 'text-rose-600 dark:text-rose-400'
-                              : 'text-teal-600 dark:text-teal-400'
-                          "
-                        >
-                          {{ t('pool.balanceShort') }}
-                          <MoneyText
-                            :amount="poolBalanceInfo.remainingAmount"
-                            :currency="poolBalanceInfo.currency"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    <span class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-[#2C2C2E] dark:text-slate-300">
-                      <span>{{ payerPanelExpanded ? t('home.showLess') : t('project.adjustShort') }}</span>
-                      <ChevronRight
-                        class="h-3 w-3 transition-transform"
-                        :class="payerPanelExpanded ? 'rotate-90' : ''"
-                      />
-                    </span>
-                  </button>
+                    <Wallet class="h-3 w-3 shrink-0" />
+                    <span>{{ t('pool.balanceShort') }}</span>
+                    <MoneyText
+                      :amount="poolBalanceInfo.remainingAmount"
+                      :currency="poolBalanceInfo.currency"
+                    />
+                  </div>
                 </template>
 
                 <template #split-header>

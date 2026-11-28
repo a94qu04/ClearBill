@@ -805,7 +805,9 @@ watch(
         v-show="showPayerSection"
         :class="
           hasHeaderSlots
-            ? 'border-t border-slate-100 px-3.5 py-3 dark:border-white/10'
+            ? slots['payer-header']
+              ? 'border-t border-slate-100 px-3.5 py-3 dark:border-white/10'
+              : 'px-3.5 py-3'
             : 'mb-3.5'
         "
       >
@@ -821,6 +823,7 @@ watch(
           @update:is-multi-payer="isMultiPayer = $event"
           @update:member-amount="handleUpdateMultiPayerAmount"
         />
+        <slot name="payer-footer" />
       </div>
     </div>
 

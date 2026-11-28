@@ -13,11 +13,14 @@ interface Props {
   rawTransactions?: Transaction[]
   baseCurrency: string
   projectBaseCurrency?: string
+  /** 嵌入頂部整合總覽卡時不重複外層白卡與標題 */
+  embedded?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   rawTransactions: undefined,
   projectBaseCurrency: undefined,
+  embedded: false,
 })
 
 const { t } = useI18n()
@@ -134,9 +137,13 @@ function toggleFocus(key: string) {
 
 <template>
   <section
-    class="rounded-2xl bg-white p-4 shadow-sm dark:bg-[#1C1C1E]"
+    :class="
+      embedded
+        ? 'border-t border-slate-100 pt-3 dark:border-white/10'
+        : 'rounded-2xl bg-white p-4 shadow-sm dark:bg-[#1C1C1E]'
+    "
   >
-    <div class="mb-3 flex items-center justify-between gap-2">
+    <div v-if="!embedded" class="mb-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
         <PieChart class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
         <span>{{ t('stats.title') }}</span>

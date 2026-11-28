@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, Users, Wallet } from 'lucide-vue-next'
+import { Users, Wallet } from 'lucide-vue-next'
 import type { ProjectMember } from '@/schemas/ledgerSchema'
 import {
   formatCurrencyAmount,
@@ -33,10 +32,6 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
-
-const selectedPayer = computed(
-  () => props.members.find((m) => m.id === props.payerId) ?? props.members[0] ?? null,
-)
 
 function fmt(amount: number): string {
   return formatCurrencyAmount(amount, props.currency, locale.value)
@@ -87,7 +82,7 @@ function fillRemainingToPayer(memberId: string) {
 </script>
 
 <template>
-  <!-- 墊付人區塊（單人採膠囊式下拉選單置於「墊付人」與「多人墊付」之間） -->
+  <!-- 墊付人區塊（常駐顯示不收合；單人／多人墊付雙按鈕並排，選取項目填滿） -->
   <div class="space-y-2.5">
     <div class="flex items-center justify-between gap-2">
       <div
@@ -97,62 +92,81 @@ function fillRemainingToPayer(memberId: string) {
         <span>{{ t('split.payerLabel') }}</span>
       </div>
 
-      <!-- 單人墊付：膠囊式下拉選單（放於「墊付人」與「多人墊付」之間） -->
+      <!-- 單人墊付 / 多人墊付 兩顆同時顯示，選取項目填滿 -->
       <div
-        v-if="!isMultiPayer && selectedPayer"
-        class="relative inline-flex min-w-0 max-w-[180px] flex-1 items-center justify-center"
+        role="group"
+        :aria-label="t('split.payerLabel')"
+        class="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 p-0.5 dark:bg-slate-800"
       >
-        <div
-          class="relative inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-semibold text-white shadow-sm ring-1 ring-black/10 transition dark:ring-white/15"
-          :style="{ backgroundColor: selectedPayer.avatarColor || '#0f172a' }"
+        <button
+          type="button"
+          :aria-pressed="!isMultiPayer"
+          class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold transition"
+          :class="
+            !isMultiPayer
+              ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+          "
+          @click="setMultiPayerMode(false)"
         >
-          <span
-            v-if="selectedPayer.isPool"
-            class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/20"
-          >
-            <Wallet class="h-2.5 w-2.5" />
-          </span>
-          <MemberAvatar
-            v-else
-            :name="selectedPayer.name"
-            :color="selectedPayer.avatarColor"
-            :image="selectedPayer.avatarImage"
-            size="xxs"
-            ring
-          />
-          <span class="truncate">{{ selectedPayer.name }}</span>
-          <ChevronDown class="h-3.5 w-3.5 shrink-0 opacity-85" />
-          <select
-            :value="payerId"
-            :aria-label="t('split.payerLabel')"
-            class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            @change="emit('update:payerId', ($event.target as HTMLSelectElement).value)"
-          >
-            <option
-              v-for="member in members"
-              :key="member.id"
-              :value="member.id"
-              class="bg-white text-slate-900 dark:bg-slate-900 dark:text-white"
-            >
-              {{ member.name }}
-            </option>
-          </select>
-        </div>
+          {{ t('split.singlePayerMode') }}
+        </button>
+        <button
+          type="button"
+          :aria-pressed="isMultiPayer"
+          class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold transition"
+          :class="
+            isMultiPayer
+              ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+          "
+          @click="setMultiPayerMode(true)"
+        >
+          {{ t('split.multiPayerMode') }}
+        </button>
       </div>
+    </div>
 
-      <!-- 切換單人／多人墊付 -->
+    <!-- 單人墊付：成員膠囊列（選取項目填滿成員專屬色） -->
+    <div v-if="!isMultiPayer" class="flex flex-wrap items-center gap-1.5">
       <button
+        v-for="member in members"
+        :key="`single-payer-${member.id}`"
         type="button"
-        :aria-pressed="isMultiPayer"
-        class="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold transition"
-        :class="
-          isMultiPayer
-            ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
-            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white'
+        :aria-pressed="payerId === member.id"
+        class="inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-semibold transition active:scale-95"
+        :style="
+          payerId === member.id
+            ? { backgroundColor: member.avatarColor || '#0f172a' }
+            : undefined
         "
-        @click="setMultiPayerMode(!isMultiPayer)"
+        :class="
+          payerId === member.id
+            ? 'text-white shadow-sm ring-1 ring-black/10 dark:ring-white/15'
+            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+        "
+        @click="emit('update:payerId', member.id)"
       >
-        {{ isMultiPayer ? t('split.singlePayerMode') : t('split.multiPayerMode') }}
+        <span
+          v-if="member.isPool"
+          class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
+          :class="
+            payerId === member.id
+              ? 'bg-white/20 text-white'
+              : 'bg-teal-600 text-white'
+          "
+        >
+          <Wallet class="h-2.5 w-2.5" />
+        </span>
+        <MemberAvatar
+          v-else
+          :name="member.name"
+          :color="member.avatarColor"
+          :image="member.avatarImage"
+          size="xxs"
+          ring
+        />
+        <span class="truncate">{{ member.name }}</span>
       </button>
     </div>
 

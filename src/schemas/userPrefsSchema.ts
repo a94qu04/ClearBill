@@ -33,6 +33,22 @@ export const ManagedCategorySchema = z.object({
 })
 export type ManagedCategory = z.infer<typeof ManagedCategorySchema>
 
+export const EntryTypeColorsSchema = z.object({
+  expense: NonEmptyTrimmedStringSchema,
+  refund: NonEmptyTrimmedStringSchema,
+  transfer: NonEmptyTrimmedStringSchema,
+  pool: NonEmptyTrimmedStringSchema,
+})
+export type EntryTypeColors = z.infer<typeof EntryTypeColorsSchema>
+export type EntryTypeColorKey = keyof EntryTypeColors
+
+export const DEFAULT_ENTRY_TYPE_COLORS: EntryTypeColors = {
+  expense: '#dc2626',
+  refund: '#059669',
+  transfer: '#2563eb',
+  pool: '#0f766e',
+}
+
 export const QuickExchangeRatePresetsSchema = z.object({
   cash: PositiveFiniteNumberSchema.optional(),
   card: PositiveFiniteNumberSchema.optional(),
@@ -57,6 +73,7 @@ export const PersistedUserPrefsV2Schema = z.object({
   defaultCurrency: CurrencyCodeSchema,
   enabledCurrencies: z.array(CurrencyCodeSchema).min(1),
   categories: z.array(ManagedCategorySchema).min(1),
+  entryTypeColors: EntryTypeColorsSchema.optional(),
   projectOrder: z.array(z.string()).optional(),
   projectOrderUpdatedAt: z.number().int().nonnegative().optional(),
   exchangeRates: z
@@ -159,6 +176,7 @@ export function createDefaultUserPrefs(
     defaultCurrency: 'TWD',
     enabledCurrencies: [...defaults.initialCurrencies],
     categories: cloneDefaultCategories(defaults.defaultCategories),
+    entryTypeColors: { ...DEFAULT_ENTRY_TYPE_COLORS },
     projectOrder: [],
     exchangeRates: {},
   }
@@ -400,10 +418,25 @@ export function parseUserPrefsV2(
     userProfile = createDefaultUserProfile(defaults.defaultAvatarColor)
   }
 
+  const rawEntryColorsRes = PlainObjectSchema.safeParse(obj.entryTypeColors)
+  const entryTypeColors: EntryTypeColors = { ...DEFAULT_ENTRY_TYPE_COLORS }
+  if (rawEntryColorsRes.success) {
+    const ec = rawEntryColorsRes.data
+    const expRes = NonEmptyTrimmedStringSchema.safeParse(ec.expense)
+    if (expRes.success) entryTypeColors.expense = expRes.data
+    const refRes = NonEmptyTrimmedStringSchema.safeParse(ec.refund)
+    if (refRes.success) entryTypeColors.refund = refRes.data
+    const trfRes = NonEmptyTrimmedStringSchema.safeParse(ec.transfer)
+    if (trfRes.success) entryTypeColors.transfer = trfRes.data
+    const poolRes = NonEmptyTrimmedStringSchema.safeParse(ec.pool)
+    if (poolRes.success) entryTypeColors.pool = poolRes.data
+  }
+
   return {
     defaultCurrency,
     enabledCurrencies: Array.from(enabledSet),
     categories,
+    entryTypeColors,
     projectOrder,
     projectOrderUpdatedAt,
     exchangeRates,

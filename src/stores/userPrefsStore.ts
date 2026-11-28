@@ -7,8 +7,11 @@ import {
 } from '@/schemas/ledgerSchema'
 import {
   createDefaultUserPrefs,
+  DEFAULT_ENTRY_TYPE_COLORS,
   parseUserPrefsV1Json,
   parseUserPrefsV2Json,
+  type EntryTypeColorKey,
+  type EntryTypeColors,
   type ManagedCategory,
   type PersistedUserPrefsV2,
   type QuickExchangeRatePresets,
@@ -64,7 +67,8 @@ export const PROJECT_CARD_PALETTE = [
   '#854d0e',
 ] as const
 
-export type { ManagedCategory }
+export { DEFAULT_ENTRY_TYPE_COLORS }
+export type { ManagedCategory, EntryTypeColors, EntryTypeColorKey }
 
 export const DEFAULT_MANAGED_CATEGORIES: ManagedCategory[] = [
   { key: 'cat_food', color: '#ea580c', icon: 'utensils', isBuiltin: true },
@@ -180,6 +184,10 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
   const defaultCurrency = ref<string>(initialPrefs.defaultCurrency)
   const enabledCurrencies = ref<string[]>(initialPrefs.enabledCurrencies)
   const categories = ref<ManagedCategory[]>(initialPrefs.categories)
+  const entryTypeColors = ref<EntryTypeColors>({
+    ...DEFAULT_ENTRY_TYPE_COLORS,
+    ...(initialPrefs.entryTypeColors ?? {}),
+  })
   const projectOrder = ref<string[]>(initialPrefs.projectOrder ?? [])
   const projectOrderUpdatedAt = ref<number>(
     initialPrefs.projectOrderUpdatedAt ?? 0,
@@ -257,6 +265,7 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
         defaultCurrency: defaultCurrency.value,
         enabledCurrencies: enabledCurrencies.value,
         categories: categories.value,
+        entryTypeColors: entryTypeColors.value,
         projectOrder: projectOrder.value,
         projectOrderUpdatedAt: projectOrderUpdatedAt.value || undefined,
         exchangeRates: rememberedExchangeRates.value,
@@ -539,10 +548,28 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
     notifyDriveDirty()
   }
 
+  function setEntryTypeColor(type: EntryTypeColorKey, color: string): void {
+    const trimmed = color.trim()
+    if (!trimmed) return
+    entryTypeColors.value = {
+      ...entryTypeColors.value,
+      [type]: trimmed,
+    }
+    saveUserPrefs()
+    notifyDriveDirty()
+  }
+
+  function resetEntryTypeColors(): void {
+    entryTypeColors.value = { ...DEFAULT_ENTRY_TYPE_COLORS }
+    saveUserPrefs()
+    notifyDriveDirty()
+  }
+
   return {
     defaultCurrency,
     enabledCurrencies,
     categories,
+    entryTypeColors,
     projectOrder,
     projectOrderUpdatedAt,
     rememberedExchangeRates,
@@ -581,5 +608,7 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
     updateCategory,
     removeCategory,
     resetDefaultCategories,
+    setEntryTypeColor,
+    resetEntryTypeColors,
   }
 })

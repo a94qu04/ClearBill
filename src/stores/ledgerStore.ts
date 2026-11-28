@@ -39,11 +39,14 @@ import {
 } from '@/core/backupMergeEngine'
 import {
   AVATAR_PALETTE,
+  DEFAULT_ENTRY_TYPE_COLORS,
   DEFAULT_MANAGED_CATEGORIES,
   INITIAL_CURRENCIES,
   PROJECT_CARD_PALETTE,
   sanitizeSplitConfigForMemory,
   useUserPrefsStore,
+  type EntryTypeColorKey,
+  type EntryTypeColors,
   type ManagedCategory,
 } from '@/stores/userPrefsStore'
 import { useSettlementViewStore } from '@/stores/settlementViewStore'
@@ -66,9 +69,12 @@ export {
   AVATAR_PALETTE,
   PROJECT_CARD_PALETTE,
   DEFAULT_MANAGED_CATEGORIES,
+  DEFAULT_ENTRY_TYPE_COLORS,
 }
 export type {
   ManagedCategory,
+  EntryTypeColors,
+  EntryTypeColorKey,
   ProjectRealtimeSyncStatus,
   GoogleDriveSyncStatus,
   PendingDeletionGuardAlert,
@@ -149,6 +155,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     defaultCurrency,
     enabledCurrencies,
     categories,
+    entryTypeColors,
     projectOrder,
     projectOrderUpdatedAt,
     lastExpenseProjectId,
@@ -1787,6 +1794,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     defaultCurrency,
     enabledCurrencies,
     categories,
+    entryTypeColors,
     userProfile,
     availableCurrencies,
     allNonDeletedProjects,
@@ -1853,6 +1861,8 @@ export const useLedgerStore = defineStore('ledger', () => {
     updateCategory: userPrefsStore.updateCategory,
     removeCategory: userPrefsStore.removeCategory,
     resetDefaultCategories: userPrefsStore.resetDefaultCategories,
+    setEntryTypeColor: userPrefsStore.setEntryTypeColor,
+    resetEntryTypeColors: userPrefsStore.resetEntryTypeColors,
     updateUserProfile,
     initFromIndexedDb,
     quarantinedRecords,

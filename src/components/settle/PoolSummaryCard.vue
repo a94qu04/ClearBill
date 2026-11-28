@@ -19,9 +19,13 @@ interface Props {
   latestPoolCollectBatch: PoolCollectBatchSummary | null
   settlementCurrency: string
   isCrossCurrencySettlement: boolean
+  /** 嵌入「各成員總支出與結算」最上方一格時套用內嵌卡片風格 */
+  embedded?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  embedded: false,
+})
 
 const emit = defineEmits<{
   (e: 'openPoolCollect'): void
@@ -62,7 +66,12 @@ async function handleUndoLatestPoolBatch() {
 <template>
   <section
     v-if="poolBalanceRows.length > 0"
-    class="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-teal-500/25 dark:bg-[#1C1C1E] dark:ring-teal-400/25"
+    class="space-y-3 rounded-2xl ring-1 ring-teal-500/25 dark:ring-teal-400/25"
+    :class="
+      embedded
+        ? 'bg-teal-500/[0.06] p-3 dark:bg-teal-500/10'
+        : 'bg-white p-4 shadow-sm dark:bg-[#1C1C1E]'
+    "
   >
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">

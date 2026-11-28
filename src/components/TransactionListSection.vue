@@ -14,7 +14,11 @@ import {
   Wallet,
   X,
 } from 'lucide-vue-next'
-import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
+import {
+  useLedgerStore,
+  type EntryTypeColorKey,
+  type ManagedCategory,
+} from '@/stores/ledgerStore'
 import { useTxFilters } from '@/composables/useTxFilters'
 import { formatCurrencyAmount } from '@/core/currency'
 import type { ProjectMember, Transaction } from '@/schemas/ledgerSchema'
@@ -129,6 +133,25 @@ function getPayerIndicatorMembers(
 
 function isPoolDepositTx(tx: Transaction): boolean {
   return store.isPoolCollectionTransaction(tx)
+}
+
+function resolveTxEntryType(tx: Transaction): EntryTypeColorKey {
+  if (isPoolDepositTx(tx)) return 'pool'
+  if (tx.type === 'refund') return 'refund'
+  if (tx.type === 'transfer') return 'transfer'
+  return 'expense'
+}
+
+function getTxEntryTypeColor(tx: Transaction): string {
+  return store.entryTypeColors[resolveTxEntryType(tx)]
+}
+
+function getTxEntryBadgeStyle(tx: Transaction): Record<string, string> {
+  const color = getTxEntryTypeColor(tx)
+  return {
+    color,
+    backgroundColor: `${color}1F`,
+  }
 }
 
 function getSplitIndicatorMembers(
@@ -594,7 +617,8 @@ defineExpose({ resetFilters, setMemberFilter })
             >
               <!-- 收合狀態極簡交易列（點擊展開詳情） -->
               <div
-                class="cursor-pointer bg-white px-3.5 py-3 transition active:bg-slate-50 dark:bg-[#1C1C1E] dark:active:bg-[#2C2C2E]"
+                class="cursor-pointer border-l-[3.5px] bg-white py-3 pl-3 pr-3.5 transition active:bg-slate-50 dark:bg-[#1C1C1E] dark:active:bg-[#2C2C2E]"
+                :style="{ borderLeftColor: getTxEntryTypeColor(tx) }"
                 @click="toggleExpandTx(tx.id)"
               >
                 <div class="flex items-center justify-between gap-3">
@@ -625,7 +649,8 @@ defineExpose({ resetFilters, setMemberFilter })
                     </button>
                     <span
                       v-else-if="isPoolDepositTx(tx)"
-                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs"
+                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                      :style="{ backgroundColor: store.entryTypeColors.pool }"
                     >
                       <Wallet class="h-5 w-5" />
                     </span>
@@ -644,19 +669,22 @@ defineExpose({ resetFilters, setMemberFilter })
                         </span>
                         <span
                           v-if="tx.type === 'refund'"
-                          class="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                          class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                          :style="getTxEntryBadgeStyle(tx)"
                         >
                           {{ t('project.refundBadge') }}
                         </span>
                         <span
                           v-else-if="isPoolDepositTx(tx)"
-                          class="shrink-0 rounded-md bg-teal-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700 dark:text-teal-300"
+                          class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                          :style="getTxEntryBadgeStyle(tx)"
                         >
                           {{ t('pool.badgeLabel') }}
                         </span>
                         <span
                           v-else-if="tx.type === 'transfer'"
-                          class="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-[#2C2C2E] dark:text-slate-300"
+                          class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                          :style="getTxEntryBadgeStyle(tx)"
                         >
                           {{ t('home.settlementBadge') }}
                         </span>
@@ -701,10 +729,12 @@ defineExpose({ resetFilters, setMemberFilter })
                         >
                           · {{
                             t('project.convertedPreview', {
-                              amount: `${tx.type === 'refund' ? '-' : ''}${fmt(
-                                tx.amount * tx.exchangeRateToBase,
+                              amount: fmt(
+                                tx.type === 'refund'
+                                  ? -(tx.amount * tx.exchangeRateToBase)
+                                  : tx.amount * tx.exchangeRateToBase,
                                 projectBaseCurrency,
-                              )}`,
+                              ),
                             })
                           }}
                         </span>
@@ -716,13 +746,7 @@ defineExpose({ resetFilters, setMemberFilter })
                     <div class="flex flex-col items-end">
                       <span
                         class="text-[15px] font-semibold tabular-nums leading-tight"
-                        :class="
-                          isPoolDepositTx(tx)
-                            ? 'text-teal-600 dark:text-teal-400'
-                            : tx.type === 'income' || tx.type === 'refund'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-slate-900 dark:text-white'
-                        "
+                        :style="{ color: getTxEntryTypeColor(tx) }"
                       >
                         <MoneyText
                           :amount="tx.amount"

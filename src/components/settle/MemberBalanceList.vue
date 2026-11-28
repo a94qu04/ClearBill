@@ -74,6 +74,11 @@ function getMemberColor(memberId: string): string {
       </button>
     </div>
 
+    <!-- 整合：公費餘額置於最上面一格 -->
+    <div v-if="$slots.pool" class="mb-2.5">
+      <slot name="pool" />
+    </div>
+
     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
       <button
         v-for="{ balance: bal, baseBalance } in memberBalanceRows"
@@ -87,7 +92,8 @@ function getMemberColor(memberId: string): string {
         "
         @click="emit('toggleMemberDetail', bal.memberId)"
       >
-        <div class="flex items-center justify-between gap-2">
+        <!-- 上排：左上成員名稱，右上總支出 -->
+        <div class="flex items-start justify-between gap-2">
           <div class="flex min-w-0 items-center gap-2">
             <MemberAvatar
               :name="getMemberName(bal.memberId)"
@@ -106,9 +112,48 @@ function getMemberColor(memberId: string): string {
             </span>
           </div>
 
-          <div class="text-right">
+          <div class="shrink-0 text-right">
+            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+              {{ t('settle.memberTotalExpense') }}
+            </div>
+            <div class="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+              <MoneyText :amount="bal.totalExpense" :currency="settlementCurrency" />
+            </div>
             <div
-              class="text-sm font-bold tabular-nums"
+              v-if="isCrossCurrencySettlement && baseBalance"
+              class="text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
+            >
+              <MoneyText :amount="baseBalance.totalExpense" :currency="project.baseCurrency" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 下排：左下已墊付金額，右下應支付／應收回／已結清 -->
+        <div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-2 text-[11px] dark:border-white/10">
+          <div>
+            <span class="text-slate-400 dark:text-slate-500">{{ t('settle.memberTotalPaid') }}</span>
+            <div class="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+              <MoneyText :amount="bal.totalPaid" :currency="settlementCurrency" />
+            </div>
+            <div
+              v-if="isCrossCurrencySettlement && baseBalance"
+              class="text-[10px] tabular-nums text-slate-400"
+            >
+              <MoneyText :amount="baseBalance.totalPaid" :currency="project.baseCurrency" />
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-400 dark:text-slate-500">
+              {{
+                bal.netAmount > 0
+                  ? t('settle.shouldReceive')
+                  : bal.netAmount < 0
+                    ? t('settle.shouldPay')
+                    : t('settle.settled')
+              }}
+            </span>
+            <div
+              class="font-bold tabular-nums"
               :class="
                 bal.netAmount > 0
                   ? 'text-emerald-700 dark:text-emerald-400'
@@ -125,49 +170,13 @@ function getMemberColor(memberId: string): string {
             </div>
             <div
               v-if="isCrossCurrencySettlement && baseBalance"
-              class="text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
+              class="text-[10px] tabular-nums text-slate-400"
             >
               <MoneyText
                 :amount="baseBalance.netAmount"
                 :currency="project.baseCurrency"
                 :prefix="baseBalance.netAmount > 0 ? '+' : ''"
               />
-            </div>
-            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-              {{
-                bal.netAmount > 0
-                  ? t('settle.shouldReceive')
-                  : bal.netAmount < 0
-                    ? t('settle.shouldPay')
-                    : t('settle.settled')
-              }}
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-2 text-[11px] dark:border-white/10">
-          <div>
-            <span class="text-slate-400 dark:text-slate-500">{{ t('settle.memberTotalExpense') }}</span>
-            <div class="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-              <MoneyText :amount="bal.totalExpense" :currency="settlementCurrency" />
-            </div>
-            <div
-              v-if="isCrossCurrencySettlement && baseBalance"
-              class="text-[10px] tabular-nums text-slate-400"
-            >
-              <MoneyText :amount="baseBalance.totalExpense" :currency="project.baseCurrency" />
-            </div>
-          </div>
-          <div class="text-right">
-            <span class="text-slate-400 dark:text-slate-500">{{ t('settle.memberTotalPaid') }}</span>
-            <div class="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              <MoneyText :amount="bal.totalPaid" :currency="settlementCurrency" />
-            </div>
-            <div
-              v-if="isCrossCurrencySettlement && baseBalance"
-              class="text-[10px] tabular-nums text-slate-400"
-            >
-              <MoneyText :amount="baseBalance.totalPaid" :currency="project.baseCurrency" />
             </div>
           </div>
         </div>

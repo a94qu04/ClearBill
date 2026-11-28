@@ -16,14 +16,49 @@ const props = withDefaults(defineProps<Props>(), {
 
 const { locale } = useI18n()
 
-const parts = computed(() =>
-  formatCurrencyParts(props.amount, props.currency, locale.value),
+const isMinusPrefix = computed(
+  () => props.prefix === '-' || props.prefix === '−',
 )
+
+const leadingPrefix = computed(() =>
+  isMinusPrefix.value ? '' : props.prefix,
+)
+
+const parts = computed(() => {
+  const effectiveAmount =
+    isMinusPrefix.value && props.amount > 0 ? -props.amount : props.amount
+  const rawParts = formatCurrencyParts(
+    effectiveAmount,
+    props.currency,
+    locale.value,
+  )
+  // 若外部傳入 prefix="-" 但 amount === 0，仍將 "-" 置於幣別後、金額前
+  if (isMinusPrefix.value && props.amount === 0) {
+    const currencyIdx = rawParts.findIndex((p) => p.type === 'currency')
+    if (currencyIdx !== -1) {
+      let insertIdx = currencyIdx + 1
+      while (
+        insertIdx < rawParts.length &&
+        rawParts[insertIdx].type === 'text' &&
+        /^\s+$/.test(rawParts[insertIdx].value)
+      ) {
+        insertIdx += 1
+      }
+      return [
+        ...rawParts.slice(0, insertIdx),
+        { type: 'text' as const, value: '-' },
+        ...rawParts.slice(insertIdx),
+      ]
+    }
+    return [{ type: 'text' as const, value: '-' }, ...rawParts]
+  }
+  return rawParts
+})
 </script>
 
 <template>
   <span class="inline-flex items-baseline tabular-nums">
-    <span v-if="prefix">{{ prefix }}</span>
+    <span v-if="leadingPrefix">{{ leadingPrefix }}</span>
     <template v-for="(part, idx) in parts" :key="idx">
       <span
         v-if="part.type === 'currency'"

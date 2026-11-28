@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   createDefaultUserPrefs,
+  DEFAULT_ENTRY_TYPE_COLORS,
   parseCustomFeeRatesJson,
   parseGoogleDriveAccountInfoJson,
   parseGoogleSessionTokenJson,
@@ -47,6 +48,12 @@ describe('userPrefsSchema — localStorage 與快取安全解析', () => {
             isBuiltin: false,
           },
         ],
+        entryTypeColors: {
+          expense: ' #111111 ',
+          refund: '',
+          transfer: 123,
+          pool: '#0891b2',
+        },
         projectOrder: ['p1', 999, 'p2', null],
         projectOrderUpdatedAt: 1700000000.9,
         exchangeRates: {
@@ -112,6 +119,12 @@ describe('userPrefsSchema — localStorage 與快取安全解析', () => {
           isBuiltin: false,
         },
       ])
+      expect(result.entryTypeColors).toEqual({
+        expense: '#111111',
+        refund: DEFAULT_ENTRY_TYPE_COLORS.refund,
+        transfer: DEFAULT_ENTRY_TYPE_COLORS.transfer,
+        pool: '#0891b2',
+      })
       expect(result.projectOrder).toEqual(['p1', 'p2'])
       expect(result.projectOrderUpdatedAt).toBe(1700000000)
       expect(result.exchangeRates).toEqual({ JPY_TWD: 0.215 })

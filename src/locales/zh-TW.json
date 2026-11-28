@@ -34,6 +34,8 @@
     "categoryColorLabel": "底色",
     "categoryIconLabel": "圖案",
     "customColorPicker": "自訂",
+    "entryTypeColorsTitle": "明細收支配色",
+    "entryTypeColorsResetToast": "已還原明細收支預設配色",
     "add": "新增"
   },
   "trash": {
@@ -352,7 +354,7 @@
     "settled": "已結清",
     "suggestionsTitle": "待還款結算",
     "allSettled": "目前所有人皆已結清，無須轉帳！",
-    "recordButton": "紀錄轉帳",
+    "recordButton": "轉帳",
     "recordModalTitle": "記錄還款（可填部分已付金額）",
     "editModalTitle": "修改還款紀錄",
     "fromLabel": "付款人",

@@ -27,4 +27,27 @@ describe('formatCurrencyParts', () => {
     expect(parts[1]?.type).toBe('text')
     expect(parts[1]?.value).toContain('1,500')
   })
+
+  it('負數金額時將 "-" 固定置於幣別符號之後、金額數字之前', () => {
+    const cases: Array<[number, string, string]> = [
+      [-250, 'TWD', 'zh-TW'],
+      [-1500, 'JPY', 'ja'],
+      [-42.5, 'USD', 'en'],
+      [-100, 'THB', 'zh-TW'],
+      [-500, 'XYZ123', 'zh-TW'],
+    ]
+
+    for (const [amount, currency, locale] of cases) {
+      const parts = formatCurrencyParts(amount, currency, locale)
+      const formatted = formatCurrencyAmount(amount, currency, locale)
+      const currencyIdx = parts.findIndex((p) => p.type === 'currency')
+      const minusIdx = parts.findIndex(
+        (p) => p.type === 'text' && p.value.includes('-'),
+      )
+      expect(currencyIdx).toBeGreaterThanOrEqual(0)
+      expect(minusIdx).toBeGreaterThan(currencyIdx)
+      expect(formatted.startsWith('-')).toBe(false)
+      expect(formatted).toContain('-')
+    }
+  })
 })

@@ -34,6 +34,8 @@
     "categoryColorLabel": "Color",
     "categoryIconLabel": "Icon",
     "customColorPicker": "Custom",
+    "entryTypeColorsTitle": "Entry Type Colors",
+    "entryTypeColorsResetToast": "Default entry type colors restored",
     "add": "Add"
   },
   "trash": {
@@ -352,7 +354,7 @@
     "settled": "Settled",
     "suggestionsTitle": "Pending Settlements",
     "allSettled": "Everyone is settled up!",
-    "recordButton": "Record Transfer",
+    "recordButton": "Transfer",
     "recordModalTitle": "Record Payment (Partial or Full)",
     "editModalTitle": "Edit Payment Record",
     "fromLabel": "From",

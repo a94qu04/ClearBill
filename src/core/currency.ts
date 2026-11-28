@@ -127,35 +127,16 @@ export function parseGroupedNumberInput(
 }
 
 /**
- * 嚴格使用 Intl.NumberFormat 格式化幣別金額（遵守多國語言鐵律）
+ * 嚴格使用 Intl.NumberFormat 格式化幣別金額（遵守多國語言鐵律，並將負號固定置於幣別後、金額前）
  */
 export function formatCurrencyAmount(
   amount: number,
   currency: string,
   locale = 'zh-TW',
 ): string {
-  const normalizedCurrency = currency.trim().toUpperCase()
-  const decimals = getCurrencyDecimals(normalizedCurrency)
-  const isCleanInt =
-    decimals > 0 &&
-    SMART_INTEGER_CURRENCIES.has(normalizedCurrency) &&
-    Number.isInteger(Number(amount.toFixed(decimals)))
-  const minFractionDigits = isCleanInt ? 0 : decimals
-
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: normalizedCurrency,
-      minimumFractionDigits: minFractionDigits,
-      maximumFractionDigits: decimals,
-    }).format(amount)
-  } catch {
-    const numberText = new Intl.NumberFormat(locale, {
-      minimumFractionDigits: minFractionDigits,
-      maximumFractionDigits: decimals,
-    }).format(amount)
-    return `${normalizedCurrency} ${numberText}`
-  }
+  return formatCurrencyParts(amount, currency, locale)
+    .map((part) => part.value)
+    .join('')
 }
 
 /**
@@ -187,8 +168,45 @@ export interface CurrencyDisplayPart {
 }
 
 /**
+ * 若負號出現在幣別符號之前（例如 -NT$100 / -$100），
+ * 將負號移至幣別（與其後緊鄰空白）之後、金額數字之前（例如 NT$-100 / $-100 / THB -100）。
+ */
+function normalizeNegativeCurrencyParts(
+  rawParts: Intl.NumberFormatPart[],
+): CurrencyDisplayPart[] {
+  const minusIdx = rawParts.findIndex((p) => p.type === 'minusSign')
+  const currencyIdx = rawParts.findIndex((p) => p.type === 'currency')
+
+  let ordered = rawParts
+  if (minusIdx !== -1 && currencyIdx !== -1 && minusIdx < currencyIdx) {
+    const minusPart = rawParts[minusIdx]
+    const withoutMinus = rawParts.filter((_, idx) => idx !== minusIdx)
+    const nextCurrencyIdx = withoutMinus.findIndex((p) => p.type === 'currency')
+    let insertIdx = nextCurrencyIdx + 1
+    // 若幣別後方緊接空白分隔字元（如 "THB 100"），將負號放在空白之後、數字之前（"THB -100"）
+    while (
+      insertIdx < withoutMinus.length &&
+      withoutMinus[insertIdx].type === 'literal' &&
+      /^\s+$/.test(withoutMinus[insertIdx].value)
+    ) {
+      insertIdx += 1
+    }
+    ordered = [
+      ...withoutMinus.slice(0, insertIdx),
+      minusPart,
+      ...withoutMinus.slice(insertIdx),
+    ]
+  }
+
+  return ordered.map((part) => ({
+    type: part.type === 'currency' ? 'currency' : 'text',
+    value: part.value,
+  }))
+}
+
+/**
  * 嚴格使用 Intl.NumberFormat.formatToParts 拆解幣別符號與數字，
- * 讓 UI 可將幣別文字獨立縮小為金額數字的一半（0.5em）
+ * 讓 UI 可將幣別文字獨立縮小為金額數字的一半（0.5em），並固定將負號置於幣別後、金額前
  */
 export function formatCurrencyParts(
   amount: number,
@@ -210,10 +228,7 @@ export function formatCurrencyParts(
       minimumFractionDigits: minFractionDigits,
       maximumFractionDigits: decimals,
     })
-    return formatter.formatToParts(amount).map((part) => ({
-      type: part.type === 'currency' ? 'currency' : 'text',
-      value: part.value,
-    }))
+    return normalizeNegativeCurrencyParts(formatter.formatToParts(amount))
   } catch {
     const numberText = new Intl.NumberFormat(locale, {
       minimumFractionDigits: minFractionDigits,

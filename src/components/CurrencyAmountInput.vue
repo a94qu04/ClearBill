@@ -56,6 +56,8 @@ interface Props {
   showServiceFeeButton?: boolean
   showFxFeeButton?: boolean
   showMathToolbar?: boolean
+  /** 於窄欄位（如多人墊付／指定金額）改採向上浮動算式列，避免小螢幕被裁切或鍵盤遮擋 */
+  floatingMathToolbar?: boolean
   placeholder?: string
   size?: 'sm' | 'md' | 'lg'
   autofocus?: boolean
@@ -74,6 +76,7 @@ const props = withDefaults(defineProps<Props>(), {
   showServiceFeeButton: false,
   showFxFeeButton: false,
   showMathToolbar: false,
+  floatingMathToolbar: false,
   placeholder: '0',
   size: 'md',
   autofocus: false,
@@ -537,6 +540,14 @@ function handleCurrencyChange(event: Event) {
   emit('update:currency', target.value)
 }
 
+const isFloatingMathMode = computed(
+  () =>
+    props.enableExpression &&
+    !props.showServiceFeeButton &&
+    !props.showFxFeeButton &&
+    (props.floatingMathToolbar || props.size === 'sm'),
+)
+
 const sizeClasses = computed(() => {
   if (props.size === 'lg') {
     return {
@@ -561,7 +572,46 @@ const sizeClasses = computed(() => {
 </script>
 
 <template>
-  <div class="space-y-2">
+  <div class="relative space-y-2">
+    <!-- 窄欄位／小尺寸輸入框專用：向上浮動展開完整算式符號列，避免小螢幕被外框裁切或手機鍵盤遮住 -->
+    <div
+      v-if="
+        isFloatingMathMode &&
+        (showMathToolbar || isFocused || isExpressionInput)
+      "
+      class="absolute bottom-full right-0 z-30 mb-1.5 flex w-max max-w-[calc(100vw-2rem)] items-center gap-1 rounded-xl border border-slate-200 bg-white/95 p-1 shadow-lg backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95"
+      @mousedown.prevent
+      @touchstart.prevent
+    >
+      <button
+        v-for="op in (['+', '-', '×', '÷'] as const)"
+        :key="`float-${op}`"
+        type="button"
+        class="inline-flex h-8 min-w-[34px] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        @mousedown.prevent
+        @touchstart.prevent
+        @click="appendOperator(op)"
+      >
+        {{ op }}
+      </button>
+      <button
+        v-if="isExpressionInput && evaluatedExpressionValue !== null"
+        type="button"
+        class="inline-flex h-8 min-w-[34px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950"
+        @mousedown.prevent
+        @touchstart.prevent
+        @click="commitExpressionIfValid"
+      >
+        =
+      </button>
+      <span
+        v-if="isExpressionInput && evaluatedExpressionValue !== null"
+        class="max-w-[96px] truncate pl-1 pr-1.5 text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
+      >
+        {{ formattedExpressionPreview }}
+      </span>
+    </div>
+
     <div
       class="flex items-stretch overflow-hidden border border-slate-200 bg-slate-50 transition focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:bg-slate-950"
       :class="sizeClasses.wrapper"
@@ -602,7 +652,9 @@ const sizeClasses = computed(() => {
     <!-- 同一排整合：加減乘除算式按鈕 ＋ 服務費／刷卡費按需展開膠囊 -->
     <div
       v-if="
-        (enableExpression && (showMathToolbar || isFocused || isExpressionInput)) ||
+        (!isFloatingMathMode &&
+          enableExpression &&
+          (showMathToolbar || isFocused || isExpressionInput)) ||
         showServiceFeeButton ||
         showFxFeeButton
       "
@@ -610,7 +662,11 @@ const sizeClasses = computed(() => {
     >
       <div class="flex flex-wrap items-center justify-between gap-1.5 px-0.5">
         <div
-          v-if="enableExpression && (showMathToolbar || isFocused || isExpressionInput)"
+          v-if="
+            !isFloatingMathMode &&
+            enableExpression &&
+            (showMathToolbar || isFocused || isExpressionInput)
+          "
           class="flex items-center gap-1"
         >
           <button

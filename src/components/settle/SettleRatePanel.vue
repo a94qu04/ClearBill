@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   ChevronDown,
   Info,
+  PieChart,
   RefreshCw,
   Share2,
 } from 'lucide-vue-next'
@@ -246,33 +247,13 @@ async function handleRefreshRatesInSettle() {
 
 <template>
   <section
-    class="space-y-2 rounded-2xl bg-white px-3.5 py-3 shadow-sm dark:bg-[#1C1C1E] sm:space-y-2.5 sm:p-4"
+    class="space-y-2.5 rounded-2xl bg-white px-3.5 py-3 shadow-sm dark:bg-[#1C1C1E] sm:space-y-3 sm:p-4"
   >
+    <!-- 頂端標題列：消費結構統計 ＋ 一鍵分享 -->
     <div class="flex items-center justify-between gap-2.5">
-      <div class="min-w-0">
-        <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-          {{ t('settle.projectTotalSpend') }}
-        </div>
-        <div class="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-          <span class="inline-flex items-baseline gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
-            <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.5em] font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-              {{ settlementCurrency }}
-            </span>
-            <span>
-              {{ fmtNum(settleUp.totalProjectExpense, settlementCurrency) }}
-            </span>
-          </span>
-          <span
-            v-if="isCrossCurrencySettlement && baseSettleUp"
-            class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 dark:bg-[#2C2C2E] dark:text-slate-300"
-          >
-            {{
-              t('rates.baseAmountTag', {
-                amount: `${project.baseCurrency} ${fmtNum(baseSettleUp.totalProjectExpense, project.baseCurrency)}`,
-              })
-            }}
-          </span>
-        </div>
+      <div class="flex min-w-0 items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
+        <PieChart class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <span class="truncate">{{ t('stats.title') }}</span>
       </div>
 
       <button
@@ -283,6 +264,33 @@ async function handleRefreshRatesInSettle() {
         <Share2 class="h-3.5 w-3.5" />
         <span>{{ t('share.button') }}</span>
       </button>
+    </div>
+
+    <!-- 整合：專案總支出內容 -->
+    <div class="min-w-0">
+      <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+        {{ t('settle.projectTotalSpend') }}
+      </div>
+      <div class="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+        <span class="inline-flex items-baseline gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
+          <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.5em] font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+            {{ settlementCurrency }}
+          </span>
+          <span>
+            {{ fmtNum(settleUp.totalProjectExpense, settlementCurrency) }}
+          </span>
+        </span>
+        <span
+          v-if="isCrossCurrencySettlement && baseSettleUp"
+          class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 dark:bg-[#2C2C2E] dark:text-slate-300"
+        >
+          {{
+            t('rates.baseAmountTag', {
+              amount: `${project.baseCurrency} ${fmtNum(baseSettleUp.totalProjectExpense, project.baseCurrency)}`,
+            })
+          }}
+        </span>
+      </div>
     </div>
 
     <!-- 緊湊單行結帳幣別選擇與按需展開匯率列（手機省空間不換行） -->
@@ -546,5 +554,8 @@ async function handleRefreshRatesInSettle() {
         </button>
       </div>
     </div>
+
+    <!-- 整合：消費結構圓餅圖與分類佔比明細插槽 -->
+    <slot name="stats" />
   </section>
 </template>

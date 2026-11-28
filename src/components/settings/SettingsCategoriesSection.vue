@@ -21,6 +21,7 @@ import {
 import {
   AVATAR_PALETTE,
   useLedgerStore,
+  type EntryTypeColorKey,
   type ManagedCategory,
 } from '@/stores/ledgerStore'
 
@@ -30,6 +31,28 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const store = useLedgerStore()
+
+// 四種收支方式顏色自訂（頂端膠囊選取）
+const ENTRY_TYPE_ITEMS: Array<{ key: EntryTypeColorKey; labelKey: string }> = [
+  { key: 'expense', labelKey: 'project.entryTypeExpense' },
+  { key: 'refund', labelKey: 'project.entryTypeRefund' },
+  { key: 'transfer', labelKey: 'project.entryTypeTransfer' },
+  { key: 'pool', labelKey: 'project.entryTypePool' },
+]
+const selectedEntryType = ref<EntryTypeColorKey | null>(null)
+
+function toggleEntryTypeSelection(type: EntryTypeColorKey) {
+  selectedEntryType.value = selectedEntryType.value === type ? null : type
+}
+
+function handleSelectEntryTypeColor(type: EntryTypeColorKey, color: string) {
+  store.setEntryTypeColor(type, color)
+}
+
+function handleResetEntryTypeColors() {
+  store.resetEntryTypeColors()
+  emit('toast', t('settings.entryTypeColorsResetToast'))
+}
 
 // 分類新增與編輯狀態（顏色與圖案皆預設收合，點擊後再展開挑選面板）
 const newCategoryName = ref('')
@@ -116,6 +139,95 @@ function handleResetCategories() {
 
 <template>
   <div class="space-y-4">
+    <!-- 頂端：四種收支方式明細顏色自訂（膠囊選取 ＋ 還原預設） -->
+    <div class="space-y-2.5 rounded-2xl bg-slate-100/80 p-3 dark:bg-slate-800/70">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-slate-700 dark:text-slate-200">
+          {{ t('settings.entryTypeColorsTitle') }}
+        </span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 transition hover:text-emerald-600 dark:text-slate-400"
+          @click="handleResetEntryTypeColors"
+        >
+          <RotateCcw class="h-3 w-3" />
+          <span>{{ t('settings.resetCategories') }}</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button
+          v-for="item in ENTRY_TYPE_ITEMS"
+          :key="item.key"
+          type="button"
+          :aria-pressed="selectedEntryType === item.key"
+          class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition active:scale-95"
+          :style="
+            selectedEntryType === item.key
+              ? { backgroundColor: store.entryTypeColors[item.key] }
+              : undefined
+          "
+          :class="
+            selectedEntryType === item.key
+              ? 'text-white shadow-sm'
+              : 'bg-white text-slate-700 shadow-xs hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-900/80'
+          "
+          @click="toggleEntryTypeSelection(item.key)"
+        >
+          <span
+            class="h-2.5 w-2.5 shrink-0 rounded-full ring-1"
+            :class="
+              selectedEntryType === item.key
+                ? 'bg-white ring-white/40'
+                : 'ring-black/15'
+            "
+            :style="
+              selectedEntryType === item.key
+                ? undefined
+                : { backgroundColor: store.entryTypeColors[item.key] }
+            "
+          />
+          <span>{{ t(item.labelKey) }}</span>
+        </button>
+      </div>
+
+      <div
+        v-if="selectedEntryType"
+        class="flex flex-wrap items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs dark:bg-slate-900"
+      >
+        <button
+          v-for="color in AVATAR_PALETTE"
+          :key="`entry-${color}`"
+          type="button"
+          class="h-6 w-6 rounded-full transition"
+          :style="{ backgroundColor: color }"
+          :class="
+            store.entryTypeColors[selectedEntryType].toLowerCase() === color.toLowerCase()
+              ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900'
+              : 'opacity-80 hover:opacity-100'
+          "
+          @click="handleSelectEntryTypeColor(selectedEntryType, color)"
+        />
+        <label
+          class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-600 dark:text-slate-300"
+        >
+          <Palette class="h-3 w-3" />
+          <span>{{ t('settings.customColorPicker') }}</span>
+          <input
+            :value="store.entryTypeColors[selectedEntryType]"
+            type="color"
+            class="sr-only"
+            @input="
+              handleSelectEntryTypeColor(
+                selectedEntryType,
+                ($event.target as HTMLInputElement).value,
+              )
+            "
+          />
+        </label>
+      </div>
+    </div>
+
     <div class="space-y-2.5">
       <div class="flex items-center justify-end">
         <button

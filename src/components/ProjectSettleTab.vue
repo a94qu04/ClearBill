@@ -321,7 +321,7 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
 
 <template>
   <div class="space-y-4">
-    <!-- 頂部極簡總覽與操作列：總支出 ＋ 單一分享選單 ＋ 緊湊單行結帳幣別／按需展開匯率設定 -->
+    <!-- 頂部整合卡片：消費結構統計 ＋ 專案總支出 ＋ 結帳幣別／按需展開匯率設定 ＋ 一鍵分享 -->
     <SettleRatePanel
       :project="project"
       :settle-up="settleUp"
@@ -335,24 +335,23 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
       :base-to-settlement-rate-source="resolvedSettlement.baseToSettlement.source"
       @open-share-sheet="shareSheetOpen = true"
       @toast="emit('toast', $event)"
-    />
-
-    <!-- 雙欄響應式主區：公費袋優先顯眼呈現，接續待還款與還款紀錄 -->
-    <div class="space-y-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:space-y-0">
-      <!-- 行動欄（手機置頂／桌機左欄 5 格）：公費袋（啟用時置頂） ＋ 待還款建議 ＋ 已記錄還款 -->
-      <div class="space-y-4 lg:col-span-5">
-        <!-- 1. 公費袋專屬卡片 -->
-        <PoolSummaryCard
-          :project="project"
-          :pool-balance-rows="poolBalanceRows"
-          :latest-pool-collect-batch="latestPoolCollectBatch"
-          :settlement-currency="settlementCurrency"
-          :is-cross-currency-settlement="isCrossCurrencySettlement"
-          @open-pool-collect="emit('openPoolCollect')"
-          @delete-settlements-batch="emit('deleteSettlementsBatch', $event)"
+    >
+      <template #stats>
+        <CategoryPieChart
+          embedded
+          :transactions="expenses"
+          :raw-transactions="sourceRawExpenses"
+          :base-currency="settlementCurrency"
+          :project-base-currency="project.baseCurrency"
         />
+      </template>
+    </SettleRatePanel>
 
-        <!-- 2. 待還款結算（Action First） -->
+    <!-- 雙欄響應式主區：待還款與還款紀錄 ＋ 各成員總支出與公費餘額 -->
+    <div class="space-y-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:space-y-0">
+      <!-- 行動欄（手機置頂／桌機左欄 5 格）：待還款建議 ＋ 已記錄還款 -->
+      <div class="space-y-4 lg:col-span-5">
+        <!-- 1. 待還款結算（Action First） -->
         <TransferPlanCard
           v-model:transfer-plan-mode="transferPlanMode"
           v-model:only-my-transfers="onlyMyTransfers"
@@ -466,7 +465,7 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
         </section>
       </div>
 
-      <!-- 總覽欄（手機接續於下／桌機右欄 7 格）：各成員總支出與展開明細 ＋ 消費結構圓餅圖 -->
+      <!-- 總覽欄（手機接續於下／桌機右欄 7 格）：公費餘額（置頂第一格）＋ 各成員總支出與展開明細 -->
       <div class="space-y-4 lg:col-span-7">
         <MemberBalanceList
           v-model:member-sort-mode="memberSortMode"
@@ -478,6 +477,18 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
           :my-member-id="myMemberId"
           @toggle-member-detail="toggleMemberDetail"
         >
+          <template v-if="poolBalanceRows.length > 0" #pool>
+            <PoolSummaryCard
+              embedded
+              :project="project"
+              :pool-balance-rows="poolBalanceRows"
+              :latest-pool-collect-batch="latestPoolCollectBatch"
+              :settlement-currency="settlementCurrency"
+              :is-cross-currency-settlement="isCrossCurrencySettlement"
+              @open-pool-collect="emit('openPoolCollect')"
+              @delete-settlements-batch="emit('deleteSettlementsBatch', $event)"
+            />
+          </template>
           <template #statement>
             <MemberStatementPanel
               v-if="selectedMemberDetailId"
@@ -493,14 +504,6 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
             />
           </template>
         </MemberBalanceList>
-
-        <!-- 消費結構圓餅圖 -->
-        <CategoryPieChart
-          :transactions="expenses"
-          :raw-transactions="sourceRawExpenses"
-          :base-currency="settlementCurrency"
-          :project-base-currency="project.baseCurrency"
-        />
       </div>
     </div>
 
