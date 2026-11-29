@@ -8,8 +8,8 @@ import { calculateCategoryStats } from '@/core/categoryStats'
 import { formatCurrencyAmount, fromMinorUnits } from '@/core/currency'
 import { computeTxLedgerBreakdown } from '@/core/memberLedger'
 import { isPoolMemberId } from '@/core/poolFund'
-import { describePayers, getTxPayerIds } from '@/core/txPresentation'
 import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
+import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 
 interface Props {
@@ -31,15 +31,12 @@ const props = withDefaults(defineProps<Props>(), {
   embedded: false,
 })
 
-const emit = defineEmits<{
-  (e: 'editExpense', tx: Transaction): void
-}>()
-
 const { t, locale } = useI18n()
 const store = useLedgerStore()
 
 const hoveredKey = ref<string | null>(null)
 const selectedKey = ref<string | null>(null)
+const expandedTxId = ref<string | null>(null)
 const activeKey = computed(() => hoveredKey.value ?? selectedKey.value)
 
 const showProjectBaseHint = computed(() => {
@@ -110,14 +107,26 @@ function getMemberColor(memberId: string): string {
   )
 }
 
+function getMemberAvatar(memberId: string): string | undefined {
+  return props.members.find((m) => m.id === memberId)?.avatarImage
+}
+
+interface CategoryDetailShareItem {
+  memberId: string
+  name: string
+  color: string
+  image?: string
+  amount: number
+  isFilteredIn: boolean
+}
+
 interface CategoryDetailEntry {
   tx: Transaction
   rawTx: Transaction
   title: string
   amountInBase: number
   isRefund: boolean
-  payerLabel: string
-  payerIds: string[]
+  shares: CategoryDetailShareItem[]
 }
 
 const rawTxMap = computed(() => {
@@ -138,9 +147,24 @@ function getCategoryDetailEntries(categoryKey: string): CategoryDetailEntry[] {
     if (tx.categoryKey !== categoryKey) continue
 
     let amountInBase = 0
+    const shares: CategoryDetailShareItem[] = []
     if (tx.splitConfig && tx.splitConfig.shares.length > 0) {
       const breakdown = computeTxLedgerBreakdown(tx, props.baseCurrency)
       if (!breakdown) continue
+      for (const [mid, units] of breakdown.shareUnitsByMember.entries()) {
+        if (units <= 0) continue
+        shares.push({
+          memberId: mid,
+          name: getMemberName(mid),
+          color: getMemberColor(mid),
+          image: getMemberAvatar(mid),
+          amount: fromMinorUnits(
+            breakdown.direction * units,
+            props.baseCurrency,
+          ),
+          isFilteredIn: !filterSet || filterSet.has(mid),
+        })
+      }
       if (filterSet) {
         let matchedUnits = 0
         let hasMatched = false
@@ -178,8 +202,7 @@ function getCategoryDetailEntries(categoryKey: string): CategoryDetailEntry[] {
       title: tx.note?.trim() || getCategoryLabel(tx.categoryKey),
       amountInBase,
       isRefund: tx.type === 'refund',
-      payerLabel: describePayers(rawTx, getMemberName, { separator: '、' }),
-      payerIds: getTxPayerIds(rawTx),
+      shares,
     })
   }
 
@@ -270,11 +293,17 @@ const refundOffsetFormulaText = computed(() => {
 
 function toggleSelect(key: string) {
   selectedKey.value = selectedKey.value === key ? null : key
+  expandedTxId.value = null
+}
+
+function toggleExpandTx(txId: string) {
+  expandedTxId.value = expandedTxId.value === txId ? null : txId
 }
 
 function clearSelection() {
   selectedKey.value = null
   hoveredKey.value = null
+  expandedTxId.value = null
 }
 </script>
 
@@ -461,12 +490,12 @@ function clearSelection() {
               </div>
             </button>
 
-            <!-- 點擊分類後於該分類條正下方展開明細（項目、金額、墊付人；不顯示拆帳狀況） -->
+            <!-- 點擊分類後於該分類條正下方展開明細（不顯示墊付人，點擊該筆展開分攤明細） -->
             <div
               v-if="selectedKey === slice.categoryKey"
               class="mt-1.5 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/80 dark:border-white/10 dark:bg-[#2C2C2E]/70"
             >
-              <ul class="max-h-56 divide-y divide-slate-200/70 overflow-y-auto dark:divide-white/10">
+              <ul class="max-h-64 divide-y divide-slate-200/70 overflow-y-auto dark:divide-white/10">
                 <li
                   v-for="item in getCategoryDetailEntries(slice.categoryKey)"
                   :key="item.tx.id"
@@ -474,8 +503,10 @@ function clearSelection() {
                 >
                   <button
                     type="button"
+                    :aria-expanded="expandedTxId === item.tx.id"
                     class="flex w-full items-center justify-between gap-2 text-left transition hover:opacity-80"
-                    @click="emit('editExpense', item.rawTx)"
+                    :class="item.shares.length > 0 ? 'cursor-pointer' : 'cursor-default'"
+                    @click="item.shares.length > 0 && toggleExpandTx(item.tx.id)"
                   >
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5">
@@ -489,51 +520,86 @@ function clearSelection() {
                           {{ item.title }}
                         </span>
                       </div>
-                      <div
-                        v-if="item.payerLabel"
-                        class="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400"
-                      >
-                        <span class="inline-flex shrink-0 items-center -space-x-1">
-                          <span
-                            v-for="pid in item.payerIds.slice(0, 3)"
-                            :key="pid"
-                            class="h-2 w-2 rounded-full ring-1 ring-white dark:ring-[#2C2C2E]"
-                            :style="{ backgroundColor: getMemberColor(pid) }"
-                          />
-                        </span>
-                        <span class="truncate">
-                          {{ t('split.payerLabel') }}：{{ item.payerLabel }}
-                        </span>
-                      </div>
                     </div>
-                    <div class="shrink-0 text-right tabular-nums">
-                      <div
-                        class="text-xs font-bold"
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      <div class="text-right tabular-nums">
+                        <div
+                          class="text-xs font-bold"
+                          :class="
+                            item.isRefund
+                              ? 'text-teal-600 dark:text-teal-400'
+                              : 'text-slate-900 dark:text-white'
+                          "
+                        >
+                          <MoneyText
+                            :amount="item.amountInBase"
+                            :currency="baseCurrency"
+                          />
+                        </div>
+                        <div
+                          v-if="
+                            item.rawTx.currency.trim().toUpperCase() !==
+                            baseCurrency.trim().toUpperCase()
+                          "
+                          class="text-[10px] text-slate-400 dark:text-slate-500"
+                        >
+                          <MoneyText
+                            :amount="item.rawTx.amount"
+                            :currency="item.rawTx.currency"
+                          />
+                        </div>
+                      </div>
+                      <ChevronDown
+                        v-if="item.shares.length > 0"
+                        class="h-3 w-3 shrink-0 text-slate-400 transition-transform"
                         :class="
-                          item.isRefund
-                            ? 'text-teal-600 dark:text-teal-400'
-                            : 'text-slate-900 dark:text-white'
+                          expandedTxId === item.tx.id
+                            ? 'rotate-180 text-emerald-500'
+                            : ''
                         "
-                      >
-                        <MoneyText
-                          :amount="item.amountInBase"
-                          :currency="baseCurrency"
-                        />
-                      </div>
-                      <div
-                        v-if="
-                          item.rawTx.currency.trim().toUpperCase() !==
-                          baseCurrency.trim().toUpperCase()
-                        "
-                        class="text-[10px] text-slate-400 dark:text-slate-500"
-                      >
-                        <MoneyText
-                          :amount="item.rawTx.amount"
-                          :currency="item.rawTx.currency"
-                        />
-                      </div>
+                      />
                     </div>
                   </button>
+
+                  <!-- 點擊單筆消費後展開分攤明細 -->
+                  <div
+                    v-if="expandedTxId === item.tx.id && item.shares.length > 0"
+                    class="mt-2 space-y-1.5 rounded-lg bg-white/90 p-2 dark:bg-[#1C1C1E]/85"
+                  >
+                    <div class="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                      {{ t('project.splitBreakdownLabel') }}
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      <div
+                        v-for="share in item.shares"
+                        :key="share.memberId"
+                        class="flex items-center justify-between gap-1.5 rounded-lg bg-slate-50 px-2 py-1 text-[11px] dark:bg-[#2C2C2E]"
+                        :class="share.isFilteredIn ? '' : 'opacity-45'"
+                      >
+                        <span class="flex min-w-0 items-center gap-1.5">
+                          <MemberAvatar
+                            :name="share.name"
+                            :color="share.color"
+                            :image="share.image"
+                            size="xs"
+                          />
+                          <span class="truncate font-medium text-slate-700 dark:text-slate-200">
+                            {{ share.name }}
+                          </span>
+                        </span>
+                        <span
+                          class="shrink-0 tabular-nums font-bold"
+                          :class="
+                            item.isRefund
+                              ? 'text-teal-600 dark:text-teal-400'
+                              : 'text-slate-900 dark:text-white'
+                          "
+                        >
+                          <MoneyText :amount="share.amount" :currency="baseCurrency" />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </li>
               </ul>
             </div>

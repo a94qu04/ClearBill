@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  ArrowLeftRight,
   ChevronDown,
   Info,
   PieChart,
@@ -196,6 +195,10 @@ const isAllStatsMembersSelected = computed(() => {
 })
 
 function toggleStatsMember(memberId: string) {
+  if (isAllStatsMembersSelected.value) {
+    emit('update:selectedStatsMemberIds', [memberId])
+    return
+  }
   const next = new Set(selectedMemberIdSet.value)
   if (next.has(memberId)) {
     next.delete(memberId)
@@ -334,6 +337,13 @@ async function handleSaveCustomSettleRates() {
   emit('toast', t('rates.settleCustomAppliedToast'))
 }
 
+function getCustomLiveReferenceRate(cur: string): number | null {
+  return (
+    store.getLiveExchangeRate(cur, props.settlementCurrency) ??
+    store.getEffectiveExchangeRateWithSource(cur, props.settlementCurrency).rate
+  )
+}
+
 async function handleFillLiveToCustomSettleRate(cur: string) {
   let live = store.getLiveExchangeRate(cur, props.settlementCurrency)
   if (live === null) {
@@ -373,77 +383,56 @@ async function handleRefreshRatesInSettle() {
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-1.5">
-        <!-- 緊湊結帳幣別工具膠囊 ＋ 換算基準 Hover/Click Tooltip -->
-        <div class="inline-flex h-7 items-center gap-1 rounded-full bg-slate-100 px-2 dark:bg-[#2C2C2E]">
-          <ArrowLeftRight class="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span class="hidden text-[11px] font-semibold text-slate-600 dark:text-slate-300 sm:inline">
-            {{ t('rates.settlementCurrencyLabel') }}
-          </span>
-          <select
-            :value="settlementCurrency"
-            :aria-label="t('rates.settlementCurrencyLabel')"
-            class="h-5 cursor-pointer rounded bg-emerald-500/12 px-1 text-[11px] font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300"
-            @change="handleChangeSettlementCurrency"
+        <!-- 換算基準 Hover/Click Tooltip -->
+        <div
+          ref="currencyGuideRef"
+          class="relative inline-flex items-center"
+          @mouseenter="currencyGuideHovered = true"
+          @mouseleave="currencyGuideHovered = false"
+        >
+          <button
+            type="button"
+            :aria-label="t('rates.currencyGuideToggle')"
+            :aria-expanded="isCurrencyGuideVisible"
+            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200/80 hover:text-slate-700 dark:bg-[#2C2C2E] dark:text-slate-400 dark:hover:bg-white/15 dark:hover:text-slate-100"
+            :class="isCurrencyGuideVisible ? 'ring-1 ring-emerald-500/40 text-emerald-600 dark:text-emerald-400' : ''"
+            @click.stop="currencyGuidePinned = !currencyGuidePinned"
+            @focus="currencyGuideHovered = true"
+            @blur="currencyGuideHovered = false"
           >
-            <option
-              v-for="code in settlementCurrencyChoices"
-              :key="code"
-              :value="code"
-            >
-              {{ code }}
-            </option>
-          </select>
+            <Info class="h-3.5 w-3.5" />
+          </button>
 
+          <!-- Hover / Click 浮動 Tooltip：說明目前換算基準與雙幣別定位 -->
           <div
-            ref="currencyGuideRef"
-            class="relative inline-flex items-center"
-            @mouseenter="currencyGuideHovered = true"
-            @mouseleave="currencyGuideHovered = false"
+            v-if="isCurrencyGuideVisible"
+            role="tooltip"
+            class="absolute right-0 top-full z-30 mt-2 w-64 space-y-2 rounded-xl border border-slate-200/90 bg-white p-3 text-left text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[#2C2C2E] dark:text-slate-200 sm:w-72"
           >
-            <button
-              type="button"
-              :aria-label="t('rates.currencyGuideToggle')"
-              :aria-expanded="isCurrencyGuideVisible"
-              class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
-              :class="isCurrencyGuideVisible ? 'bg-slate-200/80 text-emerald-600 dark:bg-white/15 dark:text-emerald-400' : ''"
-              @click.stop="currencyGuidePinned = !currencyGuidePinned"
-              @focus="currencyGuideHovered = true"
-              @blur="currencyGuideHovered = false"
-            >
-              <Info class="h-3.5 w-3.5" />
-            </button>
-
-            <!-- Hover / Click 浮動 Tooltip：說明目前換算基準與雙幣別定位 -->
-            <div
-              v-if="isCurrencyGuideVisible"
-              role="tooltip"
-              class="absolute right-0 top-full z-30 mt-2 w-64 space-y-2 rounded-xl border border-slate-200/90 bg-white p-3 text-left text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[#2C2C2E] dark:text-slate-200 sm:w-72"
-            >
-              <div class="space-y-0.5">
-                <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                  {{ t('rates.currentBasisLabel') }} · {{ currentRateModeLabel }}
-                </div>
-                <p class="font-medium text-slate-800 dark:text-slate-100">
-                  {{ currentRateBasisDescription }}
-                </p>
+            <div class="space-y-0.5">
+              <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                {{ t('rates.currentBasisLabel') }} · {{ currentRateModeLabel }}
               </div>
-              <div class="space-y-1.5 border-t border-slate-100 pt-2 dark:border-white/10">
-                <div class="flex items-start gap-1.5">
-                  <span class="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
-                    {{ t('rates.guideBaseLabel', { currency: project.baseCurrency }) }}
-                  </span>
-                  <span class="min-w-0 flex-1 text-[10px] text-slate-500 dark:text-slate-300">
-                    {{ t('rates.guideBaseDesc') }}
-                  </span>
-                </div>
-                <div class="flex items-start gap-1.5">
-                  <span class="mt-0.5 shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                    {{ t('rates.guideSettleLabel', { currency: settlementCurrency }) }}
-                  </span>
-                  <span class="min-w-0 flex-1 text-[10px] text-slate-500 dark:text-slate-300">
-                    {{ t('rates.guideSettleDesc') }}
-                  </span>
-                </div>
+              <p class="font-medium text-slate-800 dark:text-slate-100">
+                {{ currentRateBasisDescription }}
+              </p>
+            </div>
+            <div class="space-y-1.5 border-t border-slate-100 pt-2 dark:border-white/10">
+              <div class="flex items-start gap-1.5">
+                <span class="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                  {{ t('rates.guideBaseLabel', { currency: project.baseCurrency }) }}
+                </span>
+                <span class="min-w-0 flex-1 text-[10px] text-slate-500 dark:text-slate-300">
+                  {{ t('rates.guideBaseDesc') }}
+                </span>
+              </div>
+              <div class="flex items-start gap-1.5">
+                <span class="mt-0.5 shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                  {{ t('rates.guideSettleLabel', { currency: settlementCurrency }) }}
+                </span>
+                <span class="min-w-0 flex-1 text-[10px] text-slate-500 dark:text-slate-300">
+                  {{ t('rates.guideSettleDesc') }}
+                </span>
               </div>
             </div>
           </div>
@@ -476,13 +465,27 @@ async function handleRefreshRatesInSettle() {
 
     <!-- 緊湊專案總支出摘要列（同列右側顯示成員頭像圓圈複選與全選／全不選） -->
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
           {{ t('settle.projectTotalSpend') }}
         </span>
-        <span class="inline-flex items-baseline gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
-          <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[0.5em] font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-            {{ settlementCurrency }}
+        <span class="inline-flex items-center gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
+          <span class="relative inline-flex items-center">
+            <select
+              :value="settlementCurrency"
+              :aria-label="t('rates.settlementCurrencyLabel')"
+              class="h-6 cursor-pointer appearance-none rounded-md bg-emerald-500/15 pl-1.5 pr-4 text-xs font-extrabold leading-none tracking-wide text-emerald-700 transition hover:bg-emerald-500/25 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30"
+              @change="handleChangeSettlementCurrency"
+            >
+              <option
+                v-for="code in settlementCurrencyChoices"
+                :key="code"
+                :value="code"
+              >
+                {{ code }}
+              </option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute right-1 h-3 w-3 text-emerald-700 dark:text-emerald-300" />
           </span>
           <span>
             {{ fmtNum(displayedTotalSpend, settlementCurrency) }}
@@ -608,7 +611,7 @@ async function handleRefreshRatesInSettle() {
         </button>
       </div>
 
-      <!-- 各筆原匯率模式 -->
+      <!-- 記帳時匯率模式 -->
       <div
         v-if="currentRateMode === 'per_tx'"
         class="space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300"
@@ -658,9 +661,6 @@ async function handleRefreshRatesInSettle() {
             }}
           </button>
         </div>
-        <p class="text-[10px] text-slate-400 dark:text-slate-500">
-          {{ t('rates.perTxPreservedHint') }}
-        </p>
       </div>
 
       <!-- 即時匯率對照 -->
@@ -719,6 +719,16 @@ async function handleRefreshRatesInSettle() {
           />
           <span class="shrink-0 text-[11px] font-semibold text-slate-500">
             {{ settlementCurrency }}
+          </span>
+          <span
+            v-if="getCustomLiveReferenceRate(cur) !== null"
+            class="shrink-0 text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-400"
+          >
+            {{
+              t('rates.refRateShort', {
+                rate: getCustomLiveReferenceRate(cur),
+              })
+            }}
           </span>
           <button
             type="button"

@@ -792,11 +792,11 @@ defineExpose({ resetFilters, setMemberFilter })
                   </div>
                 </div>
 
-                <!-- 展開之帳目詳情面板（誰墊付、誰分攤多少、匯率、收據與快捷操作） -->
+                <!-- 展開之帳目詳情面板（點擊展開資訊開啟編輯頁面；收據／連結／操作按鈕獨立阻止冒泡） -->
                 <div
                   v-if="expandedTxId === tx.id"
-                  class="mt-3 space-y-2.5 rounded-xl bg-[#F2F2F7]/90 p-3 text-xs dark:bg-[#2C2C2E]"
-                  @click.stop
+                  class="mt-3 cursor-pointer space-y-2.5 rounded-xl bg-[#F2F2F7]/90 p-3 text-xs transition hover:bg-[#E8E8ED] dark:bg-[#2C2C2E] dark:hover:bg-[#3A3A3C]/90"
+                  @click.stop="emit('edit', tx)"
                 >
                   <!-- 墊付明細（僅多人墊付時展開顯示，單人墊付已於列上標示不重複顯示） -->
                   <div v-if="getTxPayerBreakdown(tx).length > 1" class="space-y-1">
@@ -876,7 +876,7 @@ defineExpose({ resetFilters, setMemberFilter })
                       :key="imgIdx"
                       type="button"
                       class="h-14 w-14 overflow-hidden rounded-xl bg-white dark:bg-[#1C1C1E]"
-                      @click="
+                      @click.stop="
                         emit('previewPhotos', {
                           photos: tx.receiptImages ?? [],
                           index: imgIdx,
@@ -903,6 +903,7 @@ defineExpose({ resetFilters, setMemberFilter })
                       target="_blank"
                       rel="noopener noreferrer"
                       class="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-emerald-600 hover:underline dark:bg-[#1C1C1E] dark:text-emerald-400"
+                      @click.stop
                     >
                       <ExternalLink class="h-3 w-3" />
                       <span class="max-w-[180px] truncate">{{ url }}</span>
@@ -923,7 +924,7 @@ defineExpose({ resetFilters, setMemberFilter })
                         v-if="tx.type !== 'transfer'"
                         type="button"
                         class="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:text-emerald-600 dark:bg-[#1C1C1E] dark:text-slate-300"
-                        @click="emit('duplicate', tx)"
+                        @click.stop="emit('duplicate', tx)"
                       >
                         <CopyPlus class="h-3 w-3" />
                         <span>{{ t('home.duplicateTx') }}</span>
@@ -931,7 +932,7 @@ defineExpose({ resetFilters, setMemberFilter })
                       <button
                         type="button"
                         class="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:text-emerald-600 dark:bg-[#1C1C1E] dark:text-slate-200"
-                        @click="emit('edit', tx)"
+                        @click.stop="emit('edit', tx)"
                       >
                         <Pencil class="h-3 w-3" />
                         <span>{{ t('home.editTx') }}</span>
@@ -939,7 +940,7 @@ defineExpose({ resetFilters, setMemberFilter })
                       <button
                         type="button"
                         class="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-500 transition hover:bg-rose-50 dark:bg-[#1C1C1E] dark:text-rose-400"
-                        @click="emit('delete', tx.id)"
+                        @click.stop="emit('delete', tx.id)"
                       >
                         <Trash2 class="h-3 w-3" />
                         <span>{{ t('home.deleteTx') }}</span>

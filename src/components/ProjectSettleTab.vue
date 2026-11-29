@@ -389,7 +389,6 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
           :project-base-currency="project.baseCurrency"
           :members="project.members"
           :filter-member-ids="effectiveStatsFilterMemberSet"
-          @edit-expense="emit('editExpense', $event)"
         />
       </template>
     </SettleRatePanel>
