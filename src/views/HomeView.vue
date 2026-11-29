@@ -149,17 +149,6 @@ defineExpose({
             </button>
           </div>
         </div>
-
-        <p
-          v-if="store.activeProjects.length > 1"
-          class="text-[10px] text-slate-400 dark:text-slate-500"
-        >
-          {{
-            isTouchDevice
-              ? t('home.dragProjectHintTouch')
-              : t('home.dragProjectHint')
-          }}
-        </p>
       </div>
 
       <div v-if="store.activeProjects.length === 0" class="space-y-2.5">

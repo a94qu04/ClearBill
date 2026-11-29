@@ -117,6 +117,19 @@ function getMemberAvatar(memberId: string, projectId?: string): string | undefin
   return proj?.members.find((m) => m.id === memberId)?.avatarImage
 }
 
+function getLastEditedByName(tx: Transaction): string | undefined {
+  if (tx.lastEditedByMemberId) {
+    const proj = tx.projectId
+      ? store.getProjectById(tx.projectId)
+      : store.activeProject
+    const memberName = proj?.members
+      .find((m) => m.id === tx.lastEditedByMemberId)
+      ?.name?.trim()
+    if (memberName) return memberName
+  }
+  return tx.lastEditedBy?.trim() || undefined
+}
+
 function getPayerIndicatorMembers(
   tx: Transaction,
 ): Array<{ memberId: string; name: string; color: string; image?: string }> {
@@ -824,10 +837,7 @@ defineExpose({ resetFilters, setMemberFilter })
                   </div>
 
                   <!-- 分攤明細 -->
-                  <div v-if="getTxShareBreakdown(tx).length > 0" class="space-y-1">
-                    <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                      {{ t('project.splitBreakdownLabel') }}
-                    </div>
+                  <div v-if="getTxShareBreakdown(tx).length > 0">
                     <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                       <div
                         v-for="share in getTxShareBreakdown(tx)"
@@ -913,10 +923,10 @@ defineExpose({ resetFilters, setMemberFilter })
                   <!-- 詳情列底部：編輯者標記 ＋ 快捷操作按鈕 -->
                   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2 dark:border-white/10">
                     <span
-                      v-if="tx.lastEditedBy"
+                      v-if="getLastEditedByName(tx)"
                       class="text-[10px] font-medium text-slate-400"
                     >
-                      {{ t('project.lastEditedByLabel', { name: tx.lastEditedBy }) }}
+                      {{ t('project.lastEditedByLabel', { name: getLastEditedByName(tx) }) }}
                     </span>
                     <span v-else />
                     <div class="flex items-center gap-1.5">

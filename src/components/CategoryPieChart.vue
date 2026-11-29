@@ -564,11 +564,8 @@ function clearSelection() {
                   <!-- 點擊單筆消費後展開分攤明細 -->
                   <div
                     v-if="expandedTxId === item.tx.id && item.shares.length > 0"
-                    class="mt-2 space-y-1.5 rounded-lg bg-white/90 p-2 dark:bg-[#1C1C1E]/85"
+                    class="mt-2 rounded-lg bg-white/90 p-2 dark:bg-[#1C1C1E]/85"
                   >
-                    <div class="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-                      {{ t('project.splitBreakdownLabel') }}
-                    </div>
                     <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                       <div
                         v-for="share in item.shares"

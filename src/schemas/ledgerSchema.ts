@@ -131,6 +131,8 @@ export const TransactionSchema = z.object({
   isReimbursable: z.boolean().optional(),
   /** 選填：最後新增或編輯此筆帳目之成員名稱（供多人協作稽核對帳） */
   lastEditedBy: z.string().trim().max(50).optional(),
+  /** 選填：最後新增或編輯此筆帳目之成員 ID（供成員改名時即時連動顯示最新名稱） */
+  lastEditedByMemberId: z.string().trim().min(1).max(80).optional(),
   /** 選填：套用服務費或刷卡手續費之原價與百分比明細 */
   feeBreakdown: FeeBreakdownSchema.optional(),
   splitConfig: SplitConfigSchema.optional(),

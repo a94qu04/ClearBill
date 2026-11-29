@@ -188,4 +188,69 @@ describe('ledgerStore - 核心業務動作整合測試', () => {
     ).toBe('ERR_PERMISSION_DENIED')
     expect(store.getRealtimeSyncErrorCode('plain')).toBeNull()
   })
+
+  it('成員改名時會連動更新既有帳目的 lastEditedBy（含新舊資料）', async () => {
+    const store = useLedgerStore()
+    const project = await store.createProject({
+      name: '北海道自由行',
+      baseCurrency: 'JPY',
+      memberNames: ['小明', '小華'],
+    })
+    const [m1, m2] = project.members
+
+    // 新增交易時會自動寫入 lastEditedBy 與 lastEditedByMemberId
+    const txWithMemberId = await store.addTransaction({
+      projectId: project.id,
+      type: 'expense',
+      amount: 2000,
+      currency: 'JPY',
+      exchangeRateToBase: 1,
+      categoryKey: 'cat_food',
+      date: '2026-11-29',
+      time: '12:00',
+      note: '湯咖哩',
+      splitConfig: {
+        payerId: m1.id,
+        mode: 'equal',
+        shares: [
+          { memberId: m1.id, finalAmount: 1000 },
+          { memberId: m2.id, finalAmount: 1000 },
+        ],
+      },
+    })
+    expect(txWithMemberId.lastEditedBy).toBe('小明')
+    expect(txWithMemberId.lastEditedByMemberId).toBe(m1.id)
+
+    // 模擬舊版資料（僅有 lastEditedBy，尚未記錄 lastEditedByMemberId）與另一位成員的交易
+    const legacyTx: Transaction = {
+      ...txWithMemberId,
+      id: '11111111-1111-4111-8111-111111111111',
+      note: '舊資料拉麵',
+      lastEditedBy: '小明',
+      lastEditedByMemberId: undefined,
+    }
+    const otherMemberTx: Transaction = {
+      ...txWithMemberId,
+      id: '22222222-2222-4222-8222-222222222222',
+      note: '小華記的帳',
+      lastEditedBy: '小華',
+      lastEditedByMemberId: m2.id,
+    }
+    store.transactions.push(legacyTx, otherMemberTx)
+
+    // 將「小明」改名為「阿明」
+    await store.updateProjectMember(project.id, m1.id, { name: '阿明' })
+
+    const updatedNew = store.transactions.find((t) => t.id === txWithMemberId.id)
+    const updatedLegacy = store.transactions.find((t) => t.id === legacyTx.id)
+    const untouchedOther = store.transactions.find(
+      (t) => t.id === otherMemberTx.id,
+    )
+
+    expect(updatedNew?.lastEditedBy).toBe('阿明')
+    expect(updatedNew?.lastEditedByMemberId).toBe(m1.id)
+    expect(updatedLegacy?.lastEditedBy).toBe('阿明')
+    expect(updatedLegacy?.lastEditedByMemberId).toBe(m1.id)
+    expect(untouchedOther?.lastEditedBy).toBe('小華')
+  })
 })

@@ -1061,6 +1061,10 @@ export const useLedgerStore = defineStore('ledger', () => {
       return null
     }
 
+    const oldName = targetMember.name.trim()
+    const resolvedNextName =
+      patch.name !== undefined ? patch.name.trim() || targetMember.name : targetMember.name
+    const memberRenamed = resolvedNextName.trim() !== oldName
     const nextMembers = existing.members.map((m) => {
       if (m.id !== memberId) return { ...m }
       const nextAvatarImage =
@@ -1077,7 +1081,7 @@ export const useLedgerStore = defineStore('ledger', () => {
             : m.paymentInfo
       return {
         ...m,
-        name: patch.name !== undefined ? patch.name.trim() || m.name : m.name,
+        name: resolvedNextName,
         avatarColor: patch.avatarColor ?? m.avatarColor,
         ...(nextAvatarImage
           ? { avatarImage: nextAvatarImage }
@@ -1088,10 +1092,11 @@ export const useLedgerStore = defineStore('ledger', () => {
       }
     })
 
+    const now = Date.now()
     const updated: Project = {
       ...existing,
       members: nextMembers,
-      updatedAt: Date.now(),
+      updatedAt: now,
     }
 
     const saved = await saveProjectToNormalVault(updated)
@@ -1102,6 +1107,40 @@ export const useLedgerStore = defineStore('ledger', () => {
       saved.id,
       saved.updatedAt,
     )
+
+    // 成員改名時，連動更新該專案中由該成員最後編輯之帳目（含尚未記錄 memberId 的舊資料）
+    if (memberRenamed) {
+      const nextEditorName = resolvedNextName.trim().slice(0, 50)
+      const affectedTxs = transactions.value.filter(
+        (tx) =>
+          tx.projectId === projectId &&
+          (tx.lastEditedByMemberId === memberId ||
+            (!tx.lastEditedByMemberId && tx.lastEditedBy?.trim() === oldName)),
+      )
+      if (affectedTxs.length > 0) {
+        const updatedTxMap = new Map<string, Transaction>()
+        for (const tx of affectedTxs) {
+          const nextTx: Transaction = {
+            ...tx,
+            lastEditedBy: nextEditorName,
+            lastEditedByMemberId: memberId,
+            updatedAt: now,
+          }
+          const savedTx = await saveTransactionToNormalVault(nextTx)
+          updatedTxMap.set(savedTx.id, savedTx)
+          await realtimeSyncStore.enqueueAndFlushProjectChange(
+            projectId,
+            'transaction',
+            savedTx.id,
+            savedTx.updatedAt,
+          )
+        }
+        transactions.value = transactions.value.map(
+          (tx) => updatedTxMap.get(tx.id) ?? tx,
+        )
+      }
+    }
+
     googleDriveStore.markGoogleDriveDirty()
     return saved
   }
@@ -1508,17 +1547,24 @@ export const useLedgerStore = defineStore('ledger', () => {
     persistActiveProjectId(projectId)
   }
 
-  function resolveCurrentEditorName(projectId?: string): string | undefined {
+  function resolveCurrentEditor(projectId?: string): {
+    name?: string
+    memberId?: string
+  } {
     if (projectId) {
       const proj = projects.value.find((p) => p.id === projectId)
       const myId = proj?.syncMeta?.myMemberId || proj?.defaultPayerId
-      const memberName = myId
-        ? proj?.members.find((m) => m.id === myId)?.name?.trim()
-        : undefined
-      if (memberName) return memberName.slice(0, 50)
+      const member = myId ? proj?.members.find((m) => m.id === myId) : undefined
+      const memberName = member?.name?.trim()
+      if (member && memberName) {
+        return {
+          name: memberName.slice(0, 50),
+          memberId: member.id,
+        }
+      }
     }
     const profileName = userProfile.value.displayName.trim()
-    return profileName ? profileName.slice(0, 50) : undefined
+    return profileName ? { name: profileName.slice(0, 50) } : {}
   }
 
   // ==================== 交易新增、更新與還款 ====================
@@ -1534,7 +1580,7 @@ export const useLedgerStore = defineStore('ledger', () => {
       payload.receiptImages && payload.receiptImages.length > 0
         ? payload.receiptImages.slice(0, 3)
         : undefined
-    const editorName = resolveCurrentEditorName(payload.projectId)
+    const editor = resolveCurrentEditor(payload.projectId)
 
     const tx: Transaction = {
       id: generateUuid(),
@@ -1553,7 +1599,8 @@ export const useLedgerStore = defineStore('ledger', () => {
       links: cleanLinks,
       receiptImages: cleanImages,
       isReimbursable: payload.isReimbursable,
-      ...(editorName ? { lastEditedBy: editorName } : {}),
+      ...(editor.name ? { lastEditedBy: editor.name } : {}),
+      ...(editor.memberId ? { lastEditedByMemberId: editor.memberId } : {}),
       ...(payload.feeBreakdown ? { feeBreakdown: payload.feeBreakdown } : {}),
       splitConfig: payload.splitConfig,
     }
@@ -1720,7 +1767,7 @@ export const useLedgerStore = defineStore('ledger', () => {
         ? payload.receiptImages.slice(0, 3)
         : undefined
 
-    const editorName = resolveCurrentEditorName(
+    const editor = resolveCurrentEditor(
       payload.projectId ?? existing.projectId,
     )
 
@@ -1741,7 +1788,10 @@ export const useLedgerStore = defineStore('ledger', () => {
       links: cleanLinks,
       receiptImages: cleanImages,
       isReimbursable: payload.isReimbursable,
-      lastEditedBy: editorName ?? existing.lastEditedBy,
+      lastEditedBy: editor.name ?? existing.lastEditedBy,
+      lastEditedByMemberId: editor.name
+        ? editor.memberId
+        : existing.lastEditedByMemberId,
       feeBreakdown: payload.feeBreakdown,
       splitConfig: payload.splitConfig,
     }
