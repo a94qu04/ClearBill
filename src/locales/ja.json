@@ -678,7 +678,7 @@
     "batchUndoneToast": "一括集金 {count} 件を取り消しました"
   },
   "memberBinding": {
-    "bindButton": "これは自分",
+    "bindButton": "紐付け",
     "unbindButton": "紐付け解除",
     "boundByMeBadge": "これは自分",
     "boundByOtherBadge": "紐付け済",

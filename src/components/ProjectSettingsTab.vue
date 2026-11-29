@@ -1212,7 +1212,7 @@ function handleExportProjectJson() {
                 v-if="!member.isPool && store.isProjectMemberBoundByMe(member)"
                 type="button"
                 :title="t('memberBinding.unbindButton')"
-                class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-500/25 dark:bg-emerald-500/20 dark:text-emerald-300"
+                class="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2 py-1 text-[10px] font-semibold text-amber-900 transition hover:bg-amber-200 dark:bg-amber-400/25 dark:text-amber-200 dark:hover:bg-amber-400/35"
                 @click="handleUnbindMember(member)"
               >
                 <Lock class="h-3 w-3" />

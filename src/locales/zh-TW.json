@@ -678,7 +678,7 @@
     "batchUndoneToast": "已撤銷該批 {count} 筆公費收款紀錄"
   },
   "memberBinding": {
-    "bindButton": "這是我",
+    "bindButton": "綁定",
     "unbindButton": "解除綁定",
     "boundByMeBadge": "這是我",
     "boundByOtherBadge": "已綁定",

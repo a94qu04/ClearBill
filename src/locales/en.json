@@ -678,7 +678,7 @@
     "batchUndoneToast": "Removed {count} pool deposit records"
   },
   "memberBinding": {
-    "bindButton": "This is me",
+    "bindButton": "Bind",
     "unbindButton": "Unbind",
     "boundByMeBadge": "This is me",
     "boundByOtherBadge": "Bound",
