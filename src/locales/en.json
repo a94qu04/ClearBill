@@ -338,6 +338,8 @@
     "namePlaceholder": "Your display name (e.g. Alex)",
     "uploadAvatar": "Upload photo",
     "removeAvatar": "Remove photo",
+    "avatarTextLabel": "Avatar text",
+    "avatarTextPlaceholder": "Avatar text (max 2)",
     "useMyProfile": "Use my profile",
     "applyToExistingProjects": "Sync updates to existing projects",
     "paymentInfoPlaceholder": "Payment info (optional), e.g. Bank account or payment link",

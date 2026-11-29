@@ -338,6 +338,8 @@
     "namePlaceholder": "表示名を入力（例：たろう）",
     "uploadAvatar": "画像をアップロード",
     "removeAvatar": "画像を削除",
+    "avatarTextLabel": "アイコン文字",
+    "avatarTextPlaceholder": "アイコン文字（2文字まで）",
     "useMyProfile": "マイ設定を適用",
     "applyToExistingProjects": "既存プロジェクトのデータも同期更新",
     "paymentInfoPlaceholder": "受取口座（任意）例：銀行口座番号や PayPay ID",

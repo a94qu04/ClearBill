@@ -117,6 +117,13 @@ function getMemberAvatar(memberId: string, projectId?: string): string | undefin
   return proj?.members.find((m) => m.id === memberId)?.avatarImage
 }
 
+function getMemberAvatarText(memberId: string, projectId?: string): string | undefined {
+  const proj = projectId
+    ? store.getProjectById(projectId)
+    : store.activeProject
+  return proj?.members.find((m) => m.id === memberId)?.avatarText
+}
+
 function getLastEditedByName(tx: Transaction): string | undefined {
   if (tx.lastEditedByMemberId) {
     const proj = tx.projectId
@@ -132,7 +139,7 @@ function getLastEditedByName(tx: Transaction): string | undefined {
 
 function getPayerIndicatorMembers(
   tx: Transaction,
-): Array<{ memberId: string; name: string; color: string; image?: string }> {
+): Array<{ memberId: string; name: string; color: string; avatarText?: string; image?: string }> {
   if (!tx.splitConfig) return []
   const multi = (tx.splitConfig.payers ?? []).filter((p) => p.amount > 0)
   const payerIds = multi.length > 1 ? multi.map((p) => p.memberId) : [tx.splitConfig.payerId]
@@ -140,6 +147,7 @@ function getPayerIndicatorMembers(
     memberId,
     name: getMemberName(memberId, tx.projectId),
     color: getMemberColor(memberId, tx.projectId),
+    avatarText: getMemberAvatarText(memberId, tx.projectId),
     image: getMemberAvatar(memberId, tx.projectId),
   }))
 }
@@ -176,7 +184,7 @@ function getTxEntryBadgeStyle(tx: Transaction): Record<string, string> {
 
 function getSplitIndicatorMembers(
   tx: Transaction,
-): Array<{ memberId: string; name: string; color: string; image?: string }> {
+): Array<{ memberId: string; name: string; color: string; avatarText?: string; image?: string }> {
   if (!tx.splitConfig) return []
   // 繳公費單筆合併帳目：右側顯示繳交成員小圈圈，一眼看出誰有繳公費
   if (isPoolDepositTx(tx)) {
@@ -189,6 +197,7 @@ function getSplitIndicatorMembers(
     memberId: s.memberId,
     name: getMemberName(s.memberId, tx.projectId),
     color: getMemberColor(s.memberId, tx.projectId),
+    avatarText: getMemberAvatarText(s.memberId, tx.projectId),
     image: getMemberAvatar(s.memberId, tx.projectId),
   }))
 }
@@ -443,6 +452,7 @@ defineExpose({ resetFilters, setMemberFilter })
                 v-else
                 :name="m.name"
                 :color="m.avatarColor"
+                :text="m.avatarText"
                 :image="m.avatarImage"
                 size="xxs"
                 ring
@@ -730,6 +740,7 @@ defineExpose({ resetFilters, setMemberFilter })
                               :key="pm.memberId"
                               :name="pm.name"
                               :color="pm.color"
+                              :text="pm.avatarText"
                               :image="pm.image"
                               size="micro"
                               ring
@@ -785,6 +796,7 @@ defineExpose({ resetFilters, setMemberFilter })
                             :key="m.memberId"
                             :name="m.name"
                             :color="m.color"
+                            :text="m.avatarText"
                             :image="m.image"
                             size="micro"
                             ring
@@ -825,6 +837,7 @@ defineExpose({ resetFilters, setMemberFilter })
                         <MemberAvatar
                           :name="getMemberName(payer.memberId, tx.projectId)"
                           :color="getMemberColor(payer.memberId, tx.projectId)"
+                          :text="getMemberAvatarText(payer.memberId, tx.projectId)"
                           :image="getMemberAvatar(payer.memberId, tx.projectId)"
                           size="xs"
                         />
@@ -848,6 +861,7 @@ defineExpose({ resetFilters, setMemberFilter })
                           <MemberAvatar
                             :name="getMemberName(share.memberId, tx.projectId)"
                             :color="getMemberColor(share.memberId, tx.projectId)"
+                            :text="getMemberAvatarText(share.memberId, tx.projectId)"
                             :image="getMemberAvatar(share.memberId, tx.projectId)"
                             size="xs"
                           />

@@ -78,6 +78,7 @@ function getMemberColor(memberId: string): string {
           v-else
           :name="getMemberName(memberId)"
           :color="getMemberColor(memberId)"
+          :text="project.members.find((m) => m.id === memberId)?.avatarText"
           :image="project.members.find((m) => m.id === memberId)?.avatarImage"
           size="xs"
         />

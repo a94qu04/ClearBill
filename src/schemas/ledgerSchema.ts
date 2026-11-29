@@ -153,6 +153,8 @@ export const ProjectMemberSchema = z.object({
   id: z.string().trim().min(1, '成員 ID 不可為空'),
   name: z.string().trim().min(1, '成員名稱不可為空').max(50),
   avatarColor: z.string().trim().max(32).optional(),
+  /** 選填：大頭貼自訂顯示文字（最多 2 個字形叢集，未設定時自動取名稱首字） */
+  avatarText: z.string().trim().max(16).optional(),
   /** 選填：正方形裁切壓縮後之大頭貼 Data URL（輕量小圖，完全向下相容） */
   avatarImage: z.string().max(180_000).optional(),
   /** 選填：收款帳號或轉帳資訊（如銀行代碼＋帳號、LINE Pay 連結），供結算頁一鍵複製 */

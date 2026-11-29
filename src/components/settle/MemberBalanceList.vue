@@ -100,6 +100,7 @@ function getMemberColor(memberId: string): string {
               <MemberAvatar
                 :name="getMemberName(bal.memberId)"
                 :color="getMemberColor(bal.memberId)"
+                :text="project.members.find((m) => m.id === bal.memberId)?.avatarText"
                 :image="project.members.find((m) => m.id === bal.memberId)?.avatarImage"
                 size="sm"
               />

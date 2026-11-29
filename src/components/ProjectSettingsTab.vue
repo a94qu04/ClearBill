@@ -13,6 +13,7 @@ import {
   Lock,
   LockOpen,
   MoreHorizontal,
+  Palette,
   Pencil,
   RotateCcw,
   Trash2,
@@ -103,8 +104,10 @@ const openMemberMenuId = ref<string | null>(null)
 const editingMemberId = ref<string | null>(null)
 const editingMemberName = ref('')
 const editingMemberColor = ref<string>(AVATAR_PALETTE[0])
+const editingMemberAvatarText = ref('')
 const editingMemberAvatarImage = ref<string | undefined>(undefined)
 const editingMemberPaymentInfo = ref('')
+const isMemberColorPickerOpen = ref(false)
 
 const hasBoundAnyMember = computed(() =>
   props.project.members.some((m) => store.isProjectMemberBoundByMe(m)),
@@ -528,8 +531,10 @@ function startEditMember(member: ProjectMember) {
   editingMemberId.value = member.id
   editingMemberName.value = member.name
   editingMemberColor.value = member.avatarColor || AVATAR_PALETTE[0]
+  editingMemberAvatarText.value = member.avatarText ?? ''
   editingMemberAvatarImage.value = member.avatarImage
   editingMemberPaymentInfo.value = member.paymentInfo ?? ''
+  isMemberColorPickerOpen.value = false
 }
 
 async function handleBindMember(member: ProjectMember) {
@@ -586,7 +591,13 @@ async function handleMemberAvatarUpload(event: Event) {
   }
 }
 
-function handleApplyMyProfileToEditingMember() {
+function handleApplyMyProfileToEditingMember(member: ProjectMember) {
+  if (member.isPool) {
+    if (store.userProfile.paymentInfo !== undefined) {
+      editingMemberPaymentInfo.value = store.userProfile.paymentInfo
+    }
+    return
+  }
   if (store.userProfile.displayName) {
     editingMemberName.value = store.userProfile.displayName
   }
@@ -609,6 +620,7 @@ async function handleSaveMemberEdit() {
   const updated = await store.updateProjectMember(props.project.id, editingMemberId.value, {
     name: trimmed,
     avatarColor: editingMemberColor.value,
+    avatarText: editingMemberAvatarText.value.trim() || null,
     avatarImage: editingMemberAvatarImage.value ?? null,
     paymentInfo: editingMemberPaymentInfo.value.trim() || null,
   })
@@ -617,6 +629,7 @@ async function handleSaveMemberEdit() {
     return
   }
   editingMemberId.value = null
+  isMemberColorPickerOpen.value = false
   emit('toast', t('project.memberUpdatedToast'))
 }
 
@@ -976,10 +989,17 @@ function handleExportProjectJson() {
             class="space-y-2.5 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"
           >
             <div class="flex items-center gap-2.5">
-              <div class="relative shrink-0">
+              <span
+                v-if="member.isPool"
+                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white"
+              >
+                <Wallet class="h-4 w-4" />
+              </span>
+              <div v-else class="relative shrink-0">
                 <MemberAvatar
                   :name="editingMemberName || member.name"
                   :color="editingMemberColor"
+                  :text="editingMemberAvatarText"
                   :image="editingMemberAvatarImage"
                   size="md"
                 />
@@ -1012,42 +1032,65 @@ function handleExportProjectJson() {
               <button
                 type="button"
                 class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-500 dark:border-slate-700"
-                @click="editingMemberId = null"
+                @click="
+                  editingMemberId = null;
+                  isMemberColorPickerOpen = false
+                "
               >
                 <X class="h-3.5 w-3.5" />
               </button>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <button
-                  v-for="color in AVATAR_PALETTE"
-                  :key="color"
-                  type="button"
-                  class="h-5 w-5 rounded-full"
-                  :style="{ backgroundColor: color }"
-                  :class="
-                    editingMemberColor === color
-                      ? 'ring-2 ring-slate-900 ring-offset-1 dark:ring-white'
-                      : 'opacity-70'
-                  "
-                  @click="editingMemberColor = color"
+              <div v-if="!member.isPool" class="flex flex-wrap items-center gap-2">
+                <input
+                  v-model="editingMemberAvatarText"
+                  type="text"
+                  maxlength="16"
+                  :placeholder="t('profile.avatarTextPlaceholder')"
+                  :aria-label="t('profile.avatarTextLabel')"
+                  class="w-32 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  @keyup.enter="handleSaveMemberEdit"
                 />
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+                  :class="
+                    isMemberColorPickerOpen
+                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                  "
+                  @click="isMemberColorPickerOpen = !isMemberColorPickerOpen"
+                >
+                  <span
+                    class="h-3 w-3 rounded-full ring-1 ring-black/15"
+                    :style="{ backgroundColor: editingMemberColor }"
+                  />
+                  <span>{{ t('settings.categoryColorLabel') }}</span>
+                  <ChevronDown
+                    class="h-3 w-3 transition-transform"
+                    :class="isMemberColorPickerOpen ? 'rotate-180' : ''"
+                  />
+                </button>
               </div>
               <div class="flex items-center gap-2 text-[11px] font-semibold">
                 <button
                   v-if="
-                    store.userProfile.displayName ||
-                    store.userProfile.avatarImage ||
-                    store.userProfile.paymentInfo
+                    member.isPool
+                      ? Boolean(store.userProfile.paymentInfo)
+                      : Boolean(
+                          store.userProfile.displayName ||
+                            store.userProfile.avatarImage ||
+                            store.userProfile.paymentInfo,
+                        )
                   "
                   type="button"
                   class="text-emerald-600 hover:underline dark:text-emerald-400"
-                  @click="handleApplyMyProfileToEditingMember"
+                  @click="handleApplyMyProfileToEditingMember(member)"
                 >
                   {{ t('profile.useMyProfile') }}
                 </button>
                 <button
-                  v-if="editingMemberAvatarImage"
+                  v-if="!member.isPool && editingMemberAvatarImage"
                   type="button"
                   class="text-rose-500 hover:underline"
                   @click="editingMemberAvatarImage = undefined"
@@ -1055,6 +1098,32 @@ function handleExportProjectJson() {
                   {{ t('profile.removeAvatar') }}
                 </button>
               </div>
+            </div>
+            <!-- 點擊「底色」膠囊後展開之色票與自訂調色盤 -->
+            <div
+              v-if="!member.isPool && isMemberColorPickerOpen"
+              class="flex flex-wrap items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs dark:bg-slate-900"
+            >
+              <button
+                v-for="color in AVATAR_PALETTE"
+                :key="color"
+                type="button"
+                class="h-6 w-6 rounded-full transition"
+                :style="{ backgroundColor: color }"
+                :class="
+                  editingMemberColor.toLowerCase() === color.toLowerCase()
+                    ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900'
+                    : 'opacity-80 hover:opacity-100'
+                "
+                @click="editingMemberColor = color"
+              />
+              <label
+                class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-600 dark:text-slate-300"
+              >
+                <Palette class="h-3 w-3" />
+                <span>{{ t('settings.customColorPicker') }}</span>
+                <input v-model="editingMemberColor" type="color" class="sr-only" />
+              </label>
             </div>
             <input
               v-model="editingMemberPaymentInfo"
@@ -1079,6 +1148,7 @@ function handleExportProjectJson() {
                   v-else
                   :name="member.name"
                   :color="member.avatarColor"
+                  :text="member.avatarText"
                   :image="member.avatarImage"
                   size="md"
                 />

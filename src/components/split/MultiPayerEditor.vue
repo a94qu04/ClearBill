@@ -123,6 +123,7 @@ function fillRemainingToPayer(memberId: string) {
             v-else
             :name="selectedSinglePayer.name"
             :color="selectedSinglePayer.avatarColor"
+            :text="selectedSinglePayer.avatarText"
             :image="selectedSinglePayer.avatarImage"
             size="xxs"
           />

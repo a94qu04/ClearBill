@@ -111,10 +111,15 @@ function getMemberAvatar(memberId: string): string | undefined {
   return props.members.find((m) => m.id === memberId)?.avatarImage
 }
 
+function getMemberAvatarText(memberId: string): string | undefined {
+  return props.members.find((m) => m.id === memberId)?.avatarText
+}
+
 interface CategoryDetailShareItem {
   memberId: string
   name: string
   color: string
+  avatarText?: string
   image?: string
   amount: number
   isFilteredIn: boolean
@@ -157,6 +162,7 @@ function getCategoryDetailEntries(categoryKey: string): CategoryDetailEntry[] {
           memberId: mid,
           name: getMemberName(mid),
           color: getMemberColor(mid),
+          avatarText: getMemberAvatarText(mid),
           image: getMemberAvatar(mid),
           amount: fromMinorUnits(
             breakdown.direction * units,
@@ -577,6 +583,7 @@ function clearSelection() {
                           <MemberAvatar
                             :name="share.name"
                             :color="share.color"
+                            :text="share.avatarText"
                             :image="share.image"
                             size="xs"
                           />

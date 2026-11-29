@@ -39,6 +39,7 @@ function getHumanMembers(proj: {
     id: string
     name: string
     avatarColor?: string
+    avatarText?: string
     avatarImage?: string
     isPool?: boolean
   }>
@@ -174,6 +175,7 @@ async function handleEmptyTrash() {
                   :key="m.id"
                   :name="m.name"
                   :color="m.avatarColor"
+                  :text="m.avatarText"
                   :image="m.avatarImage"
                   size="xxs"
                   ring

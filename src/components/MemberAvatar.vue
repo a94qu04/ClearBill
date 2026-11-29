@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { getFirstGrapheme } from '@/core/ledgerHelpers'
+import { getAvatarDisplayText, splitGraphemes } from '@/core/ledgerHelpers'
 
 interface Props {
   name: string
   color?: string
+  text?: string
   image?: string
   size?: 'micro' | 'xxs' | 'xs' | 'sm' | 'md' | 'lg'
   ring?: boolean
@@ -12,34 +13,53 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   color: '#10b981',
+  text: undefined,
   image: undefined,
   size: 'sm',
   ring: false,
 })
 
+const displayText = computed(() =>
+  getAvatarDisplayText(props.name, props.text, '?'),
+)
+
+const isMultiChar = computed(
+  () => splitGraphemes(displayText.value).length > 1,
+)
+
 const sizeClasses = computed(() => {
   switch (props.size) {
     case 'micro':
-      return 'h-3 w-3 text-[7px]'
+      return isMultiChar.value
+        ? 'h-3 w-3 text-[6px] tracking-tighter'
+        : 'h-3 w-3 text-[7px]'
     case 'xxs':
-      return 'h-3.5 w-3.5 text-[8px]'
+      return isMultiChar.value
+        ? 'h-3.5 w-3.5 text-[7px] tracking-tighter'
+        : 'h-3.5 w-3.5 text-[8px]'
     case 'xs':
-      return 'h-4 w-4 text-[9px]'
+      return isMultiChar.value
+        ? 'h-4 w-4 text-[7.5px] tracking-tighter'
+        : 'h-4 w-4 text-[9px]'
     case 'md':
-      return 'h-7 w-7 text-xs'
+      return isMultiChar.value
+        ? 'h-7 w-7 text-[10px] tracking-tighter'
+        : 'h-7 w-7 text-xs'
     case 'lg':
-      return 'h-12 w-12 text-base'
+      return isMultiChar.value
+        ? 'h-12 w-12 text-sm tracking-tighter'
+        : 'h-12 w-12 text-base'
     default:
-      return 'h-6 w-6 text-[11px]'
+      return isMultiChar.value
+        ? 'h-6 w-6 text-[9px] tracking-tighter'
+        : 'h-6 w-6 text-[11px]'
   }
 })
-
-const initial = computed(() => getFirstGrapheme(props.name, '?'))
 </script>
 
 <template>
   <span
-    class="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold text-white select-none"
+    class="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold leading-none text-white select-none"
     :class="[
       sizeClasses,
       ring ? 'ring-1 ring-white dark:ring-[#1C1C1E]' : '',
@@ -52,6 +72,6 @@ const initial = computed(() => getFirstGrapheme(props.name, '?'))
       :alt="name"
       class="h-full w-full object-cover"
     />
-    <span v-else>{{ initial }}</span>
+    <span v-else>{{ displayText }}</span>
   </span>
 </template>

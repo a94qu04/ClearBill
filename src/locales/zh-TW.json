@@ -338,6 +338,8 @@
     "namePlaceholder": "輸入你的成員名稱（如：小明）",
     "uploadAvatar": "上傳大頭貼",
     "removeAvatar": "移除大頭貼",
+    "avatarTextLabel": "大頭貼文字",
+    "avatarTextPlaceholder": "頭像文字（最多 2 字）",
     "useMyProfile": "套用我的資料",
     "applyToExistingProjects": "同步更新 現有專案資料",
     "paymentInfoPlaceholder": "收款帳號(選填) 例:國泰世華(013)XXXX 或 Line Pay",

@@ -507,6 +507,7 @@ async function handleSubmit() {
                 <MemberAvatar
                   :name="m.name"
                   :color="m.avatarColor"
+                  :text="m.avatarText"
                   :image="m.avatarImage"
                   size="xxs"
                   ring

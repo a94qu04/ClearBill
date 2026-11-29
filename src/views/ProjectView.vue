@@ -198,6 +198,7 @@ defineExpose({
                 :key="m.id"
                 :name="m.name"
                 :color="m.avatarColor"
+                :text="m.avatarText"
                 :image="m.avatarImage"
                 size="xs"
                 ring
@@ -257,6 +258,7 @@ defineExpose({
             <MemberAvatar
               :name="activeProjectMyMember.name"
               :color="activeProjectMyMember.avatarColor"
+              :text="activeProjectMyMember.avatarText"
               :image="activeProjectMyMember.avatarImage"
               size="xxs"
             />
@@ -325,6 +327,7 @@ defineExpose({
                   v-else
                   :name="payer.name"
                   :color="payer.avatarColor"
+                  :text="payer.avatarText"
                   :image="payer.avatarImage"
                   size="xxs"
                   ring

@@ -41,7 +41,7 @@ useModalLayer(
   dialogRef,
 )
 
-function getHumanMembers(proj: { members: Array<{ id: string; name: string; avatarColor?: string; avatarImage?: string; isPool?: boolean }> }) {
+function getHumanMembers(proj: { members: Array<{ id: string; name: string; avatarColor?: string; avatarText?: string; avatarImage?: string; isPool?: boolean }> }) {
   const humans = proj.members.filter((m) => !m.isPool)
   return humans.length > 0 ? humans : proj.members
 }
@@ -178,6 +178,7 @@ function onDragEnd() {
                       :key="m.id"
                       :name="m.name"
                       :color="m.avatarColor"
+                      :text="m.avatarText"
                       :image="m.avatarImage"
                       size="xxs"
                       ring
@@ -280,6 +281,7 @@ function onDragEnd() {
                       :key="m.id"
                       :name="m.name"
                       :color="m.avatarColor"
+                      :text="m.avatarText"
                       :image="m.avatarImage"
                       size="xxs"
                       ring

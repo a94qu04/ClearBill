@@ -174,6 +174,30 @@ export function getFirstGrapheme(text: string, fallback = '?'): string {
 }
 
 /**
+ * 正規化大頭貼自訂顯示文字（保留最多 2 個完整字形叢集，空字串回傳 undefined）
+ */
+export function normalizeAvatarText(raw?: string | null): string | undefined {
+  if (!raw) return undefined
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  const normalized = splitGraphemes(trimmed).slice(0, 2).join('').slice(0, 16)
+  return normalized || undefined
+}
+
+/**
+ * 取得大頭貼顯示文字：若有自訂顯示文字則取最多 2 個字形叢集，否則回退名稱首字
+ */
+export function getAvatarDisplayText(
+  name: string,
+  customText?: string | null,
+  fallback = '?',
+): string {
+  const normalized = normalizeAvatarText(customText)
+  if (normalized) return normalized
+  return getFirstGrapheme(name, fallback)
+}
+
+/**
  * 產生排序後的幣別下拉選單清單與標記文字：
  * 1. 記帳幣別固定列第一項並標記
  * 2. 結帳幣別（若與記帳幣別不同）固定列第二項並標記

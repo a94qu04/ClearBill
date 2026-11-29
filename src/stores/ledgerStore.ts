@@ -19,6 +19,7 @@ import {
   saveTransactionToNormalVault,
 } from '@/db/normalVaultDb'
 import { cloneAsPlain } from '@/core/plainClone'
+import { normalizeAvatarText } from '@/core/ledgerHelpers'
 import {
   applySettlementRatesToTransactions,
   calculateSettleUp,
@@ -1040,6 +1041,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     patch: {
       name?: string
       avatarColor?: string
+      avatarText?: string | null
       avatarImage?: string | null
       paymentInfo?: string | null
     },
@@ -1067,6 +1069,12 @@ export const useLedgerStore = defineStore('ledger', () => {
     const memberRenamed = resolvedNextName.trim() !== oldName
     const nextMembers = existing.members.map((m) => {
       if (m.id !== memberId) return { ...m }
+      const nextAvatarText =
+        patch.avatarText === null
+          ? undefined
+          : patch.avatarText !== undefined
+            ? normalizeAvatarText(patch.avatarText)
+            : m.avatarText
       const nextAvatarImage =
         patch.avatarImage === null
           ? undefined
@@ -1083,6 +1091,9 @@ export const useLedgerStore = defineStore('ledger', () => {
         ...m,
         name: resolvedNextName,
         avatarColor: patch.avatarColor ?? m.avatarColor,
+        ...(nextAvatarText
+          ? { avatarText: nextAvatarText }
+          : { avatarText: undefined }),
         ...(nextAvatarImage
           ? { avatarImage: nextAvatarImage }
           : { avatarImage: undefined }),

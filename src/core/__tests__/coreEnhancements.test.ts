@@ -16,8 +16,10 @@ import { formatGroupedNumberInput } from '@/core/currency'
 import {
   buildOrderedCurrencyOptions,
   formatCompactHeaderDate,
+  getAvatarDisplayText,
   getFirstGrapheme,
   getSuggestedExchangeRate,
+  normalizeAvatarText,
   splitGraphemes,
 } from '@/core/ledgerHelpers'
 import {
@@ -399,6 +401,15 @@ describe('excelExporter & exchangeRateService - 標準 .xlsx 匯出與即時匯�
     expect(getFirstGrapheme('😀小明')).toBe('😀')
     expect(getFirstGrapheme('🇯🇵東京團')).toBe('🇯🇵')
     expect(splitGraphemes('🍜東京🇯🇵').length).toBe(4)
+
+    // 大頭貼自訂顯示文字正規化與回退名稱首字
+    expect(normalizeAvatarText('  ')).toBeUndefined()
+    expect(normalizeAvatarText('小明同學')).toBe('小明')
+    expect(normalizeAvatarText('🇹🇼🇯🇵🇰🇷')).toBe('🇹🇼🇯🇵')
+    expect(getAvatarDisplayText('王小明', 'XM')).toBe('XM')
+    expect(getAvatarDisplayText('王小明', '🐻')).toBe('🐻')
+    expect(getAvatarDisplayText('王小明', '')).toBe('王')
+    expect(getAvatarDisplayText('alex', undefined)).toBe('A')
   })
 
   it('啟用公費袋時，分享文字與 Excel 皆應將公費袋獨立分區呈現而不混入真人成員列', () => {

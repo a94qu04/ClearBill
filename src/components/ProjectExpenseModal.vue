@@ -1216,6 +1216,7 @@ async function handleSubmit(continueAdding = false) {
                             v-else
                             :name="member.name"
                             :color="member.avatarColor"
+                            :text="member.avatarText"
                             :image="member.avatarImage"
                             size="xs"
                             ring

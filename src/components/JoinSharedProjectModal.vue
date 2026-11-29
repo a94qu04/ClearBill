@@ -313,6 +313,7 @@ async function handleConfirmJoin() {
                 <MemberAvatar
                   :name="m.name"
                   :color="m.avatarColor"
+                  :text="m.avatarText"
                   :image="m.avatarImage"
                   size="xs"
                   ring
