@@ -1087,6 +1087,35 @@ function handleExportProjectJson() {
                     <span class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">
                       {{ member.name }}
                     </span>
+                    <!-- 綁定狀態／操作按鈕（非公費袋成員，置於成員名字後方） -->
+                    <button
+                      v-if="!member.isPool && store.isProjectMemberBoundByMe(member)"
+                      type="button"
+                      :title="t('memberBinding.unbindButton')"
+                      class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-semibold text-amber-900 transition hover:bg-amber-200 dark:bg-amber-400/25 dark:text-amber-200 dark:hover:bg-amber-400/35"
+                      @click="handleUnbindMember(member)"
+                    >
+                      <Lock class="h-3 w-3" />
+                      <span>{{ t('memberBinding.boundByMeBadge') }}</span>
+                    </button>
+                    <span
+                      v-else-if="!member.isPool && store.isProjectMemberBoundByOther(member)"
+                      :title="t('memberBinding.boundByOtherTooltip')"
+                      class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-400/25 dark:text-amber-200"
+                    >
+                      <Lock class="h-3 w-3" />
+                      <span>{{ t('memberBinding.boundByOtherBadge') }}</span>
+                    </span>
+                    <button
+                      v-else-if="!member.isPool && !member.boundBy && !hasBoundAnyMember"
+                      type="button"
+                      :title="t('memberBinding.bindButton')"
+                      class="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:bg-emerald-500/15 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-emerald-300"
+                      @click="handleBindMember(member)"
+                    >
+                      <LockOpen class="h-3 w-3" />
+                      <span>{{ t('memberBinding.bindButton') }}</span>
+                    </button>
                     <span
                       v-if="member.isPool"
                       class="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold text-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
@@ -1205,36 +1234,6 @@ function handleExportProjectJson() {
                   />
                 </span>
                 <span>{{ t('project.defaultPayerShort') }}</span>
-              </button>
-
-              <!-- 綁定狀態／操作按鈕（非公費袋成員） -->
-              <button
-                v-if="!member.isPool && store.isProjectMemberBoundByMe(member)"
-                type="button"
-                :title="t('memberBinding.unbindButton')"
-                class="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2 py-1 text-[10px] font-semibold text-amber-900 transition hover:bg-amber-200 dark:bg-amber-400/25 dark:text-amber-200 dark:hover:bg-amber-400/35"
-                @click="handleUnbindMember(member)"
-              >
-                <Lock class="h-3 w-3" />
-                <span>{{ t('memberBinding.boundByMeBadge') }}</span>
-              </button>
-              <span
-                v-else-if="!member.isPool && store.isProjectMemberBoundByOther(member)"
-                :title="t('memberBinding.boundByOtherTooltip')"
-                class="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2 py-1 text-[10px] font-semibold text-amber-900 dark:bg-amber-400/25 dark:text-amber-200"
-              >
-                <Lock class="h-3 w-3" />
-                <span>{{ t('memberBinding.boundByOtherBadge') }}</span>
-              </span>
-              <button
-                v-else-if="!member.isPool && !member.boundBy && !hasBoundAnyMember"
-                type="button"
-                :title="t('memberBinding.bindButton')"
-                class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-emerald-500/15 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-emerald-300"
-                @click="handleBindMember(member)"
-              >
-                <LockOpen class="h-3 w-3" />
-                <span>{{ t('memberBinding.bindButton') }}</span>
               </button>
 
               <!-- 編輯、刪除收納進右側選單（…） -->
