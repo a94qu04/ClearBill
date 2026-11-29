@@ -678,10 +678,11 @@
     "batchUndoneToast": "一括集金 {count} 件を取り消しました"
   },
   "memberBinding": {
-    "bindButton": "紐付け",
+    "bindButton": "これは自分",
     "unbindButton": "紐付け解除",
-    "boundByMeBadge": "紐付け済",
-    "boundByOtherBadge": "ロック中",
+    "boundByMeBadge": "これは自分",
+    "boundByOtherBadge": "紐付け済",
+    "memberActionsMenu": "メンバー操作メニュー",
     "boundByMeTooltip": "あなたが紐付け済みです。名前・アイコン・受取口座は本人のみ編集できます。",
     "boundByOtherTooltip": "他のユーザーが紐付け済みです。紐付けた本人のみ編集できます。",
     "boundSuccessToast": "メンバー「{name}」を紐付けました",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Archive,
@@ -12,6 +12,7 @@ import {
   Info,
   Lock,
   LockOpen,
+  MoreHorizontal,
   Pencil,
   RotateCcw,
   Trash2,
@@ -98,11 +99,47 @@ const editProjectCardCoverImage = ref<string | undefined>(
 
 const newMemberName = ref('')
 const isCardColorPickerOpen = ref(false)
+const openMemberMenuId = ref<string | null>(null)
 const editingMemberId = ref<string | null>(null)
 const editingMemberName = ref('')
 const editingMemberColor = ref<string>(AVATAR_PALETTE[0])
 const editingMemberAvatarImage = ref<string | undefined>(undefined)
 const editingMemberPaymentInfo = ref('')
+
+const hasBoundAnyMember = computed(() =>
+  props.project.members.some((m) => store.isProjectMemberBoundByMe(m)),
+)
+
+function toggleMemberMenu(memberId: string) {
+  openMemberMenuId.value = openMemberMenuId.value === memberId ? null : memberId
+}
+
+function closeMemberMenu() {
+  openMemberMenuId.value = null
+}
+
+function handleDocumentPointerDown(event: MouseEvent) {
+  if (!openMemberMenuId.value) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('[data-member-menu-root]')) return
+  openMemberMenuId.value = null
+}
+
+function handleDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && openMemberMenuId.value) {
+    openMemberMenuId.value = null
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', handleDocumentPointerDown)
+  document.addEventListener('keydown', handleDocumentKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleDocumentPointerDown)
+  document.removeEventListener('keydown', handleDocumentKeydown)
+})
 
 const humanMembersForSplit = computed<Array<{ key: string; name: string; color?: string }>>(() => {
   const humans = props.project.members.filter((m) => !m.isPool)
@@ -483,6 +520,7 @@ async function handleAddMember() {
 }
 
 function startEditMember(member: ProjectMember) {
+  closeMemberMenu()
   if (!store.canEditProjectMember(member)) {
     emit('toast', t('memberBinding.lockedByOtherEditError'))
     return
@@ -495,6 +533,7 @@ function startEditMember(member: ProjectMember) {
 }
 
 async function handleBindMember(member: ProjectMember) {
+  closeMemberMenu()
   const res = await store.bindProjectMember(props.project.id, member.id)
   if (!res.ok) {
     if (res.reason === 'already_bound_by_other') {
@@ -509,7 +548,9 @@ async function handleBindMember(member: ProjectMember) {
     }
     return
   }
-  emit('toast', t('memberBinding.boundSuccessToast', { name: member.name }))
+  const latestName =
+    props.project.members.find((m) => m.id === member.id)?.name ?? member.name
+  emit('toast', t('memberBinding.boundSuccessToast', { name: latestName }))
 }
 
 async function handleUnbindMember(member: ProjectMember) {
@@ -580,6 +621,7 @@ async function handleSaveMemberEdit() {
 }
 
 async function handleRemoveMember(member: ProjectMember) {
+  closeMemberMenu()
   if (store.isProjectMemberBoundByOther(member)) {
     emit('toast', t('memberBinding.lockedByOtherEditError'))
     return
@@ -1025,61 +1067,46 @@ function handleExportProjectJson() {
           </div>
 
           <div v-else class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex min-w-0 flex-1 items-center gap-2.5">
-              <span
-                v-if="member.isPool"
-                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white"
-              >
-                <Wallet class="h-4 w-4" />
-              </span>
-              <MemberAvatar
-                v-else
-                :name="member.name"
-                :color="member.avatarColor"
-                :image="member.avatarImage"
-                size="md"
-              />
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">
-                    {{ member.name }}
-                  </span>
-                  <span
-                    v-if="member.boundBy"
-                    :title="
-                      store.isProjectMemberBoundByMe(member)
-                        ? t('memberBinding.boundByMeTooltip')
-                        : t('memberBinding.boundByOtherTooltip')
-                    "
-                    class="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold"
-                    :class="
-                      store.isProjectMemberBoundByMe(member)
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                        : 'bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
-                    "
-                  >
-                    <Lock class="h-2.5 w-2.5" />
-                    <span>
-                      {{
-                        store.isProjectMemberBoundByMe(member)
-                          ? t('memberBinding.boundByMeBadge')
-                          : t('memberBinding.boundByOtherBadge')
-                      }}
-                    </span>
-                  </span>
-                  <span
-                    v-if="member.isPool"
-                    class="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold text-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
-                  >
-                    {{ t('pool.badgeLabel') }}
-                  </span>
-                </div>
-                <div
-                  v-if="member.paymentInfo"
-                  class="truncate text-[10px] text-slate-400 dark:text-slate-500"
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2.5">
+                <span
+                  v-if="member.isPool"
+                  class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white"
                 >
-                  {{ member.paymentInfo }}
+                  <Wallet class="h-4 w-4" />
+                </span>
+                <MemberAvatar
+                  v-else
+                  :name="member.name"
+                  :color="member.avatarColor"
+                  :image="member.avatarImage"
+                  size="md"
+                />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">
+                      {{ member.name }}
+                    </span>
+                    <span
+                      v-if="member.isPool"
+                      class="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold text-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
+                    >
+                      {{ t('pool.badgeLabel') }}
+                    </span>
+                  </div>
+                  <div
+                    v-if="member.paymentInfo"
+                    class="truncate text-[10px] text-slate-400 dark:text-slate-500"
+                  >
+                    {{ member.paymentInfo }}
+                  </div>
                 </div>
+              </div>
+              <div
+                v-if="member.boundBy?.googleEmail"
+                class="mt-1 truncate text-xs text-slate-400 dark:text-slate-500"
+              >
+                {{ member.boundBy.googleEmail }}
               </div>
             </div>
 
@@ -1180,56 +1207,85 @@ function handleExportProjectJson() {
                 <span>{{ t('project.defaultPayerShort') }}</span>
               </button>
 
-              <!-- 綁定／解除綁定按鈕（非公費袋成員） -->
+              <!-- 綁定狀態／操作按鈕（非公費袋成員） -->
               <button
                 v-if="!member.isPool && store.isProjectMemberBoundByMe(member)"
                 type="button"
                 :title="t('memberBinding.unbindButton')"
-                class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300"
+                class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-500/25 dark:bg-emerald-500/20 dark:text-emerald-300"
                 @click="handleUnbindMember(member)"
               >
-                <LockOpen class="h-3 w-3" />
-                <span>{{ t('memberBinding.unbindButton') }}</span>
+                <Lock class="h-3 w-3" />
+                <span>{{ t('memberBinding.boundByMeBadge') }}</span>
               </button>
+              <span
+                v-else-if="!member.isPool && store.isProjectMemberBoundByOther(member)"
+                :title="t('memberBinding.boundByOtherTooltip')"
+                class="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2 py-1 text-[10px] font-semibold text-amber-900 dark:bg-amber-400/25 dark:text-amber-200"
+              >
+                <Lock class="h-3 w-3" />
+                <span>{{ t('memberBinding.boundByOtherBadge') }}</span>
+              </span>
               <button
-                v-else-if="!member.isPool && !member.boundBy"
+                v-else-if="!member.isPool && !member.boundBy && !hasBoundAnyMember"
                 type="button"
                 :title="t('memberBinding.bindButton')"
                 class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-emerald-500/15 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-emerald-300"
                 @click="handleBindMember(member)"
               >
-                <Lock class="h-3 w-3" />
+                <LockOpen class="h-3 w-3" />
                 <span>{{ t('memberBinding.bindButton') }}</span>
               </button>
 
-              <button
-                type="button"
-                :aria-label="t('home.editTx')"
-                :disabled="!store.canEditProjectMember(member)"
-                :title="
-                  !store.canEditProjectMember(member)
-                    ? t('memberBinding.lockedByOtherEditError')
-                    : t('home.editTx')
-                "
-                class="rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-emerald-950/60"
-                @click="startEditMember(member)"
-              >
-                <Pencil class="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                :aria-label="t('home.deleteTx')"
-                :disabled="store.isProjectMemberBoundByOther(member)"
-                :title="
-                  store.isProjectMemberBoundByOther(member)
-                    ? t('memberBinding.lockedByOtherEditError')
-                    : t('home.deleteTx')
-                "
-                class="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-rose-950/60"
-                @click="handleRemoveMember(member)"
-              >
-                <Trash2 class="h-3.5 w-3.5" />
-              </button>
+              <!-- 編輯、刪除收納進右側選單（…） -->
+              <div class="relative" data-member-menu-root>
+                <button
+                  type="button"
+                  :aria-label="t('memberBinding.memberActionsMenu')"
+                  :aria-expanded="openMemberMenuId === member.id"
+                  aria-haspopup="menu"
+                  class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  @click.stop="toggleMemberMenu(member.id)"
+                >
+                  <MoreHorizontal class="h-4 w-4" />
+                </button>
+                <div
+                  v-if="openMemberMenuId === member.id"
+                  role="menu"
+                  class="absolute right-0 top-full z-20 mt-1 w-28 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    :disabled="!store.canEditProjectMember(member)"
+                    :title="
+                      !store.canEditProjectMember(member)
+                        ? t('memberBinding.lockedByOtherEditError')
+                        : t('home.editTx')
+                    "
+                    class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800"
+                    @click="startEditMember(member)"
+                  >
+                    <Pencil class="h-3.5 w-3.5 shrink-0" />
+                    <span>{{ t('home.editTx') }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    :disabled="store.isProjectMemberBoundByOther(member)"
+                    :title="
+                      store.isProjectMemberBoundByOther(member)
+                        ? t('memberBinding.lockedByOtherEditError')
+                        : t('home.deleteTx')
+                    "
+                    class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-rose-400 dark:hover:bg-rose-950/60"
+                    @click="handleRemoveMember(member)"
+                  >
+                    <Trash2 class="h-3.5 w-3.5 shrink-0" />
+                    <span>{{ t('home.deleteTx') }}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </li>

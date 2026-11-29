@@ -678,10 +678,11 @@
     "batchUndoneToast": "Removed {count} pool deposit records"
   },
   "memberBinding": {
-    "bindButton": "Bind",
+    "bindButton": "This is me",
     "unbindButton": "Unbind",
-    "boundByMeBadge": "Bound",
-    "boundByOtherBadge": "Locked",
+    "boundByMeBadge": "This is me",
+    "boundByOtherBadge": "Bound",
+    "memberActionsMenu": "Member actions",
     "boundByMeTooltip": "Bound by you. Only you can edit this member's name, avatar, and payment info.",
     "boundByOtherTooltip": "Bound by another user. Only the owner can edit this member's profile.",
     "boundSuccessToast": "Bound to member \"{name}\"",

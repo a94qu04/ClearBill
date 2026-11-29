@@ -110,7 +110,7 @@ const hasHeaderSlots = computed(
   () => Boolean(slots['payer-header'] || slots['split-header']),
 )
 
-/** 實際計算與儲存之拆帳模式：在「平均均攤」頁籤有填指定額時自動轉為 custom_plus_equal */
+/** 實際計算與儲存之拆帳模式：在「平均分攤」頁籤有填指定額時自動轉為 custom_plus_equal */
 const effectiveSplitMode = computed<SplitMode>(() => {
   if (mode.value !== 'equal') return mode.value
   const hasCustom = props.members.some(
@@ -902,7 +902,7 @@ watch(
             : ''
         "
       >
-        <!-- 三模式頁籤切換：平均均攤（整合指定額＋均攤） / 按份數比例 / 按百分比(%) -->
+        <!-- 三模式頁籤切換：平均分攤（整合指定額＋均攤） / 按份數比例 / 按百分比(%) -->
         <div class="mb-3 flex items-center gap-1.5">
           <div
             role="tablist"

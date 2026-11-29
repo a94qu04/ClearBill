@@ -1183,6 +1183,7 @@ export const useLedgerStore = defineStore('ledger', () => {
   async function bindProjectMember(
     projectId: string,
     memberId: string,
+    options?: { applyProfile?: boolean },
   ): Promise<BindMemberCheckResult> {
     const existing = projects.value.find(
       (p) => p.id === projectId && !p.isDeleted,
@@ -1194,11 +1195,47 @@ export const useLedgerStore = defineStore('ledger', () => {
 
     const now = Date.now()
     const binding = createMemberBinding(actor, now)
+    const profile = userProfile.value
+    const shouldApplyProfile =
+      options?.applyProfile !== false &&
+      Boolean(
+        profile.displayName.trim() ||
+          profile.avatarImage ||
+          profile.paymentInfo?.trim() ||
+          profile.updatedAt,
+      )
+    const trimmedProfileName = profile.displayName.trim()
+    const canApplyProfileName =
+      Boolean(trimmedProfileName) &&
+      !existing.members.some(
+        (m) =>
+          m.id !== memberId &&
+          m.name.trim().toLowerCase() === trimmedProfileName.toLowerCase(),
+      )
+    const trimmedPaymentInfo = profile.paymentInfo?.trim()
     const updated: Project = {
       ...existing,
-      members: existing.members.map((m) =>
-        m.id === memberId ? { ...m, boundBy: binding } : { ...m },
-      ),
+      members: existing.members.map((m) => {
+        if (m.id !== memberId) return { ...m }
+        return {
+          ...m,
+          ...(shouldApplyProfile
+            ? {
+                ...(canApplyProfileName ? { name: trimmedProfileName } : {}),
+                ...(profile.avatarColor
+                  ? { avatarColor: profile.avatarColor }
+                  : {}),
+                ...(profile.avatarImage
+                  ? { avatarImage: profile.avatarImage }
+                  : {}),
+                ...(trimmedPaymentInfo
+                  ? { paymentInfo: trimmedPaymentInfo }
+                  : {}),
+              }
+            : {}),
+          boundBy: binding,
+        }
+      }),
       ...(existing.syncMeta
         ? { syncMeta: { ...existing.syncMeta, myMemberId: memberId } }
         : {}),

@@ -189,7 +189,7 @@ const splitSummaryMeta = computed(() => {
         ? t('split.tabPercentShort')
         : t('split.tabEqualShort')
 
-  // 平均均攤模式於收合列後方顯示每人金額；按份數比例顯示每份金額
+  // 平均分攤模式於收合列後方顯示每人金額；按份數比例顯示每份金額
   let equalPerPersonAmount: number | null = null
   let weightPerShareAmount: number | null = null
   const currentAmt = amount.value ?? 0

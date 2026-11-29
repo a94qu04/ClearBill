@@ -78,7 +78,7 @@ function commitWeightInput(memberId: string, inputEl: HTMLInputElement) {
       </div>
 
       <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
-        <!-- 平均均攤模式（整合指定金額＋剩餘均攤） -->
+        <!-- 平均分攤模式（整合指定金額＋剩餘均攤） -->
         <CurrencyAmountInput
           v-if="mode === 'equal' || mode === 'custom_plus_equal'"
           :model-value="memberStateMap[member.id]?.customAmount ?? null"

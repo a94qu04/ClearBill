@@ -407,7 +407,7 @@
     "tabCustomPlusEqual": "指定金額外均攤",
     "tabWeight": "按份數比例",
     "tabPercent": "按百分比 (%)",
-    "tabEqualShort": "平均均攤",
+    "tabEqualShort": "平均分攤",
     "tabCustomShort": "指定+均攤",
     "tabWeightShort": "按份數比例",
     "tabPercentShort": "按百分比(%)",
@@ -678,10 +678,11 @@
     "batchUndoneToast": "已撤銷該批 {count} 筆公費收款紀錄"
   },
   "memberBinding": {
-    "bindButton": "綁定",
+    "bindButton": "這是我",
     "unbindButton": "解除綁定",
-    "boundByMeBadge": "已綁定",
-    "boundByOtherBadge": "已鎖定",
+    "boundByMeBadge": "這是我",
+    "boundByOtherBadge": "已綁定",
+    "memberActionsMenu": "成員操作選單",
     "boundByMeTooltip": "已由你綁定，僅你可修改此成員的名稱、大頭貼與收款帳號",
     "boundByOtherTooltip": "已由其他成員綁定鎖定，僅綁定者本人可修改資料",
     "boundSuccessToast": "已綁定成員「{name}」",
