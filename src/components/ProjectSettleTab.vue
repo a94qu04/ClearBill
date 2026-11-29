@@ -9,7 +9,6 @@ import {
   type SettleUpResult,
 } from '@/core/settleUpEngine'
 import { computeMemberTxContribution } from '@/core/memberLedger'
-import { calculateCategoryStats } from '@/core/categoryStats'
 import {
   findLatestPoolCollectBatch,
   isPoolMemberId,
@@ -102,74 +101,6 @@ const effectiveStatsFilterMemberSet = computed<ReadonlySet<string> | undefined>(
     return undefined
   }
   return selectedSet
-})
-
-/** 頂部「專案總支出與消費結構統計」類別圖示篩選（預設全選此專案有消費紀錄之分類） */
-const availableStatsCategoryKeys = computed<string[]>(() => {
-  const ordered = calculateCategoryStats(
-    props.expenses,
-    settlementCurrency.value,
-  ).items.map((item) => item.categoryKey)
-  const seen = new Set<string>(ordered)
-  for (const tx of props.expenses) {
-    if (tx.isDeleted) continue
-    if (tx.type !== 'expense' && tx.type !== 'refund') continue
-    if (tx.categoryKey && !seen.has(tx.categoryKey)) {
-      seen.add(tx.categoryKey)
-      ordered.push(tx.categoryKey)
-    }
-  }
-  return ordered
-})
-
-const selectedStatsCategoryKeys = ref<string[]>([
-  ...availableStatsCategoryKeys.value,
-])
-
-watch(
-  () => props.project.id,
-  () => {
-    selectedStatsCategoryKeys.value = [...availableStatsCategoryKeys.value]
-  },
-)
-
-watch(
-  () => availableStatsCategoryKeys.value.join(','),
-  (nextJoined, prevJoined) => {
-    const nextKeys = availableStatsCategoryKeys.value
-    const prevKeys = prevJoined ? prevJoined.split(',').filter(Boolean) : []
-    const prevSelected = new Set(selectedStatsCategoryKeys.value)
-    const wasAllSelected =
-      prevKeys.length === 0 || prevKeys.every((k) => prevSelected.has(k))
-    if (wasAllSelected || nextJoined === prevJoined) {
-      selectedStatsCategoryKeys.value = [...nextKeys]
-      return
-    }
-    selectedStatsCategoryKeys.value = nextKeys.filter((k) => prevSelected.has(k))
-  },
-)
-
-const effectiveStatsFilterCategorySet = computed<ReadonlySet<string> | undefined>(() => {
-  const allKeys = availableStatsCategoryKeys.value
-  const selectedSet = new Set(selectedStatsCategoryKeys.value)
-  if (allKeys.length === 0 || allKeys.every((k) => selectedSet.has(k))) {
-    return undefined
-  }
-  return selectedSet
-})
-
-const filteredStatsExpenses = computed<Transaction[]>(() => {
-  const catSet = effectiveStatsFilterCategorySet.value
-  if (!catSet) return props.expenses
-  if (catSet.size === 0) return []
-  return props.expenses.filter((tx) => catSet.has(tx.categoryKey))
-})
-
-const filteredStatsRawExpenses = computed<Transaction[]>(() => {
-  const catSet = effectiveStatsFilterCategorySet.value
-  if (!catSet) return sourceRawExpenses.value
-  if (catSet.size === 0) return []
-  return sourceRawExpenses.value.filter((tx) => catSet.has(tx.categoryKey))
 })
 
 const sourceRawExpenses = computed<Transaction[]>(
@@ -436,8 +367,6 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
     <!-- 頂部整合卡片：消費結構統計 ＋ 專案總支出 ＋ 結帳幣別／按需展開匯率設定 ＋ 一鍵分享 -->
     <SettleRatePanel
       v-model:selected-stats-member-ids="selectedStatsMemberIds"
-      v-model:selected-stats-category-keys="selectedStatsCategoryKeys"
-      :available-stats-category-keys="availableStatsCategoryKeys"
       :project="project"
       :settle-up="settleUp"
       :base-settle-up="baseSettleUp"
@@ -454,8 +383,8 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
       <template #stats>
         <CategoryPieChart
           embedded
-          :transactions="filteredStatsExpenses"
-          :raw-transactions="filteredStatsRawExpenses"
+          :transactions="expenses"
+          :raw-transactions="sourceRawExpenses"
           :base-currency="settlementCurrency"
           :project-base-currency="project.baseCurrency"
           :members="project.members"

@@ -12,9 +12,7 @@ import type { Project, Transaction } from '@/schemas/ledgerSchema'
 import type { SettleUpResult } from '@/core/settleUpEngine'
 import type { SettlementRateSource } from '@/core/settlementRateResolver'
 import { formatCurrencyNumber } from '@/core/currency'
-import { calculateCategoryStats } from '@/core/categoryStats'
-import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
-import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
+import { useLedgerStore } from '@/stores/ledgerStore'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 
 interface Props {
@@ -29,22 +27,17 @@ interface Props {
   baseToSettlementRate: number | null
   baseToSettlementRateSource: SettlementRateSource
   selectedStatsMemberIds?: string[]
-  availableStatsCategoryKeys?: string[]
-  selectedStatsCategoryKeys?: string[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
   baseSettleUp: null,
   selectedStatsMemberIds: undefined,
-  availableStatsCategoryKeys: () => [],
-  selectedStatsCategoryKeys: undefined,
 })
 
 const emit = defineEmits<{
   (e: 'openShareSheet'): void
   (e: 'toast', message: string): void
   (e: 'update:selectedStatsMemberIds', ids: string[]): void
-  (e: 'update:selectedStatsCategoryKeys', keys: string[]): void
 }>()
 
 const { t, locale } = useI18n()
@@ -226,116 +219,25 @@ function toggleSelectAllStatsMembers() {
   }
 }
 
-function resolveCategoryLabel(cat: ManagedCategory): string {
-  if (cat.customLabel) return cat.customLabel
-  const translated = t(`categories.${cat.key}`)
-  return translated === `categories.${cat.key}` ? cat.key : translated
-}
-
-const statsCategoryOptions = computed<
-  Array<{ key: string; label: string; color: string; icon?: string }>
->(() =>
-  props.availableStatsCategoryKeys.map((key) => {
-    const found = store.categories.find((c) => c.key === key)
-    const translated = t(`categories.${key}`)
-    return {
-      key,
-      label: found
-        ? resolveCategoryLabel(found)
-        : translated === `categories.${key}`
-          ? key
-          : translated,
-      color: found?.color ?? '#64748b',
-      icon: found?.icon,
-    }
-  }),
-)
-
-const selectedCategoryKeySet = computed<Set<string>>(() => {
-  if (!props.selectedStatsCategoryKeys) {
-    return new Set(props.availableStatsCategoryKeys)
-  }
-  return new Set(props.selectedStatsCategoryKeys)
-})
-
-const isAllStatsCategoriesSelected = computed(() => {
-  if (props.availableStatsCategoryKeys.length === 0) return true
-  return props.availableStatsCategoryKeys.every((key) =>
-    selectedCategoryKeySet.value.has(key),
-  )
-})
-
-function toggleStatsCategory(categoryKey: string) {
-  if (isAllStatsCategoriesSelected.value) {
-    emit('update:selectedStatsCategoryKeys', [categoryKey])
-    return
-  }
-  const next = new Set(selectedCategoryKeySet.value)
-  if (next.has(categoryKey)) {
-    next.delete(categoryKey)
-  } else {
-    next.add(categoryKey)
-  }
-  emit('update:selectedStatsCategoryKeys', Array.from(next))
-}
-
-function toggleSelectAllStatsCategories() {
-  if (isAllStatsCategoriesSelected.value) {
-    emit('update:selectedStatsCategoryKeys', [])
-  } else {
-    emit('update:selectedStatsCategoryKeys', [...props.availableStatsCategoryKeys])
-  }
-}
-
 const displayedTotalSpend = computed(() => {
-  if (isAllStatsMembersSelected.value && isAllStatsCategoriesSelected.value) {
+  if (isAllStatsMembersSelected.value) {
     return props.settleUp.totalProjectExpense
   }
-  if (selectedMemberIdSet.value.size === 0 || selectedCategoryKeySet.value.size === 0) {
-    return 0
-  }
-  if (isAllStatsCategoriesSelected.value) {
-    return props.settleUp.balances
-      .filter((b) => selectedMemberIdSet.value.has(b.memberId))
-      .reduce((acc, b) => acc + b.totalExpense, 0)
-  }
-  const filteredExpenses = props.expenses.filter((tx) =>
-    selectedCategoryKeySet.value.has(tx.categoryKey),
-  )
-  const memberFilter = isAllStatsMembersSelected.value
-    ? undefined
-    : selectedMemberIdSet.value
-  return calculateCategoryStats(
-    filteredExpenses,
-    props.settlementCurrency,
-    memberFilter,
-  ).totalNetExpense
+  if (selectedMemberIdSet.value.size === 0) return 0
+  return props.settleUp.balances
+    .filter((b) => selectedMemberIdSet.value.has(b.memberId))
+    .reduce((acc, b) => acc + b.totalExpense, 0)
 })
 
 const displayedBaseTotalSpend = computed(() => {
   if (!props.baseSettleUp) return null
-  if (isAllStatsMembersSelected.value && isAllStatsCategoriesSelected.value) {
+  if (isAllStatsMembersSelected.value) {
     return props.baseSettleUp.totalProjectExpense
   }
-  if (selectedMemberIdSet.value.size === 0 || selectedCategoryKeySet.value.size === 0) {
-    return 0
-  }
-  if (isAllStatsCategoriesSelected.value) {
-    return props.baseSettleUp.balances
-      .filter((b) => selectedMemberIdSet.value.has(b.memberId))
-      .reduce((acc, b) => acc + b.totalExpense, 0)
-  }
-  const filteredRawExpenses = props.rawExpenses.filter((tx) =>
-    selectedCategoryKeySet.value.has(tx.categoryKey),
-  )
-  const memberFilter = isAllStatsMembersSelected.value
-    ? undefined
-    : selectedMemberIdSet.value
-  return calculateCategoryStats(
-    filteredRawExpenses,
-    props.project.baseCurrency,
-    memberFilter,
-  ).totalNetExpense
+  if (selectedMemberIdSet.value.size === 0) return 0
+  return props.baseSettleUp.balances
+    .filter((b) => selectedMemberIdSet.value.has(b.memberId))
+    .reduce((acc, b) => acc + b.totalExpense, 0)
 })
 
 function syncSettleRateDrafts() {
@@ -601,92 +503,46 @@ async function handleRefreshRatesInSettle() {
         </span>
       </div>
 
-      <!-- 同列右側：成員圓圈篩選 ＋ 類別圖示篩選（皆為預設全選、全選時點擊單選、非全選時點擊複選） -->
+      <!-- 同列右側：成員圓圈複選 ＋ 全選／全不選 -->
       <div
-        v-if="humanMembers.length > 0 || statsCategoryOptions.length > 0"
-        class="flex flex-col items-end gap-1.5"
+        v-if="humanMembers.length > 0"
+        class="flex flex-wrap items-center justify-end gap-1.5"
       >
-        <div
-          v-if="humanMembers.length > 0"
-          class="flex flex-wrap items-center justify-end gap-1.5"
-        >
-          <div class="flex flex-wrap items-center gap-1">
-            <button
-              v-for="m in humanMembers"
-              :key="m.id"
-              type="button"
-              :title="m.name"
-              :aria-label="m.name"
-              :aria-pressed="selectedMemberIdSet.has(m.id)"
-              class="rounded-full transition active:scale-95"
-              :class="
-                selectedMemberIdSet.has(m.id)
-                  ? 'ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-emerald-400 dark:ring-offset-[#1C1C1E]'
-                  : 'opacity-35 grayscale hover:opacity-70'
-              "
-              @click="toggleStatsMember(m.id)"
-            >
-              <MemberAvatar
-                :name="m.name"
-                :color="m.avatarColor"
-                :image="m.avatarImage"
-                size="xs"
-              />
-            </button>
-          </div>
+        <div class="flex flex-wrap items-center gap-1">
           <button
+            v-for="m in humanMembers"
+            :key="m.id"
             type="button"
-            class="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#2C2C2E] dark:text-slate-300 dark:hover:border-emerald-400 dark:hover:text-emerald-300"
-            @click="toggleSelectAllStatsMembers"
+            :title="m.name"
+            :aria-label="m.name"
+            :aria-pressed="selectedMemberIdSet.has(m.id)"
+            class="rounded-full transition active:scale-95"
+            :class="
+              selectedMemberIdSet.has(m.id)
+                ? 'ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-emerald-400 dark:ring-offset-[#1C1C1E]'
+                : 'opacity-35 grayscale hover:opacity-70'
+            "
+            @click="toggleStatsMember(m.id)"
           >
-            {{
-              isAllStatsMembersSelected
-                ? t('split.quickSelectNone')
-                : t('split.quickSelectAll')
-            }}
+            <MemberAvatar
+              :name="m.name"
+              :color="m.avatarColor"
+              :image="m.avatarImage"
+              size="xs"
+            />
           </button>
         </div>
-
-        <div
-          v-if="statsCategoryOptions.length > 0"
-          class="flex flex-wrap items-center justify-end gap-1.5"
+        <button
+          type="button"
+          class="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#2C2C2E] dark:text-slate-300 dark:hover:border-emerald-400 dark:hover:text-emerald-300"
+          @click="toggleSelectAllStatsMembers"
         >
-          <div class="flex flex-wrap items-center gap-1">
-            <button
-              v-for="cat in statsCategoryOptions"
-              :key="cat.key"
-              type="button"
-              :title="cat.label"
-              :aria-label="cat.label"
-              :aria-pressed="selectedCategoryKeySet.has(cat.key)"
-              class="rounded-full transition active:scale-95"
-              :class="
-                selectedCategoryKeySet.has(cat.key)
-                  ? 'ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-emerald-400 dark:ring-offset-[#1C1C1E]'
-                  : 'opacity-35 grayscale hover:opacity-70'
-              "
-              @click="toggleStatsCategory(cat.key)"
-            >
-              <CategoryIconBadge
-                :icon="cat.icon"
-                :category-key="cat.key"
-                :color="cat.color"
-                size="xs"
-              />
-            </button>
-          </div>
-          <button
-            type="button"
-            class="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#2C2C2E] dark:text-slate-300 dark:hover:border-emerald-400 dark:hover:text-emerald-300"
-            @click="toggleSelectAllStatsCategories"
-          >
-            {{
-              isAllStatsCategoriesSelected
-                ? t('split.quickSelectNone')
-                : t('split.quickSelectAll')
-            }}
-          </button>
-        </div>
+          {{
+            isAllStatsMembersSelected
+              ? t('split.quickSelectNone')
+              : t('split.quickSelectAll')
+          }}
+        </button>
       </div>
     </div>
 
