@@ -411,6 +411,7 @@
     "tabCustomShort": "指定+均攤",
     "tabWeightShort": "按份數比例",
     "tabPercentShort": "按百分比(%)",
+    "perShareShort": "每份",
     "defaultWeightConfigLabel": "預設份數設定（共 {total} 份）",
     "defaultPercentConfigLabel": "預設百分比設定（目前 {total}%）",
     "includeInEqual": "參與均攤",

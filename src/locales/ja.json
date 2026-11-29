@@ -411,6 +411,7 @@
     "tabCustomShort": "個別+均等",
     "tabWeightShort": "比率・口数",
     "tabPercentShort": "割合 (%)",
+    "perShareShort": "1口",
     "defaultWeightConfigLabel": "既定の比率・口数（合計 {total}）",
     "defaultPercentConfigLabel": "既定の割合（合計 {total}%）",
     "includeInEqual": "参加",

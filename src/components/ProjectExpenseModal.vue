@@ -13,7 +13,7 @@ import {
 import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
 import { useModalLayer } from '@/composables/useModalLayer'
-import { formatCurrencyAmount } from '@/core/currency'
+import { formatCurrencyAmount, fromMinorUnits, toMinorUnits } from '@/core/currency'
 import { findPotentialDuplicateTransaction } from '@/core/duplicateDetector'
 import { calculateSettleUp } from '@/core/settleUpEngine'
 import { compressImageFileToDataUrl } from '@/platform/imageCompressor'
@@ -119,6 +119,7 @@ const splitSummaryMeta = computed(() => {
       isSinglePayer: true,
       modeLabel: '',
       equalPerPersonAmount: null as number | null,
+      weightPerShareAmount: null as number | null,
       groupBadgeLabel: null as string | null,
       shareMembers: [] as ProjectMember[],
     }
@@ -188,8 +189,9 @@ const splitSummaryMeta = computed(() => {
         ? t('split.tabPercentShort')
         : t('split.tabEqualShort')
 
-  // 平均均攤模式於收合列後方顯示每人金額
+  // 平均均攤模式於收合列後方顯示每人金額；按份數比例顯示每份金額
   let equalPerPersonAmount: number | null = null
+  let weightPerShareAmount: number | null = null
   const currentAmt = amount.value ?? 0
   if (
     (resolvedMode === 'equal' || resolvedMode === 'custom_plus_equal') &&
@@ -210,6 +212,40 @@ const splitSummaryMeta = computed(() => {
       }
     } else {
       equalPerPersonAmount = currentAmt / shareMembers.length
+    }
+  } else if (resolvedMode === 'weight' && currentAmt > 0) {
+    let rawTotalWeight = 0
+    if (cfg && cfg.shares.length > 0) {
+      rawTotalWeight = cfg.shares.reduce((sum, s) => {
+        const w =
+          s.weight !== undefined
+            ? s.weight
+            : s.finalAmount > 0
+              ? 1
+              : 0
+        return sum + (Number.isFinite(w) && w > 0 ? w : 0)
+      }, 0)
+    } else {
+      const hasNonPoolMember = members.some((m) => !m.isPool)
+      rawTotalWeight = members.reduce((sum, m) => {
+        const preset = props.project?.defaultSplitWeights?.[m.id]
+        const w =
+          typeof preset === 'number' && Number.isFinite(preset) && preset >= 0
+            ? preset
+            : (hasNonPoolMember ? !m.isPool : true)
+              ? 1
+              : 0
+        return sum + (w > 0 ? w : 0)
+      }, 0)
+    }
+    if (rawTotalWeight > 0) {
+      const totalWeight =
+        rawTotalWeight < 0.0001
+          ? Number(rawTotalWeight.toPrecision(4))
+          : Number(rawTotalWeight.toFixed(4))
+      const totalUnits = toMinorUnits(currentAmt, currency.value)
+      const perUnitBase = Math.floor(totalUnits / totalWeight)
+      weightPerShareAmount = fromMinorUnits(perUnitBase, currency.value)
     }
   }
 
@@ -245,6 +281,7 @@ const splitSummaryMeta = computed(() => {
     isSinglePayer,
     modeLabel,
     equalPerPersonAmount,
+    weightPerShareAmount,
     groupBadgeLabel,
     shareMembers,
   }
@@ -532,9 +569,7 @@ function hydrateForm() {
     photoPanelExpanded.value = receiptImages.value.length > 0
     dateTimePanelExpanded.value = false
     splitPreset.value = cloneSplitConfig(tx.splitConfig)
-    splitPanelExpanded.value = Boolean(
-      tx.splitConfig && tx.splitConfig.mode !== 'equal',
-    )
+    splitPanelExpanded.value = false
   } else if (props.duplicateTx) {
     // 複製既有帳目再記一筆：保留類型、金額、幣別、匯率、分類、備註與拆帳配置，日期重設為今天且不帶舊收據
     const src = props.duplicateTx
@@ -1144,6 +1179,16 @@ async function handleSubmit(continueAdding = false) {
                       >
                         <MoneyText
                           :amount="splitSummaryMeta.equalPerPersonAmount"
+                          :currency="currency"
+                        />
+                      </span>
+                      <span
+                        v-else-if="splitSummaryMeta.weightPerShareAmount !== null"
+                        class="inline-flex items-center gap-1 font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
+                      >
+                        <span>{{ t('split.perShareShort') }}</span>
+                        <MoneyText
+                          :amount="splitSummaryMeta.weightPerShareAmount"
                           :currency="currency"
                         />
                       </span>

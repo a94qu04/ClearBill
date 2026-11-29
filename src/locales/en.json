@@ -411,6 +411,7 @@
     "tabCustomShort": "Custom",
     "tabWeightShort": "By Shares",
     "tabPercentShort": "By %",
+    "perShareShort": "Per share",
     "defaultWeightConfigLabel": "Default Shares (Total: {total})",
     "defaultPercentConfigLabel": "Default Percentages (Total: {total}%)",
     "includeInEqual": "Included",
