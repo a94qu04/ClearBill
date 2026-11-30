@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { detectInAppBrowser } from '@/core/inAppBrowser'
+import {
+  detectInAppBrowser,
+  detectIosDevice,
+  isStandalonePwa,
+  shouldShowIosPwaInstallPrompt,
+} from '@/core/inAppBrowser'
 import { applyPercentFees } from '@/core/ledgerHelpers'
 import { buildProjectSettlementShareText } from '@/core/shareFormatter'
 import { calculateSettleUp } from '@/core/settleUpEngine'
@@ -43,6 +48,100 @@ describe('inAppBrowser - LINE / 社群內建瀏覽器偵測', () => {
       detectInAppBrowser(
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
       ).isInApp,
+    ).toBe(false)
+  })
+})
+
+describe('inAppBrowser - iOS 裝置與 PWA 獨立視窗偵測', () => {
+  const iphoneSafariUa =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+  const ipadDesktopUa =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'
+  const iphoneLineUa =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/14.8.0'
+  const androidChromeUa =
+    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36'
+  const windowsChromeUa =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
+
+  it('能正確辨識 iPhone、iPad 與 iPadOS 桌面模式，不誤判 macOS / Android / Windows', () => {
+    expect(detectIosDevice({ userAgent: iphoneSafariUa })).toBe(true)
+    expect(
+      detectIosDevice({
+        userAgent: ipadDesktopUa,
+        platform: 'MacIntel',
+        maxTouchPoints: 5,
+      }),
+    ).toBe(true)
+    expect(
+      detectIosDevice({
+        userAgent: ipadDesktopUa,
+        platform: 'MacIntel',
+        maxTouchPoints: 0,
+      }),
+    ).toBe(false)
+    expect(detectIosDevice({ userAgent: androidChromeUa })).toBe(false)
+    expect(detectIosDevice({ userAgent: windowsChromeUa })).toBe(false)
+  })
+
+  it('能正確辨識 PWA standalone 啟動模式', () => {
+    expect(
+      isStandalonePwa({
+        matchMedia: (q) => ({ matches: q === '(display-mode: standalone)' }),
+        navigatorStandalone: false,
+      }),
+    ).toBe(true)
+    expect(
+      isStandalonePwa({
+        matchMedia: () => ({ matches: false }),
+        navigatorStandalone: true,
+      }),
+    ).toBe(true)
+    expect(
+      isStandalonePwa({
+        matchMedia: () => ({ matches: false }),
+        navigatorStandalone: false,
+      }),
+    ).toBe(false)
+  })
+
+  it('僅在 iOS 一般瀏覽器且非內建瀏覽器、非 standalone 時顯示加入主畫面提醒', () => {
+    expect(
+      shouldShowIosPwaInstallPrompt({
+        userAgent: iphoneSafariUa,
+        matchMedia: () => ({ matches: false }),
+        navigatorStandalone: false,
+      }),
+    ).toBe(true)
+
+    // 已加入主畫面（standalone）不應再顯示
+    expect(
+      shouldShowIosPwaInstallPrompt({
+        userAgent: iphoneSafariUa,
+        navigatorStandalone: true,
+      }),
+    ).toBe(false)
+
+    // iOS LINE 內建瀏覽器應優先顯示內建瀏覽器警告，不同時顯示 iOS 加入主畫面提醒
+    expect(
+      shouldShowIosPwaInstallPrompt({
+        userAgent: iphoneLineUa,
+        navigatorStandalone: false,
+      }),
+    ).toBe(false)
+
+    // 非 iOS 裝置不顯示
+    expect(
+      shouldShowIosPwaInstallPrompt({
+        userAgent: androidChromeUa,
+        navigatorStandalone: false,
+      }),
+    ).toBe(false)
+    expect(
+      shouldShowIosPwaInstallPrompt({
+        userAgent: windowsChromeUa,
+        navigatorStandalone: false,
+      }),
     ).toBe(false)
   })
 })

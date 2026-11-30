@@ -631,9 +631,13 @@
   },
   "inApp": {
     "title": "Open in Safari / Chrome ({app} in-app browser detected)",
-    "desc": "In-app browsers isolate local storage and may block Google Drive sign-in or file downloads. Open in your system browser for best reliability.",
+    "desc": "Local records in the {app} in-app browser may be cleared after closing or updating the app, and are isolated from Safari/Chrome (Google Drive sign-in or file downloads may also be blocked). Please open in your system browser.",
     "copyUrlButton": "Copy URL for System Browser",
     "copiedUrlToast": "URL copied! Paste it into Safari or Chrome."
+  },
+  "iosPwa": {
+    "title": "Add to Home Screen to Prevent 7-Day Data Clearing",
+    "desc": "iOS browser detected. Tap the Share button → \"Add to Home Screen\" so your local records won't be cleared after 7 days of inactivity."
   },
   "validation": {
     "amountRequired": "Enter an amount greater than 0",

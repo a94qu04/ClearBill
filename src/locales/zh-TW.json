@@ -631,9 +631,13 @@
   },
   "inApp": {
     "title": "建議使用系統瀏覽器開啟（目前在 {app} 內建瀏覽器）",
-    "desc": "內建瀏覽器的本地資料與 Safari／Chrome 不互通，且 Google 雲端登入與檔案匯出可能受限，建議改用外部瀏覽器開啟。",
+    "desc": "在 {app} 內建瀏覽器中開啟時，關閉或更新 App 後本機記帳資料可能被清除，且與 Safari／Chrome 不互通、Google 雲端登入與檔案匯出也可能受限，建議改用外部瀏覽器開啟。",
     "copyUrlButton": "複製網址去 Safari / Chrome 開啟",
     "copiedUrlToast": "已複製網址，請貼到 Safari 或 Chrome 開啟！"
+  },
+  "iosPwa": {
+    "title": "建議加入主畫面，避免超過 7 天資料清除",
+    "desc": "偵測到您正在使用 iOS 瀏覽器，建議點擊底部「分享」按鈕 →「加入主畫面」，避免超過 7 天未開啟導致本機記帳資料被系統清除。"
   },
   "validation": {
     "amountRequired": "請輸入大於 0 的金額",

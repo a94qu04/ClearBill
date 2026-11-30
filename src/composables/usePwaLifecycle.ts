@@ -1,5 +1,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { detectInAppBrowser } from '@/core/inAppBrowser'
+import {
+  detectInAppBrowser,
+  shouldShowIosPwaInstallPrompt,
+} from '@/core/inAppBrowser'
 import { useLedgerStore } from '@/stores/ledgerStore'
 
 export interface UsePwaLifecycleOptions {
@@ -18,6 +21,8 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
   const isTouchDevice = ref(false)
   const inAppBrowser = ref(detectInAppBrowser())
   const inAppBannerDismissed = ref(false)
+  const showIosInstallBanner = ref(shouldShowIosPwaInstallPrompt())
+  const iosInstallBannerDismissed = ref(false)
 
   let hourlyRatesTimer: ReturnType<typeof setInterval> | null = null
 
@@ -112,5 +117,7 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
     isTouchDevice,
     inAppBrowser,
     inAppBannerDismissed,
+    showIosInstallBanner,
+    iosInstallBannerDismissed,
   }
 }

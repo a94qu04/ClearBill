@@ -20,6 +20,7 @@ import {
   Loader2,
   Receipt,
   Settings,
+  Share,
   Undo2,
   X,
 } from 'lucide-vue-next'
@@ -510,8 +511,15 @@ const hashRoute = useHashRoute({
   },
 })
 
-const { isDark, setTheme, isTouchDevice, inAppBrowser, inAppBannerDismissed } =
-  usePwaLifecycle({
+const {
+  isDark,
+  setTheme,
+  isTouchDevice,
+  inAppBrowser,
+  inAppBannerDismissed,
+  showIosInstallBanner,
+  iosInstallBannerDismissed,
+} = usePwaLifecycle({
     onReady: () => {
       hashRoute.processCurrentHash()
       hashRoute.startListening()
@@ -743,7 +751,7 @@ onBeforeUnmount(() => {
             <span>{{ t('inApp.title', { app: inAppBrowser.appName }) }}</span>
           </div>
           <p class="text-[11px] leading-relaxed opacity-90">
-            {{ t('inApp.desc') }}
+            {{ t('inApp.desc', { app: inAppBrowser.appName }) }}
           </p>
           <button
             type="button"
@@ -759,6 +767,30 @@ onBeforeUnmount(() => {
           :aria-label="t('settings.close')"
           class="rounded-lg p-1 text-amber-700/70 hover:bg-amber-200/50 dark:text-amber-300"
           @click="inAppBannerDismissed = true"
+        >
+          <X class="h-4 w-4" />
+        </button>
+      </div>
+
+      <!-- iOS 一般瀏覽器偵測提醒橫幅（引導加入主畫面避免 7 天後清除） -->
+      <div
+        v-else-if="showIosInstallBanner && !iosInstallBannerDismissed"
+        class="mb-4 flex items-start justify-between gap-2.5 rounded-2xl border border-sky-300/80 bg-sky-50/90 px-3.5 py-2.5 text-xs text-sky-950 shadow-sm dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-100"
+      >
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-center gap-1.5 font-bold">
+            <Share class="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
+            <span>{{ t('iosPwa.title') }}</span>
+          </div>
+          <p class="text-[11px] leading-relaxed opacity-90">
+            {{ t('iosPwa.desc') }}
+          </p>
+        </div>
+        <button
+          type="button"
+          :aria-label="t('settings.close')"
+          class="rounded-lg p-1 text-sky-700/70 hover:bg-sky-200/50 dark:text-sky-300"
+          @click="iosInstallBannerDismissed = true"
         >
           <X class="h-4 w-4" />
         </button>
