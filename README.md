@@ -68,11 +68,27 @@ src/
 ├── platform/      # 瀏覽器平台專屬工具（DOM 檔案下載、Canvas 圖片壓縮與長截圖報表產生）
 ├── schemas/       # Zod Schema 與容錯解析（ledgerSchema、userPrefsSchema，強制 schemaVersion）
 ├── db/            # Dexie.js IndexedDB 封裝（寫入前 Zod 驗證、Outbox 原子條件刪除）
-├── services/      # 外部整合服務（Google Drive OAuth/API、Firestore 即時同步、即時匯率）
-├── stores/        # Pinia 領域 Store（ledgerStore 門面組合 6 個領域子 Store／動作模組）
+├── services/      # 外部整合服務（Google OAuth/Drive、Firestore 即時同步、即時匯率）
+│   ├── googleAuthService.ts
+│   ├── googleDriveSync.ts
+│   ├── firestoreSyncService.ts
+│   └── exchangeRateService.ts
+├── stores/        # Pinia 領域 Store（ledgerStore 門面組合 9 個領域子 Store／動作工廠）
+│   ├── ledgerStore.ts
+│   ├── ledgerCrudActions.ts         # 專案、成員與拆帳分組 CRUD
+│   ├── ledgerTxActions.ts           # 交易 CRUD、還款與記帳記憶查詢
+│   ├── ledgerPersistenceActions.ts  # IndexedDB 載入遷移、範例專案與備份合併
+│   └── ...                          # userPrefsStore、settlementViewStore、googleDriveStore、realtimeSyncStore、poolActions、trashActions
 ├── composables/   # 可重用 Vue 組合式函式（彈窗層級、剪貼簿／分享、Hash 路由、PWA 生命週期、篩選與匯出）
 ├── views/         # 頂層頁面視圖（HomeView、ProjectCreateView、ProjectView）
-├── components/    # UI 元件（含 settle/、settings/、split/ 子目錄）
+├── components/    # UI 元件
+│   ├── expense/   # 記帳匯率、分類與收據子元件
+│   ├── settle/    # 結算匯率、轉帳方案、成員餘額、公費與分享選單
+│   ├── settings/  # 設定頁各分頁與專案成員管理（ProjectMemberManager）
+│   ├── share/     # 即時共享邀請連結與成員認領清單（ShareMemberClaimList）
+│   ├── shared/    # 跨彈窗共用元件（ModalProjectDateHeader、FeeAddonPopover）
+│   ├── split/     # 多人墊付、子群組與成員分攤清單
+│   └── tx/        # 交易明細多條件篩選列（TxFilterBar）
 └── locales/       # 三語系文案（zh-TW.json、en.json、ja.json）
 ```
 
