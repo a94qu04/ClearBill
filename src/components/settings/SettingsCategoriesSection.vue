@@ -15,6 +15,7 @@ import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
 import {
   isValidCategoryIconKey,
   resolveDefaultCategoryIcon,
+  resolveEntryTypeIconComponent,
   SELECTABLE_CATEGORY_ICONS,
   type CategoryIconKey,
 } from '@/core/categoryIcons'
@@ -175,18 +176,23 @@ function handleResetCategories() {
           @click="toggleEntryTypeSelection(item.key)"
         >
           <span
-            class="h-2.5 w-2.5 shrink-0 rounded-full ring-1"
+            class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md"
             :class="
               selectedEntryType === item.key
-                ? 'bg-white ring-white/40'
-                : 'ring-black/15'
+                ? 'bg-white/20 text-white'
+                : 'text-white'
             "
             :style="
               selectedEntryType === item.key
                 ? undefined
                 : { backgroundColor: store.entryTypeColors[item.key] }
             "
-          />
+          >
+            <component
+              :is="resolveEntryTypeIconComponent(item.key)"
+              class="h-2.5 w-2.5"
+            />
+          </span>
           <span>{{ t(item.labelKey) }}</span>
         </button>
       </div>

@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Pencil,
   Trash2,
-  Wallet,
 } from 'lucide-vue-next'
 import {
   useLedgerStore,
@@ -15,6 +14,7 @@ import {
   type ManagedCategory,
 } from '@/stores/ledgerStore'
 import { useTxFilters } from '@/composables/useTxFilters'
+import { resolveEntryTypeIconComponent } from '@/core/categoryIcons'
 import { formatCurrencyAmount } from '@/core/currency'
 import type { ProjectMember, Transaction } from '@/schemas/ledgerSchema'
 import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
@@ -159,12 +159,22 @@ function resolveTxEntryType(tx: Transaction): EntryTypeColorKey {
   return 'expense'
 }
 
+function isNonExpenseTx(tx: Transaction): boolean {
+  return resolveTxEntryType(tx) !== 'expense'
+}
+
 function getTxEntryTypeColor(tx: Transaction): string {
   return store.entryTypeColors[resolveTxEntryType(tx)]
 }
 
 function getTxEntryRowStyle(tx: Transaction): Record<string, string> {
   const color = getTxEntryTypeColor(tx)
+  if (isNonExpenseTx(tx)) {
+    return {
+      backgroundColor: `${color}1F`,
+      boxShadow: `inset -3px 0 0 0 ${color}`,
+    }
+  }
   return {
     backgroundColor: `${color}16`,
   }
@@ -356,44 +366,39 @@ defineExpose({ resetFilters, setMemberFilter })
               >
                 <div class="flex items-center justify-between gap-3">
                   <div class="flex min-w-0 items-center gap-3">
-                    <!-- 左側：收據縮圖或柔和分類圓形圖標 -->
-                    <button
-                      v-if="tx.receiptImages && tx.receiptImages.length > 0"
-                      type="button"
-                      class="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-[#2C2C2E]"
-                      @click.stop="
-                        emit('previewPhotos', {
-                          photos: tx.receiptImages,
-                          index: 0,
-                        })
-                      "
-                    >
-                      <img
-                        :src="tx.receiptImages[0]"
-                        alt="receipt"
-                        class="h-full w-full object-cover"
-                      />
-                      <span
-                        v-if="tx.receiptImages.length > 1"
-                        class="absolute bottom-0 right-0 rounded-tl-md bg-black/70 px-1 text-[9px] font-bold text-white"
+                    <!-- 一般支出左側：收據縮圖或分類圓角圖標（非支出三類圖示改置於右側以強化視覺區隔） -->
+                    <template v-if="!isNonExpenseTx(tx)">
+                      <button
+                        v-if="tx.receiptImages && tx.receiptImages.length > 0"
+                        type="button"
+                        class="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-[#2C2C2E]"
+                        @click.stop="
+                          emit('previewPhotos', {
+                            photos: tx.receiptImages,
+                            index: 0,
+                          })
+                        "
                       >
-                        +{{ tx.receiptImages.length - 1 }}
-                      </span>
-                    </button>
-                    <span
-                      v-else-if="isPoolDepositTx(tx)"
-                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                      :style="{ backgroundColor: store.entryTypeColors.pool }"
-                    >
-                      <Wallet class="h-5 w-5" />
-                    </span>
-                    <CategoryIconBadge
-                      v-else
-                      :icon="getCategoryIcon(tx.categoryKey)"
-                      :category-key="tx.categoryKey"
-                      :color="getCategoryColor(tx.categoryKey)"
-                      size="lg"
-                    />
+                        <img
+                          :src="tx.receiptImages[0]"
+                          alt="receipt"
+                          class="h-full w-full object-cover"
+                        />
+                        <span
+                          v-if="tx.receiptImages.length > 1"
+                          class="absolute bottom-0 right-0 rounded-tl-md bg-black/70 px-1 text-[9px] font-bold text-white"
+                        >
+                          +{{ tx.receiptImages.length - 1 }}
+                        </span>
+                      </button>
+                      <CategoryIconBadge
+                        v-else
+                        :icon="getCategoryIcon(tx.categoryKey)"
+                        :category-key="tx.categoryKey"
+                        :color="getCategoryColor(tx.categoryKey)"
+                        size="lg"
+                      />
+                    </template>
 
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5">
@@ -476,10 +481,15 @@ defineExpose({ resetFilters, setMemberFilter })
                     </div>
                   </div>
 
-                  <div class="flex shrink-0 items-center gap-1.5">
+                  <div class="flex shrink-0 items-center gap-2">
                     <div class="flex flex-col items-end">
                       <span
-                        class="text-[15px] font-semibold tabular-nums leading-tight text-slate-900 dark:text-white"
+                        class="text-[15px] font-semibold tabular-nums leading-tight"
+                        :class="
+                          tx.type === 'refund'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-slate-900 dark:text-white'
+                        "
                       >
                         <MoneyText
                           :amount="tx.amount"
@@ -513,6 +523,17 @@ defineExpose({ resetFilters, setMemberFilter })
                         </div>
                       </div>
                     </div>
+                    <!-- 非支出類別（轉帳／退款／公費袋）專屬右側圖示 -->
+                    <span
+                      v-if="isNonExpenseTx(tx)"
+                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                      :style="{ backgroundColor: getTxEntryTypeColor(tx) }"
+                    >
+                      <component
+                        :is="resolveEntryTypeIconComponent(resolveTxEntryType(tx))"
+                        class="h-5 w-5"
+                      />
+                    </span>
                     <ChevronDown
                       class="h-3.5 w-3.5 text-slate-300 transition-transform dark:text-slate-600"
                       :class="expandedTxId === tx.id ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''"

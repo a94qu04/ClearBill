@@ -2,10 +2,10 @@
 import { useI18n } from 'vue-i18n'
 import {
   Camera,
-  RotateCcw,
+  HandCoins,
   Search,
   SlidersHorizontal,
-  Wallet,
+  Vault,
   X,
 } from 'lucide-vue-next'
 import { formatCurrencyAmount } from '@/core/currency'
@@ -240,7 +240,7 @@ function handleSearchInput(event: Event) {
               )
             "
           >
-            <Wallet v-if="m.isPool" class="ml-0.5 h-3 w-3 shrink-0" />
+            <Vault v-if="m.isPool" class="ml-0.5 h-3 w-3 shrink-0" />
             <MemberAvatar
               v-else
               :name="m.name"
@@ -333,7 +333,7 @@ function handleSearchInput(event: Event) {
             "
             @click="emit('update:onlyRefunds', !onlyRefunds)"
           >
-            <RotateCcw class="h-3 w-3 shrink-0" />
+            <HandCoins class="h-3 w-3 shrink-0" />
             <span>{{ t('search.filterRefundsOnly') }}</span>
           </button>
           <button

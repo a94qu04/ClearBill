@@ -8,6 +8,7 @@ import {
   Fuel,
   Gamepad2,
   Gift,
+  HandCoins,
   Heart,
   Home,
   Mountain,
@@ -15,6 +16,7 @@ import {
   Package,
   Pill,
   Plane,
+  Receipt,
   ShoppingBag,
   Smartphone,
   Sparkles,
@@ -23,6 +25,7 @@ import {
   TrainFront,
   Umbrella,
   Utensils,
+  Vault,
   Wifi,
   Wine,
 } from 'lucide-vue-next'
@@ -53,8 +56,11 @@ export type CategoryIconKey =
   | 'sparkles'
   | 'tag'
   | 'arrow_left_right'
+  | 'hand_coins'
+  | 'vault'
+  | 'receipt'
 
-/** 分類設定中供使用者挑選之 24 款精選旅遊／生活圖示 */
+/** 分類設定中供使用者挑選之精選旅遊／生活與帳務圖示 */
 export const SELECTABLE_CATEGORY_ICONS: CategoryIconKey[] = [
   'utensils',
   'coffee',
@@ -80,6 +86,9 @@ export const SELECTABLE_CATEGORY_ICONS: CategoryIconKey[] = [
   'package',
   'sparkles',
   'tag',
+  'hand_coins',
+  'arrow_left_right',
+  'vault',
 ]
 
 export const CATEGORY_ICON_COMPONENTS: Record<CategoryIconKey, Component> = {
@@ -108,6 +117,9 @@ export const CATEGORY_ICON_COMPONENTS: Record<CategoryIconKey, Component> = {
   sparkles: Sparkles,
   tag: Tag,
   arrow_left_right: ArrowLeftRight,
+  hand_coins: HandCoins,
+  vault: Vault,
+  receipt: Receipt,
 }
 
 const BUILTIN_DEFAULT_ICON_MAP: Record<string, CategoryIconKey> = {
@@ -119,6 +131,21 @@ const BUILTIN_DEFAULT_ICON_MAP: Record<string, CategoryIconKey> = {
   cat_daily: 'package',
   cat_other: 'tag',
   cat_settlement: 'arrow_left_right',
+  cat_refund: 'hand_coins',
+  cat_pool: 'vault',
+}
+
+export type EntryTypeIconType = 'expense' | 'refund' | 'transfer' | 'pool'
+
+export const ENTRY_TYPE_ICON_KEYS: Record<EntryTypeIconType, CategoryIconKey> = {
+  expense: 'receipt',
+  refund: 'hand_coins',
+  transfer: 'arrow_left_right',
+  pool: 'vault',
+}
+
+export function resolveEntryTypeIconComponent(type: EntryTypeIconType): Component {
+  return CATEGORY_ICON_COMPONENTS[ENTRY_TYPE_ICON_KEYS[type]]
 }
 
 export function isValidCategoryIconKey(

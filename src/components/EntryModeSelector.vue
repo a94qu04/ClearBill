@@ -5,9 +5,9 @@ import {
   ArrowLeftRight,
   Check,
   ChevronDown,
+  HandCoins,
   Receipt,
-  RotateCcw,
-  Wallet,
+  Vault,
 } from 'lucide-vue-next'
 
 export type EntryMode = 'expense' | 'transfer' | 'refund' | 'pool'
@@ -36,25 +36,25 @@ const options: Array<{
     value: 'expense',
     labelKey: 'project.entryTypeExpense',
     icon: Receipt,
-    badgeClass: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+    badgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
   },
   {
     value: 'transfer',
     labelKey: 'project.entryTypeTransfer',
     icon: ArrowLeftRight,
-    badgeClass: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+    badgeClass: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
   },
   {
     value: 'refund',
     labelKey: 'project.entryTypeRefund',
-    icon: RotateCcw,
-    badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+    icon: HandCoins,
+    badgeClass: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
   },
   {
     value: 'pool',
     labelKey: 'project.entryTypePool',
-    icon: Wallet,
-    badgeClass: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
+    icon: Vault,
+    badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
   },
 ]
 

@@ -45,8 +45,8 @@ export type EntryTypeColorKey = keyof EntryTypeColors
 export const DEFAULT_ENTRY_TYPE_COLORS: EntryTypeColors = {
   expense: '#dc2626',
   refund: '#059669',
-  transfer: '#2563eb',
-  pool: '#0f766e',
+  transfer: '#4f46e5',
+  pool: '#d97706',
 }
 
 export const QuickExchangeRatePresetsSchema = z.object({

@@ -116,7 +116,7 @@
 | settings/SettingsProfileSection.vue | 286 | 個人檔案（頭像壓縮、色票、收款資訊）、深淺色外觀與三語系切換 | store、imageCompressor、i18n、MemberAvatar | SettingsModal |
 | settings/SettingsCloudSyncSection.vue | 582 | Google Drive 帳號連結、自動同步開關、Client ID／配對連結與手動同步 | store、googleConnectLink、useClipboardShare | SettingsModal |
 | settings/SettingsRatesSection.vue | 379 | 即時匯率看板、自訂匯率覆寫、預設與常用幣別管理 | store、currencyCatalog | SettingsModal |
-| settings/SettingsCategoriesSection.vue | 452 | 消費分類新增、行內編輯（名稱／底色／圖示）、刪除與重置 | store、categoryIcons、CategoryIconBadge | SettingsModal |
+| settings/SettingsCategoriesSection.vue | 563 | 明細收支配色自訂、消費分類新增、行內編輯（名稱／底色／圖示）、刪除與重置 | store、categoryIcons、CategoryIconBadge | SettingsModal |
 | settings/SettingsBackupSection.vue | 152 | 本機儲存量統計、完整／輕量 JSON 備份匯出與合併匯入 | store、ledgerHelpers | SettingsModal |
 | settings/SettingsTrashSection.vue | 343 | 已封存專案管理與最近刪除回收桶（復原、永久刪除、清空） | store、currency、useConfirm、MemberAvatar | SettingsModal |
 | ProjectSettleTab.vue | 505 | 結算頁容器：結算視角、餘額分區、個人對帳明細、還款紀錄與 6 個子元件協調 | store、settleUpEngine、memberLedger、poolFund、txPresentation、useSettleExports、settle/*.vue、CategoryPieChart | ProjectView |

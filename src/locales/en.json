@@ -198,7 +198,7 @@
     "addProjectShort": "New",
     "addProjectCard": "+ New Project",
     "recentTransactions": "Recent Entries",
-    "settlementBadge": "Repayment",
+    "settlementBadge": "Transfer",
     "showAll": "Show all ({count})",
     "showLess": "Show less",
     "noTransactionsYet": "No entries yet. Start from above!",
@@ -454,7 +454,7 @@
     "cat_entertainment": "Fun",
     "cat_daily": "Daily",
     "cat_other": "Other",
-    "cat_settlement": "Settle"
+    "cat_settlement": "Transfer"
   },
   "stats": {
     "title": "Spending Breakdown",
