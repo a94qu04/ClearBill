@@ -1,6 +1,6 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
-> 產出基準：2026-12-01 低 Token 瘦身重構階段 2（高頻 UI 元件與重複彈窗標頭拆分：`ModalProjectDateHeader`、`TxFilterBar`、`FeeAddonPopover` 與 `ledgerTxActions`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
+> 產出基準：2026-12-01 低 Token 瘦身重構階段 3（清零剩餘過肥檔案：`googleAuthService`、`ProjectMemberManager`、`ShareMemberClaimList`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
 > 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/` 與 `src/stores/__tests__/`（共 30 個測試檔、227 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 > 「過肥」判定：≥300 行且承擔 2 種以上職責。
 
@@ -79,10 +79,11 @@
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 | 過肥/需拆分 |
 |---|---|---|---|---|---|
 | schemas/ledgerSchema.ts | 288 | 全部 Zod Schema（交易含選填 `feeBreakdown`、拆帳、專案、同步中繼、備份、快速入帳） | zod | 幾乎全部 | 否 |
-| schemas/userPrefsSchema.ts | 611 | localStorage 與快取之 Zod Schema 與欄位級容錯解析（使用者偏好 v2/v1、即時匯率快取與 API 匯率表、Google Drive Token／帳號快取、自訂服務費與刷卡手續費） | zod、ledgerSchema、categoryIcons、settlementRateResolver | ledgerStore、exchangeRateService、googleDriveSync、CurrencyAmountInput | 否 |
+| schemas/userPrefsSchema.ts | 611 | localStorage 與快取之 Zod Schema 與欄位級容錯解析（使用者偏好 v2/v1、即時匯率快取與 API 匯率表、Google Drive Token／帳號快取、自訂服務費與刷卡手續費） | zod、ledgerSchema、categoryIcons、settlementRateResolver | ledgerStore、exchangeRateService、googleAuthService、CurrencyAmountInput | 否 |
 | db/normalVaultDb.ts | 134 | Dexie v2（projects/transactions/syncOutbox）＋寫入前 Zod 驗證＋原子條件刪除 Outbox（`removeSyncOutboxIfNotNewer`、`applyConditionalOutboxRemoval`）與防亂序倒退 | ledgerSchema | ledgerStore | 否 |
 | services/firestoreSyncService.ts | 470 | Firebase 動態載入、發布/加入/推送/onSnapshot（讀取端經 migrate* 驗證） | migrationEngine、realtimeSyncEngine | ledgerStore、JoinSharedProjectModal、ProjectShareModal | 邊界 |
-| services/googleDriveSync.ts | 760 | GIS OAuth、Token/帳號 localStorage（改經 `userPrefsSchema` 驗證）、Drive 上傳下載、雙向同步流程（dirty 清除權交由呼叫端依世代判定） | backupMergeEngine、userPrefsSchema | ledgerStore、SettingsCloudSyncSection、App | 是（OAuth＋儲存＋同步流程） |
+| services/googleAuthService.ts | 336 | GIS OAuth 授權流程、OAuth Client ID 管理與 Token／帳號資訊之 localStorage 驗證讀寫（經 `userPrefsSchema`） | userPrefsSchema | googleDriveSync | 否 |
+| services/googleDriveSync.ts | 463 | Drive 檔案上傳下載、同步狀態儲存與雙向同步流程（dirty 清除權交由呼叫端依世代判定；維持相容轉出介面） | googleAuthService、backupMergeEngine | googleDriveStore | 否（已拆出 googleAuthService） |
 | services/exchangeRateService.ts | 213 | 即時匯率抓取與 1 小時快取（快取與外部匯率表皆經 `userPrefsSchema` 驗證） | userPrefsSchema | ledgerStore、App | 否 |
 
 ### 2.5 Composables
@@ -134,12 +135,14 @@
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數比例步進、百分比、參與均攤勾選與即時分攤金額） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel | 否 |
 | TransactionListSection.vue | 702 | 明細清單與展開詳情卡片 UI（搜尋／篩選邏輯已抽至 `useTxFilters`，篩選列 UI 已抽至 `tx/TxFilterBar.vue`） | store、currency、useTxFilters、TxFilterBar | App、HomeView、ProjectView | 否（已拆出篩選邏輯與篩選列 UI） |
 | tx/TxFilterBar.vue | 408 | 交易明細頂部搜尋框、專案／成員／類別（複選）／退款／收據多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection | 否 |
-| ProjectSettingsTab.vue | 765 | 專案設定、成員管理、單專案備份 | store、platform/imageCompressor、platform/download、ProjectDefaultSplitEditor | App | 是 |
-| ProjectDefaultSplitEditor.vue | 162 | 專案預設「按份數比例／按百分比(%)」各成員設定編輯器 | ledgerSchema | ProjectCreateView、ProjectSettingsTab | 否 |
+| ProjectSettingsTab.vue | 716 | 專案基本資訊、封面背景、預設拆帳草稿協調與單專案備份／封存／刪除（成員管理已抽至 `settings/ProjectMemberManager.vue`） | store、platform/imageCompressor、platform/download、ProjectMemberManager | ProjectView | 否（已拆出 ProjectMemberManager） |
+| settings/ProjectMemberManager.vue | 821 | 專案成員新增、行內編輯（名稱／頭像／色票／收款資訊）、身份綁定、刪除與預設拆帳／預設墊付人設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab | 否（成員管理單一職責） |
+| ProjectDefaultSplitEditor.vue | 162 | 專案預設「按份數比例／按百分比(%)」各成員設定編輯器 | ledgerSchema | ProjectCreateView | 否 |
 | CurrencyAmountInput.vue | 474 | 金額輸入與四則算式求值（含不完整算式保護、`=` 回填與窄欄向上浮動算式列；附加費抽屜已抽至 `shared/FeeAddonPopover.vue`） | expressionEvaluator、currency、FeeAddonPopover | PoolCollect、ProjectExpense、QuickSplit、SettlementPayment | 否 |
 | shared/FeeAddonPopover.vue | 470 | 金額服務費與刷卡手續費設定抽屜（自訂 % localStorage 持久化、複利加總摘要、點一下取消還原與自動解除提示） | currency、ledgerHelpers、userPrefsSchema | CurrencyAmountInput | 否 |
 | shared/ModalProjectDateHeader.vue | 176 | 三大記帳／結算彈窗共用頂部標頭（左日期膠囊與展開日期／時間列、中模式切換／編輯標題、右關閉鈕與首頁目標專案切換器） | ledgerHelpers、EntryModeSelector | ProjectExpenseModal、SettlementPaymentModal、PoolCollectModal | 否 |
-| ProjectShareModal.vue | 645 | 啟用共享、邀請連結、認領成員（全數經 Store 封裝） | store、useClipboardShare | App（lazy） | 是 |
+| ProjectShareModal.vue | 519 | 共享彈窗容器、Firebase 設定、啟用共享、即時連線狀態卡與停止同步（全數經 Store 封裝；邀請連結與成員認領清單已抽至 `share/ShareMemberClaimList.vue`） | store、useConfirm、useModalLayer、MemberAvatar、ShareMemberClaimList | App（lazy） | 否（已拆出 ShareMemberClaimList） |
+| share/ShareMemberClaimList.vue | 233 | 已啟用共享後的專屬邀請連結複製／分享／輪替與本機成員認領／解除綁定清單 | store、useConfirm、useClipboardShare、realtimeSyncEngine、MemberAvatar | ProjectShareModal | 否 |
 | SettlementPaymentModal.vue | 664 | 記錄／編輯還款與跨幣別換算（標題列日期膠囊與首頁專案切換已抽至 `ModalProjectDateHeader`；改經 `settlementRateResolver` 同步結算匯率） | store、currency、ledgerHelpers、ModalProjectDateHeader | App | 否 |
 | PoolCollectModal.vue | 502 | 公費袋批次收款（標題列日期膠囊與首頁專案切換已抽至 `ModalProjectDateHeader`；統一獨立公費袋模式） | store、ledgerHelpers、ModalProjectDateHeader | App（lazy） | 否 |
 | PhotoLightboxModal.vue | 501 | 收據圖片檢視 | useModalLayer | App（lazy） | 否 |
