@@ -43,6 +43,8 @@ export interface CreateProjectPayload {
   defaultSplitMode?: SplitMode
   defaultSplitWeightsByIndex?: number[]
   defaultSplitPercentsByIndex?: number[]
+  startDate?: string
+  endDate?: string
   cardColor?: string
   cardCoverImage?: string
 }
@@ -55,6 +57,8 @@ export interface UpdateProjectPayload {
   defaultSplitPercents?: Record<string, number> | null
   defaultPayerId?: string
   defaultPayerIds?: string[]
+  startDate?: string | null
+  endDate?: string | null
   cardColor?: string | null
   cardCoverImage?: string | null
 }
@@ -212,6 +216,9 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
           )
         : undefined
 
+    const cleanStartDate = payload.startDate?.trim() || undefined
+    const cleanEndDate = payload.endDate?.trim() || undefined
+
     const project: Project = {
       id: generateUuid(),
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -223,6 +230,8 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
       ...(defaultSplitPercents ? { defaultSplitPercents } : {}),
       defaultPayerId: members[0]?.id,
       isActive: true,
+      ...(cleanStartDate ? { startDate: cleanStartDate } : {}),
+      ...(cleanEndDate ? { endDate: cleanEndDate } : {}),
       ...(payload.cardColor ? { cardColor: payload.cardColor } : {}),
       ...(payload.cardCoverImage
         ? { cardCoverImage: payload.cardCoverImage }
@@ -266,6 +275,18 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
         : patch.cardCoverImage !== undefined
           ? patch.cardCoverImage
           : existing.cardCoverImage
+    const nextStartDate =
+      patch.startDate === null
+        ? undefined
+        : patch.startDate !== undefined
+          ? patch.startDate.trim() || undefined
+          : existing.startDate
+    const nextEndDate =
+      patch.endDate === null
+        ? undefined
+        : patch.endDate !== undefined
+          ? patch.endDate.trim() || undefined
+          : existing.endDate
 
     const oldBase = existing.baseCurrency.trim().toUpperCase()
     const nextBase =
@@ -298,6 +319,8 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
       nextName !== existing.name ||
       baseCurrencyChanged ||
       defaultSplitPresetChanged ||
+      nextStartDate !== existing.startDate ||
+      nextEndDate !== existing.endDate ||
       nextCardColor !== existing.cardColor ||
       nextCardCoverImage !== existing.cardCoverImage
     const now = Date.now()
@@ -331,6 +354,8 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
       ...(nextDefaultPayerIds && nextDefaultPayerIds.length > 0
         ? { defaultPayerIds: nextDefaultPayerIds }
         : { defaultPayerIds: undefined }),
+      startDate: nextStartDate,
+      endDate: nextEndDate,
       cardColor: nextCardColor,
       cardCoverImage: nextCardCoverImage,
       members: existing.members.map((m) => ({ ...m })),

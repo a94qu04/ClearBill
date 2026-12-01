@@ -7,8 +7,17 @@ export interface ProjectMemberLike {
   id: string
   name: string
   avatarColor?: string
+  avatarText?: string
   avatarImage?: string
   isPool?: boolean
+}
+
+export interface ProjectOwnerContext<T extends ProjectMemberLike> {
+  members: T[]
+  defaultPayerId?: string
+  syncMeta?: {
+    myMemberId?: string
+  }
 }
 
 export function getHumanMembers<T extends ProjectMemberLike>(proj: {
@@ -16,6 +25,67 @@ export function getHumanMembers<T extends ProjectMemberLike>(proj: {
 }): T[] {
   const humans = proj.members.filter((m) => !m.isPool)
   return humans.length > 0 ? humans : proj.members
+}
+
+/**
+ * 解析專案所有人（本裝置認領成員優先，其次為真人預設墊付人，最後回退至第一位真人成員）
+ */
+export function resolveProjectOwnerMemberId<T extends ProjectMemberLike>(
+  proj: ProjectOwnerContext<T>,
+): string | undefined {
+  const humans = getHumanMembers(proj)
+  if (humans.length === 0) return undefined
+  const humanIds = new Set(humans.map((m) => m.id))
+  const myMemberId = proj.syncMeta?.myMemberId
+  if (myMemberId && humanIds.has(myMemberId)) {
+    return myMemberId
+  }
+  if (proj.defaultPayerId && humanIds.has(proj.defaultPayerId)) {
+    return proj.defaultPayerId
+  }
+  return humans[0]?.id
+}
+
+/**
+ * 將真人成員依「專案所有人置頂第一位」排序，供首頁與專案主卡頭像列統一顯示
+ */
+export function getOrderedHumanMembersForCard<T extends ProjectMemberLike>(
+  proj: ProjectOwnerContext<T>,
+): { members: T[]; ownerId: string | undefined } {
+  const humans = getHumanMembers(proj)
+  const ownerId = resolveProjectOwnerMemberId(proj)
+  if (!ownerId) {
+    return { members: humans, ownerId: undefined }
+  }
+  const ownerIdx = humans.findIndex((m) => m.id === ownerId)
+  if (ownerIdx <= 0) {
+    return { members: humans, ownerId }
+  }
+  const owner = humans[ownerIdx]
+  const rest = humans.filter((_, idx) => idx !== ownerIdx)
+  return { members: [owner, ...rest], ownerId }
+}
+
+/**
+ * 格式化專案時間區段（YYYY-MM-DD → 精簡 YYYY/MM/DD 區間顯示）
+ */
+export function formatProjectDateRange(
+  startDate?: string,
+  endDate?: string,
+): string {
+  const start = startDate?.trim() || ''
+  const end = endDate?.trim() || ''
+  if (!start && !end) return ''
+  const formatFull = (iso: string) => iso.replace(/-/g, '/')
+  if (start && end) {
+    if (start === end) return formatFull(start)
+    if (start.slice(0, 4) === end.slice(0, 4)) {
+      return `${formatFull(start)} – ${end.slice(5).replace(/-/g, '/')}`
+    }
+    return `${formatFull(start)} – ${formatFull(end)}`
+  }
+  if (start) return `${formatFull(start)} –`
+  return `– ${formatFull(end)}`
 }
 
 export function getProjectCardStyle(

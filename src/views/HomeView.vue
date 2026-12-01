@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  CalendarDays,
   Cloud,
   GripVertical,
   LayoutGrid,
@@ -14,7 +15,8 @@ import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import TransactionListSection from '@/components/TransactionListSection.vue'
 import {
-  getHumanMembers,
+  formatProjectDateRange,
+  getOrderedHumanMembersForCard,
   getProjectCardStyle,
   hasCustomProjectCardBg,
 } from '@/views/projectCardHelpers'
@@ -257,25 +259,44 @@ defineExpose({
               />
             </div>
             <div
+              v-if="formatProjectDateRange(proj.startDate, proj.endDate)"
+              class="inline-flex items-center gap-1 truncate text-[10px] font-medium tabular-nums"
+              :class="
+                hasCustomProjectCardBg(proj)
+                  ? 'text-white/80'
+                  : 'text-slate-400 dark:text-slate-500'
+              "
+            >
+              <CalendarDays class="h-2.5 w-2.5 shrink-0" />
+              <span class="truncate">
+                {{ formatProjectDateRange(proj.startDate, proj.endDate) }}
+              </span>
+            </div>
+            <div
               class="flex w-full items-center justify-between gap-1.5"
-              :title="getHumanMembers(proj).map((m) => m.name).join('、')"
+              :title="
+                getOrderedHumanMembersForCard(proj)
+                  .members.map((m) => m.name)
+                  .join('、')
+              "
             >
               <div class="flex items-center -space-x-1">
                 <MemberAvatar
-                  v-for="m in getHumanMembers(proj).slice(0, 4)"
+                  v-for="(m, mIdx) in getOrderedHumanMembersForCard(proj).members.slice(0, 4)"
                   :key="m.id"
                   :name="m.name"
                   :color="m.avatarColor"
                   :text="m.avatarText"
                   :image="m.avatarImage"
-                  size="xxs"
+                  :size="mIdx === 0 ? 'sm' : 'xxs'"
+                  :class="mIdx === 0 ? 'z-10' : ''"
                   ring
                 />
                 <span
-                  v-if="getHumanMembers(proj).length > 4"
+                  v-if="getOrderedHumanMembersForCard(proj).members.length > 4"
                   class="inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-slate-200 px-1 text-[8px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-900"
                 >
-                  +{{ getHumanMembers(proj).length - 4 }}
+                  +{{ getOrderedHumanMembersForCard(proj).members.length - 4 }}
                 </span>
               </div>
               <span
@@ -286,11 +307,24 @@ defineExpose({
                     : 'text-slate-400 dark:text-slate-500'
                 "
               >
-                {{ t('project.memberCount', { count: getHumanMembers(proj).length }) }}
+                {{
+                  t('project.memberCount', {
+                    count: getOrderedHumanMembersForCard(proj).members.length,
+                  })
+                }}
               </span>
             </div>
           </button>
         </div>
+
+        <!-- 專案小卡旁虛線新增專案框 -->
+        <button
+          type="button"
+          class="flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white/50 px-3 py-3 text-xs font-bold text-slate-500 transition hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#1C1C1E]/50 dark:text-slate-400 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400"
+          @click="emit('openCreateProject')"
+        >
+          <span>{{ t('home.addProjectCard') }}</span>
+        </button>
       </div>
 
       <!-- 手機超過 4 個（或平板以上超過 6 個）專案時於卡片下方給明確入口，避免以為專案不見 -->

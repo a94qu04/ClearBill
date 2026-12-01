@@ -22,15 +22,15 @@
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
 | src/main.ts | 43 | 建立 App、Pinia、i18n | App.vue、i18n、ledgerStore | — |
-| src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 652 行） | main、SettingsProfileSection |
-| src/App.vue | 908 | 根殼層：導覽列、Toast 與連刪復原、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
+| src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 710 行） | main、SettingsProfileSection |
+| src/App.vue | 954 | 根殼層：導覽列、Toast 與連刪復原、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
 ### 2.2 Store（依領域拆分，由 `ledgerStore` 門面組合）
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
 | src/stores/ledgerStore.ts | 607 | 純門面組合 Store（保留對外 132+ API）：核心響應式狀態、專案／結算衍生 Computed 與 9 個領域子模組橋接 | ledgerSchema、settleUpEngine、memberLedger、plainClone、actorIdentityService、9 個子模組 | main、App、13 個元件 |
-| src/stores/ledgerCrudActions.ts | 1044 | 專案 CRUD 與排序、成員管理（身份綁定、改名連動與 0 元分攤清理）與拆帳分組動作工廠 | normalVaultDb、ledgerSchema、ledgerHelpers、memberBinding、userPrefsStore | ledgerStore |
+| src/stores/ledgerCrudActions.ts | 1069 | 專案 CRUD（含時間區段）與排序、成員管理（身份綁定、改名連動與 0 元分攤清理）與拆帳分組動作工廠 | normalVaultDb、ledgerSchema、ledgerHelpers、memberBinding、userPrefsStore | ledgerStore |
 | src/stores/ledgerTxActions.ts | 362 | 交易 CRUD（含 `feeBreakdown` 與拆帳守恆檢查）、還款記錄與上次幣別／拆帳記憶查詢 | normalVaultDb、ledgerSchema、splitInvariant、userPrefsStore | ledgerStore |
 | src/stores/ledgerPersistenceActions.ts | 499 | IndexedDB 啟動遷移與異常隔離、範例旅遊帳本建立、儲存量統計與備份匯出入合併 | normalVaultDb、ledgerSchema、userPrefsSchema、migrationEngine、backupMergeEngine | ledgerStore |
 | src/stores/userPrefsStore.ts | 614 | 使用者偏好、幣別與分類管理、匯率記憶／即時匯率快取、上次拆帳記憶與個人檔案 | ledgerSchema、userPrefsSchema、ledgerHelpers、categoryIcons、exchangeRateService | ledgerStore、ledgerCrudActions、settlementViewStore、realtimeSyncStore |
@@ -79,7 +79,7 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| schemas/ledgerSchema.ts | 288 | 帳本核心 Zod Schema（交易、拆帳、專案、同步中繼、備份與快速入帳） | zod | 幾乎全部 |
+| schemas/ledgerSchema.ts | 317 | 帳本核心 Zod Schema（交易、拆帳、專案含時間區段、同步中繼、備份與快速入帳） | zod | 幾乎全部 |
 | schemas/userPrefsSchema.ts | 611 | `localStorage` 與快取之 Zod Schema 與欄位級容錯解析 | zod、ledgerSchema、categoryIcons、settlementRateResolver | ledgerStore、exchangeRateService、googleAuthService、CurrencyAmountInput |
 | db/normalVaultDb.ts | 134 | Dexie v2（projects/transactions/syncOutbox）、寫入前 Zod 驗證與 Outbox 條件刪除 | ledgerSchema | ledgerStore |
 | services/firestoreSyncService.ts | 470 | Firebase 動態載入、發布／加入／推送與 `onSnapshot` 即時監聽 | migrationEngine、realtimeSyncEngine | realtimeSyncStore |
@@ -103,10 +103,10 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| views/HomeView.vue | 368 | 首頁專案卡片網格、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、currency、projectCardHelpers、MemberAvatar、TransactionListSection | App |
-| views/ProjectCreateView.vue | 462 | 建立分帳專案：基本設定、快速新增幣別、成員複製、封面上傳與離頁確認 | ledgerStore、imageCompressor、useConfirm、projectCardHelpers、CurrencyQuickAddPicker | App |
-| views/ProjectView.vue | 396 | 專案工作區：頂部資訊主卡、三分頁切換（明細／結算／設定）與浮動記帳鈕 | ledgerStore、currency、projectCardHelpers、MemberAvatar、TransactionListSection、ProjectSettleTab、ProjectSettingsTab | App |
-| views/projectCardHelpers.ts | 43 | 專案卡片樣式、自訂背景判定與真人成員過濾輔助函式 | — | HomeView、ProjectCreateView、ProjectView |
+| views/HomeView.vue | 392 | 首頁專案卡片網格（含所有人放大頭像、日期區段、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、currency、projectCardHelpers、MemberAvatar、TransactionListSection | App |
+| views/ProjectCreateView.vue | 612 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、封面上傳與離頁確認 | ledgerStore、imageCompressor、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、ProjectDateRangeInput | App |
+| views/ProjectView.vue | 441 | 專案工作區：頂部資訊主卡（右上同步膠囊、所有人放大頭像、日期區段）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、currency、projectCardHelpers、MemberAvatar、TransactionListSection、ProjectSettleTab | App |
+| views/projectCardHelpers.ts | 113 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序與時間區段格式化 | — | HomeView、ProjectCreateView、ProjectView |
 
 ### 2.7 Components
 
@@ -136,7 +136,10 @@
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
 | TransactionListSection.vue | 702 | 交易明細清單與展開詳情卡片 UI | store、currency、useTxFilters、TxFilterBar | HomeView、ProjectView |
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection |
-| ProjectSettingsTab.vue | 716 | 專案基本資訊、封面背景、預設拆帳草稿與單專案備份／封存／刪除 | store、platform/imageCompressor、platform/download、ProjectMemberManager | ProjectView |
+| ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
+| ProjectSettingsTab.vue | 641 | 專案基本資訊（含時間區段）、封面背景與預設拆帳草稿協調容器 | store、platform/imageCompressor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
+| settings/ProjectDateRangeInput.vue | 115 | 專案時間區段（開始日、結束日）輸入與日期區間防呆元件 | — | ProjectCreateView、ProjectSettingsTab |
+| settings/ProjectDataActionsSection.vue | 126 | 單一專案本地 JSON 備份下載與刪除全部明細操作區 | store、useConfirm、ledgerHelpers、platform/download | ProjectSettingsTab |
 | settings/ProjectMemberManager.vue | 821 | 專案成員新增、行內編輯、身份綁定、刪除與預設拆帳／預設墊付人設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab |
 | ProjectDefaultSplitEditor.vue | 162 | 專案預設「按份數比例／按百分比」各成員設定編輯器 | ledgerSchema | ProjectCreateView |
 | CurrencyAmountInput.vue | 474 | 金額輸入與四則算式求值（`=` 回填與向上浮動算式列） | expressionEvaluator、currency、FeeAddonPopover | PoolCollect、ProjectExpense、QuickSplit、SettlementPayment |

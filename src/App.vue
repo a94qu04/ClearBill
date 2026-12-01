@@ -55,6 +55,9 @@ const PhotoLightboxModal = defineAsyncComponent(
 const PoolCollectModal = defineAsyncComponent(
   () => import('@/components/PoolCollectModal.vue'),
 )
+const ProjectSettingsModal = defineAsyncComponent(
+  () => import('@/components/ProjectSettingsModal.vue'),
+)
 const ProjectShareModal = defineAsyncComponent(
   () => import('@/components/ProjectShareModal.vue'),
 )
@@ -77,6 +80,7 @@ const projectTab = ref<ProjectTab>('expenses')
 const settingsOpen = ref(false)
 const settingsInitialTab = ref<SettingsTab>('profile')
 const allProjectsSheetOpen = ref(false)
+const projectSettingsModalOpen = ref(false)
 const shareModalOpen = ref(false)
 const poolCollectModalOpen = ref(false)
 const editingPoolTx = ref<Transaction | null>(null)
@@ -829,6 +833,7 @@ onBeforeUnmount(() => {
         v-model:active-tab="projectTab"
         :project="store.activeProject"
         @open-share="shareModalOpen = true"
+        @open-settings="projectSettingsModalOpen = true"
         @open-pool-collect="openPoolCollectModal"
         @open-add-expense="openAddProjectExpenseSheet"
         @record-payment="openRecordSettlementModal"
@@ -837,7 +842,6 @@ onBeforeUnmount(() => {
         @delete-tx="handleDeleteTransaction"
         @delete-tx-batch="handleDeleteTransactionsBatch"
         @preview-photos="openPhotoLightbox"
-        @project-deleted="handleProjectDeleted"
         @toast="showToast($event)"
       />
     </main>
@@ -914,6 +918,15 @@ onBeforeUnmount(() => {
       :photos="previewPhotos"
       :initial-index="previewPhotoIndex"
       @close="closePhotoLightbox"
+    />
+
+    <!-- 專案成員與設定獨立視窗 -->
+    <ProjectSettingsModal
+      :open="projectSettingsModalOpen"
+      :project="store.activeProject"
+      @close="projectSettingsModalOpen = false"
+      @project-deleted="handleProjectDeleted"
+      @toast="showToast($event)"
     />
 
     <!-- 多人即時協作共享與邀請彈窗 -->

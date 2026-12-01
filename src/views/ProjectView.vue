@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Archive,
+  CalendarDays,
   Check,
   ChevronDown,
   CloudOff,
@@ -16,14 +17,14 @@ import type { Project, ProjectMember, Transaction } from '@/schemas/ledgerSchema
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import ProjectSettleTab from '@/components/ProjectSettleTab.vue'
-import ProjectSettingsTab from '@/components/ProjectSettingsTab.vue'
 import TransactionListSection from '@/components/TransactionListSection.vue'
 import {
-  getHumanMembers,
+  formatProjectDateRange,
+  getOrderedHumanMembersForCard,
   getProjectCardStyle,
 } from '@/views/projectCardHelpers'
 
-export type ProjectTab = 'expenses' | 'settle' | 'settings'
+export type ProjectTab = 'expenses' | 'settle'
 
 const props = defineProps<{
   project: Project
@@ -33,6 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:activeTab': [tab: ProjectTab]
   openShare: []
+  openSettings: []
   openPoolCollect: []
   openAddExpense: []
   recordPayment: [
@@ -48,7 +50,6 @@ const emit = defineEmits<{
   deleteTx: [id: string]
   deleteTxBatch: [ids: string[]]
   previewPhotos: [payload: { photos: string[]; index: number }]
-  projectDeleted: []
   toast: [message: string]
 }>()
 
@@ -65,13 +66,15 @@ const activeProjectMyMemberId = computed<string | undefined>(() => {
   return props.project.syncMeta?.myMemberId || props.project.defaultPayerId || undefined
 })
 
-/** 當前即時共享專案中本裝置認領的成員（成員若遭遠端移除時安全回傳 null） */
-const activeProjectMyMember = computed(() => {
-  if (props.project.syncMeta?.mode !== 'firestore') return null
-  const myMemberId = props.project.syncMeta.myMemberId
-  if (!myMemberId) return null
-  return props.project.members.find((m) => m.id === myMemberId) ?? null
-})
+/** 專案頂部主卡成員列（專案所有人固定置於第一位並放大顯示） */
+const orderedCardMembers = computed(() =>
+  getOrderedHumanMembersForCard(props.project).members,
+)
+
+/** 專案時間區段顯示文字 */
+const projectDateRangeLabel = computed(() =>
+  formatProjectDateRange(props.project.startDate, props.project.endDate),
+)
 
 /** 當前專案之預設墊付人名單（支援複選多人；向下相容單一 defaultPayerId） */
 const activeProjectDefaultPayers = computed<ProjectMember[]>(() => {
@@ -159,62 +162,39 @@ defineExpose({
         v-if="project.cardCoverImage"
         class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/55 to-slate-950/45"
       />
-      <!-- 第 1 行：累計支出（＋ 已封存徽章） -->
-      <div class="relative z-10 flex items-center justify-between gap-3">
-        <div class="flex items-baseline gap-1.5">
-          <span class="text-[11px] text-slate-300">{{ t('project.totalSpent') }}</span>
-          <span class="text-lg font-extrabold tabular-nums text-emerald-400 sm:text-xl">
-            <MoneyText
-              :amount="activeProjectTotalSpent"
-              :currency="project.baseCurrency"
-            />
-          </span>
+      <!-- 第 1 行：累計支出與專案期間（靠左）＋ 已封存徽章與同步狀態膠囊按鈕（靠右上） -->
+      <div class="relative z-10 flex items-start justify-between gap-2.5">
+        <div class="min-w-0 space-y-0.5">
+          <div class="flex flex-wrap items-baseline gap-1.5">
+            <span class="text-[11px] text-slate-300">{{ t('project.totalSpent') }}</span>
+            <span class="text-lg font-extrabold tabular-nums text-emerald-400 sm:text-xl">
+              <MoneyText
+                :amount="activeProjectTotalSpent"
+                :currency="project.baseCurrency"
+              />
+            </span>
+          </div>
+          <div
+            v-if="projectDateRangeLabel"
+            class="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-slate-300/90"
+          >
+            <CalendarDays class="h-3 w-3 shrink-0 text-emerald-400/90" />
+            <span>{{ projectDateRangeLabel }}</span>
+          </div>
         </div>
-        <span
-          v-if="project.isArchived"
-          class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
-        >
-          <Archive class="h-3 w-3" />
-          <span>{{ t('project.archivedBadge') }}</span>
-        </span>
-      </div>
 
-      <!-- 第 2 行：成員／即時共享（靠左）＋ 公費餘額與優先墊付（靠右）＋ 右下角成員與設定（⋯） -->
-      <div class="relative z-10 flex items-end justify-between gap-2 border-t border-white/10 pt-2">
-        <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
-          <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <button
-              type="button"
-              :title="getHumanMembers(project).map((m) => m.name).join('、')"
-              class="inline-flex items-center gap-1.5 rounded-full text-[11px] font-medium text-emerald-400 transition hover:opacity-90"
-              @click="emit('update:activeTab', 'settings')"
-            >
-              <span class="inline-flex items-center -space-x-1">
-                <MemberAvatar
-                  v-for="m in getHumanMembers(project).slice(0, 6)"
-                  :key="m.id"
-                  :name="m.name"
-                  :color="m.avatarColor"
-                  :text="m.avatarText"
-                  :image="m.avatarImage"
-                  size="xs"
-                  ring
-                />
-                <span
-                  v-if="getHumanMembers(project).length > 6"
-                  class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
-                >
-                  +{{ getHumanMembers(project).length - 6 }}
-                </span>
-              </span>
-              <span>
-                {{ t('project.memberCount', { count: getHumanMembers(project).length }) }}
-              </span>
-            </button>
+        <div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          <span
+            v-if="project.isArchived"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+          >
+            <Archive class="h-3 w-3" />
+            <span>{{ t('project.archivedBadge') }}</span>
+          </span>
 
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition"
             :class="
               project.syncMeta?.mode === 'firestore'
                 ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
@@ -246,23 +226,43 @@ defineExpose({
               <span>{{ t('realtime.entryInviteButton') }}</span>
             </template>
           </button>
-
-          <span
-            v-if="activeProjectMyMember"
-            class="inline-flex max-w-[110px] items-center gap-1 truncate text-[11px] text-slate-300"
-          >
-            <MemberAvatar
-              :name="activeProjectMyMember.name"
-              :color="activeProjectMyMember.avatarColor"
-              :text="activeProjectMyMember.avatarText"
-              :image="activeProjectMyMember.avatarImage"
-              size="xxs"
-            />
-            <span class="truncate">
-              {{ activeProjectMyMember.name }}
-            </span>
-          </span>
         </div>
+      </div>
+
+      <!-- 第 2 行：成員圓圈列（專案所有人放第一位放大）＋ 公費餘額與優先墊付（靠右）＋ 右下角成員與設定（⋯） -->
+      <div class="relative z-10 flex items-end justify-between gap-2 border-t border-white/10 pt-2">
+        <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <button
+              type="button"
+              :title="orderedCardMembers.map((m) => m.name).join('、')"
+              class="inline-flex items-center gap-1.5 rounded-full text-[11px] font-medium text-emerald-400 transition hover:opacity-90"
+              @click="emit('openSettings')"
+            >
+              <span class="inline-flex items-center -space-x-1">
+                <MemberAvatar
+                  v-for="(m, mIdx) in orderedCardMembers.slice(0, 6)"
+                  :key="m.id"
+                  :name="m.name"
+                  :color="m.avatarColor"
+                  :text="m.avatarText"
+                  :image="m.avatarImage"
+                  :size="mIdx === 0 ? 'sm' : 'xs'"
+                  :class="mIdx === 0 ? 'z-10' : ''"
+                  ring
+                />
+                <span
+                  v-if="orderedCardMembers.length > 6"
+                  class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
+                >
+                  +{{ orderedCardMembers.length - 6 }}
+                </span>
+              </span>
+              <span>
+                {{ t('project.memberCount', { count: orderedCardMembers.length }) }}
+              </span>
+            </button>
+          </div>
 
         <!-- 拆分後的兩個獨立輕量化膠囊：公費餘額狀態標籤 ＋ 優先墊付可切換設定按鈕 -->
         <div class="ml-auto flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -351,18 +351,13 @@ defineExpose({
         </div>
         </div>
 
-        <!-- 小卡右下角「⋯」：成員與設定入口 -->
+        <!-- 小卡右下角「⋯」：另開成員與設定視窗 -->
         <button
           type="button"
           :aria-label="t('project.tabSettings')"
           :title="t('project.tabSettings')"
-          class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition active:scale-95"
-          :class="
-            activeTab === 'settings'
-              ? 'bg-emerald-500/25 text-emerald-300 ring-1 ring-emerald-400/50'
-              : 'bg-white/10 text-slate-200 hover:bg-white/20'
-          "
-          @click="emit('update:activeTab', 'settings')"
+          class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 active:scale-95"
+          @click="emit('openSettings')"
         >
           <MoreHorizontal class="h-3.5 w-3.5" />
         </button>
@@ -370,10 +365,10 @@ defineExpose({
     </section>
 
     <nav
-      class="grid grid-cols-3 rounded-xl bg-black/[0.06] p-1 text-xs font-semibold dark:bg-[#1C1C1E]"
+      class="grid grid-cols-2 rounded-xl bg-black/[0.06] p-1 text-xs font-semibold dark:bg-[#1C1C1E]"
     >
       <button
-        v-for="tab in (['expenses', 'settle', 'settings'] as const)"
+        v-for="tab in (['expenses', 'settle'] as const)"
         :key="tab"
         type="button"
         class="rounded-lg py-2 transition"
@@ -384,13 +379,7 @@ defineExpose({
         "
         @click="emit('update:activeTab', tab)"
       >
-        {{
-          tab === 'expenses'
-            ? t('project.tabExpenses')
-            : tab === 'settle'
-              ? t('project.tabSettle')
-              : t('project.tabSettings')
-        }}
+        {{ tab === 'expenses' ? t('project.tabExpenses') : t('project.tabSettle') }}
       </button>
     </nav>
 
@@ -428,14 +417,6 @@ defineExpose({
       @inspect-member="handleInspectMemberInExpenses"
       @delete-settlement="emit('deleteTx', $event)"
       @delete-settlements-batch="emit('deleteTxBatch', $event)"
-      @toast="emit('toast', $event)"
-    />
-
-    <!-- 分頁 C：成員與專案設定 -->
-    <ProjectSettingsTab
-      v-else-if="activeTab === 'settings'"
-      :project="project"
-      @project-deleted="emit('projectDeleted')"
       @toast="emit('toast', $event)"
     />
 

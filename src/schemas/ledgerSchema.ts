@@ -220,6 +220,10 @@ export const ProjectSchema = z.object({
   defaultPayerIds: z.array(z.string().trim().min(1)).optional(),
   isActive: z.boolean().default(true),
   isArchived: z.boolean().optional(),
+  /** 選填：專案開始日期（YYYY-MM-DD） */
+  startDate: IsoDateSchema.optional(),
+  /** 選填：專案結束日期（YYYY-MM-DD） */
+  endDate: IsoDateSchema.optional(),
   /** 選填：專案小卡自訂背景色（Hex 色碼） */
   cardColor: z.string().trim().max(32).optional(),
   /** 選填：專案小卡自訂封面照片（16:9 輕量壓縮 Data URL） */

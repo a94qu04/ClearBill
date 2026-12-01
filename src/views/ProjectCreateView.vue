@@ -10,6 +10,7 @@ import {
 import { compressCoverImageFileToDataUrl } from '@/platform/imageCompressor'
 import type { SplitMode } from '@/schemas/ledgerSchema'
 import CurrencyQuickAddPicker from '@/components/CurrencyQuickAddPicker.vue'
+import ProjectDateRangeInput from '@/components/settings/ProjectDateRangeInput.vue'
 import ProjectDefaultSplitEditor, {
   type DefaultSplitMemberItem,
 } from '@/components/ProjectDefaultSplitEditor.vue'
@@ -35,6 +36,8 @@ const projectMembersList = ref<string[]>([])
 const newProjectMemberInput = ref('')
 const defaultWeightsMap = ref<Record<string, number>>({})
 const defaultPercentsMap = ref<Record<string, number | null>>({})
+const projectStartDate = ref('')
+const projectEndDate = ref('')
 const projectCardColor = ref<string | undefined>(undefined)
 const projectCardCoverImage = ref<string | undefined>(undefined)
 const projectFormError = ref('')
@@ -128,6 +131,8 @@ function captureSnapshot(): string {
     percents: defaultPercentsMap.value,
     members: projectMembersList.value,
     pendingMemberInput: newProjectMemberInput.value.trim(),
+    startDate: projectStartDate.value,
+    endDate: projectEndDate.value,
     cardColor: projectCardColor.value ?? null,
     cardCoverImage: projectCardCoverImage.value ?? null,
   })
@@ -145,6 +150,8 @@ function resetForm() {
   ]
   handleResetDefaultSplitEqual()
   newProjectMemberInput.value = ''
+  projectStartDate.value = ''
+  projectEndDate.value = ''
   projectCardColor.value = undefined
   projectCardCoverImage.value = undefined
   createNewCurrencyOpen.value = false
@@ -309,6 +316,15 @@ async function handleCreateProject() {
     defaultSplitPercentsByIndex = percents
   }
 
+  if (
+    projectStartDate.value &&
+    projectEndDate.value &&
+    projectEndDate.value < projectStartDate.value
+  ) {
+    projectFormError.value = t('validation.dateRangeInvalid')
+    return
+  }
+
   try {
     await store.createProject({
       name: trimmedName,
@@ -317,6 +333,8 @@ async function handleCreateProject() {
       defaultSplitMode: projectDefaultSplitMode.value,
       defaultSplitWeightsByIndex,
       defaultSplitPercentsByIndex,
+      startDate: projectStartDate.value || undefined,
+      endDate: projectEndDate.value || undefined,
       cardColor: projectCardColor.value,
       cardCoverImage: projectCardCoverImage.value,
     })
@@ -348,6 +366,12 @@ defineExpose({
             class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
         </div>
+
+        <!-- 專案時間區段（選填：開始日、結束日） -->
+        <ProjectDateRangeInput
+          v-model:start-date="projectStartDate"
+          v-model:end-date="projectEndDate"
+        />
 
         <div class="grid grid-cols-2 gap-3">
           <div>
