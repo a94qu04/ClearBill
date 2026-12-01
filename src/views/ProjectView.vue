@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   CloudOff,
+  MoreHorizontal,
   Plus,
   Users,
   Wallet,
@@ -158,21 +159,9 @@ defineExpose({
         v-if="project.cardCoverImage"
         class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/55 to-slate-950/45"
       />
-      <!-- 第 1 行：專案名稱 ＋ 累計支出（緊湊單行，避免過高擠壓下方內容） -->
+      <!-- 第 1 行：累計支出（＋ 已封存徽章） -->
       <div class="relative z-10 flex items-center justify-between gap-3">
-        <div class="flex min-w-0 items-center gap-2">
-          <h1 class="truncate text-base font-bold tracking-tight sm:text-lg">
-            {{ project.name }}
-          </h1>
-          <span
-            v-if="project.isArchived"
-            class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
-          >
-            <Archive class="h-3 w-3" />
-            <span>{{ t('project.archivedBadge') }}</span>
-          </span>
-        </div>
-        <div class="flex shrink-0 items-baseline gap-1.5 text-right">
+        <div class="flex items-baseline gap-1.5">
           <span class="text-[11px] text-slate-300">{{ t('project.totalSpent') }}</span>
           <span class="text-lg font-extrabold tabular-nums text-emerald-400 sm:text-xl">
             <MoneyText
@@ -181,40 +170,47 @@ defineExpose({
             />
           </span>
         </div>
+        <span
+          v-if="project.isArchived"
+          class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+        >
+          <Archive class="h-3 w-3" />
+          <span>{{ t('project.archivedBadge') }}</span>
+        </span>
       </div>
 
-      <!-- 第 2 行：成員／記帳幣別／即時共享（靠左）＋ 公費餘額與優先墊付獨立標籤（靠右） -->
-      <div class="relative z-10 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 border-t border-white/10 pt-2">
-        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <button
-            type="button"
-            :title="getHumanMembers(project).map((m) => m.name).join('、')"
-            class="inline-flex items-center gap-1.5 rounded-full text-[11px] font-medium text-emerald-400 transition hover:opacity-90"
-            @click="emit('update:activeTab', 'settings')"
-          >
-            <span class="inline-flex items-center -space-x-1">
-              <MemberAvatar
-                v-for="m in getHumanMembers(project).slice(0, 6)"
-                :key="m.id"
-                :name="m.name"
-                :color="m.avatarColor"
-                :text="m.avatarText"
-                :image="m.avatarImage"
-                size="xs"
-                ring
-              />
-              <span
-                v-if="getHumanMembers(project).length > 6"
-                class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
-              >
-                +{{ getHumanMembers(project).length - 6 }}
+      <!-- 第 2 行：成員／即時共享（靠左）＋ 公費餘額與優先墊付（靠右）＋ 右下角成員與設定（⋯） -->
+      <div class="relative z-10 flex items-end justify-between gap-2 border-t border-white/10 pt-2">
+        <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <button
+              type="button"
+              :title="getHumanMembers(project).map((m) => m.name).join('、')"
+              class="inline-flex items-center gap-1.5 rounded-full text-[11px] font-medium text-emerald-400 transition hover:opacity-90"
+              @click="emit('update:activeTab', 'settings')"
+            >
+              <span class="inline-flex items-center -space-x-1">
+                <MemberAvatar
+                  v-for="m in getHumanMembers(project).slice(0, 6)"
+                  :key="m.id"
+                  :name="m.name"
+                  :color="m.avatarColor"
+                  :text="m.avatarText"
+                  :image="m.avatarImage"
+                  size="xs"
+                  ring
+                />
+                <span
+                  v-if="getHumanMembers(project).length > 6"
+                  class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
+                >
+                  +{{ getHumanMembers(project).length - 6 }}
+                </span>
               </span>
-            </span>
-            <span>
-              {{ t('project.memberCount', { count: getHumanMembers(project).length }) }}
-              · {{ t('project.baseCurrencyBadge', { currency: project.baseCurrency }) }}
-            </span>
-          </button>
+              <span>
+                {{ t('project.memberCount', { count: getHumanMembers(project).length }) }}
+              </span>
+            </button>
 
           <button
             type="button"
@@ -353,6 +349,23 @@ defineExpose({
             />
           </button>
         </div>
+        </div>
+
+        <!-- 小卡右下角「⋯」：成員與設定入口 -->
+        <button
+          type="button"
+          :aria-label="t('project.tabSettings')"
+          :title="t('project.tabSettings')"
+          class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition active:scale-95"
+          :class="
+            activeTab === 'settings'
+              ? 'bg-emerald-500/25 text-emerald-300 ring-1 ring-emerald-400/50'
+              : 'bg-white/10 text-slate-200 hover:bg-white/20'
+          "
+          @click="emit('update:activeTab', 'settings')"
+        >
+          <MoreHorizontal class="h-3.5 w-3.5" />
+        </button>
       </div>
     </section>
 

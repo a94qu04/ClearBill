@@ -586,16 +586,17 @@ onBeforeUnmount(() => {
     >
       <div class="mx-auto flex h-13 max-w-xl items-center justify-between gap-2 px-4 py-2 md:max-w-3xl lg:max-w-5xl">
         <div class="flex min-w-0 items-center gap-2">
-          <!-- 專案工作區：簡潔返回鍵（不與下方卡片重複專案標題） -->
+          <!-- 專案工作區：返回鍵（以專案名稱取代「返回」） -->
           <button
             v-if="activeView === 'project_workspace'"
             type="button"
             :aria-label="t('home.backToHome')"
-            class="-ml-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold text-emerald-600 transition hover:bg-black/[0.05] active:scale-95 dark:text-emerald-400 dark:hover:bg-white/10"
+            :title="topBarTitle"
+            class="-ml-1 inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 text-sm font-bold text-slate-900 transition hover:bg-black/[0.05] active:scale-95 dark:text-white dark:hover:bg-white/10"
             @click="requestNavigateHome"
           >
-            <ArrowLeft class="h-4 w-4" />
-            <span>{{ t('home.backToHome') }}</span>
+            <ArrowLeft class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span class="truncate">{{ topBarTitle }}</span>
           </button>
 
           <!-- 建立專案頁：返回鍵 + 標題 -->
