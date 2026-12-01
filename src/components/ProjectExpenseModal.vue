@@ -2,13 +2,10 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  Calendar,
   Camera,
   ChevronRight,
-  Clock,
   Loader2,
   Wallet,
-  X,
 } from 'lucide-vue-next'
 import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
@@ -19,8 +16,6 @@ import { calculateSettleUp } from '@/core/settleUpEngine'
 import { compressImageFileToDataUrl } from '@/platform/imageCompressor'
 import {
   buildOrderedCurrencyOptions,
-  formatCompactHeaderDate,
-  getCurrentTimeHHmm,
   getSuggestedExchangeRate,
   getTodayIso,
 } from '@/core/ledgerHelpers'
@@ -33,13 +28,14 @@ import type {
   Transaction,
 } from '@/schemas/ledgerSchema'
 import CurrencyAmountInput from '@/components/CurrencyAmountInput.vue'
-import EntryModeSelector, { type EntryMode } from '@/components/EntryModeSelector.vue'
+import type { EntryMode } from '@/components/EntryModeSelector.vue'
 import ExpenseCategoryPicker from '@/components/expense/ExpenseCategoryPicker.vue'
 import ExpenseExchangeRatePanel from '@/components/expense/ExpenseExchangeRatePanel.vue'
 import ExpenseReceiptSection from '@/components/expense/ExpenseReceiptSection.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import QuickSplitPanel from '@/components/QuickSplitPanel.vue'
+import ModalProjectDateHeader from '@/components/shared/ModalProjectDateHeader.vue'
 
 interface Props {
   open: boolean
@@ -105,10 +101,6 @@ const isCompressingImages = ref(false)
 let formSessionId = 0
 const initialSnapshot = ref('')
 const snapshotReady = ref(false)
-
-const headerDateLabel = computed(() =>
-  formatCompactHeaderDate(date.value, getTodayIso(), t('project.todayShort'), time.value),
-)
 
 /** 收合拆帳面板時顯示的結構化摘要（墊付人與分攤人員各自獨立顯示） */
 const splitSummaryMeta = computed(() => {
@@ -925,73 +917,21 @@ async function handleSubmit(continueAdding = false) {
         <div
           class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-[#0D0D0F] sm:rounded-3xl"
         >
-          <!-- Apple 風格頂部 Sheet 標題列（左日期膠囊、中可切換帳務類型／標題、右關閉） -->
-          <div
-            class="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-black/5 bg-white/90 px-4 py-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95"
-          >
-            <button
-              type="button"
-              :aria-expanded="dateTimePanelExpanded"
-              class="inline-flex max-w-[116px] shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition active:scale-95"
-              :class="
-                dateTimePanelExpanded || date !== getTodayIso() || (time && time !== '00:00')
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
-              "
-              @mousedown.prevent
-              @click="dateTimePanelExpanded = !dateTimePanelExpanded"
-            >
-              <Calendar class="h-3.5 w-3.5 shrink-0" />
-              <span class="truncate tabular-nums">{{ headerDateLabel }}</span>
-            </button>
-            <h2
-              v-if="editingTx"
-              class="truncate text-[15px] font-bold text-slate-900 dark:text-white"
-            >
-              {{ t('project.editExpenseTitle') }}
-            </h2>
-            <EntryModeSelector
-              v-else
-              :model-value="txType"
-              @select="handleEntryModeSelect"
-            />
-            <button
-              type="button"
-              :aria-label="t('settings.close')"
-              class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300"
-              @mousedown.prevent
-              @click.stop="requestClose"
-            >
-              <X class="h-4 w-4" />
-            </button>
-          </div>
-
-          <!-- 展開：日期與時間（緊接標題列下方） -->
-          <div
-            v-if="dateTimePanelExpanded"
-            class="grid shrink-0 grid-cols-1 gap-2 border-b border-black/5 bg-white px-4 py-2.5 dark:border-white/10 dark:bg-[#1C1C1E] sm:grid-cols-2"
-          >
-            <input
-              v-model="date"
-              type="date"
-              class="w-full min-w-0 rounded-xl bg-[#F2F2F7] px-3 py-2 text-xs text-slate-800 dark:bg-[#2C2C2E] dark:text-slate-200"
-            />
-            <div class="flex min-w-0 items-center gap-1.5">
-              <input
-                v-model="time"
-                type="time"
-                class="min-w-0 flex-1 rounded-xl bg-[#F2F2F7] px-2.5 py-2 text-xs text-slate-800 dark:bg-[#2C2C2E] dark:text-slate-200"
-              />
-              <button
-                type="button"
-                class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-emerald-500/15 px-2.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
-                @click="time = getCurrentTimeHHmm()"
-              >
-                <Clock class="h-3.5 w-3.5 shrink-0" />
-                <span>{{ t('daily.useNowTime') }}</span>
-              </button>
-            </div>
-          </div>
+          <ModalProjectDateHeader
+            v-model:date="date"
+            v-model:time="time"
+            v-model:date-expanded="dateTimePanelExpanded"
+            show-time
+            :is-editing="Boolean(editingTx)"
+            :edit-title="t('project.editExpenseTitle')"
+            :entry-mode="txType"
+            :allow-project-switch="allowProjectSwitch"
+            :project-id="project.id"
+            :projects="store.activeProjects"
+            @switch-entry-mode="handleEntryModeSelect"
+            @switch-project="emit('switchProject', $event)"
+            @close="requestClose"
+          />
 
           <!-- 中間可捲動表單主體（Apple 分組卡片：3 秒一屏記完，進階項目按需展開） -->
           <form
@@ -999,29 +939,6 @@ async function handleSubmit(continueAdding = false) {
             class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
             @submit.prevent="handleSubmit(false)"
           >
-            <!-- 首頁快速記一筆時顯示目標專案並支援即時切換（自動帶入該專案上次幣別與分攤明細） -->
-            <div
-              v-if="allowProjectSwitch && !editingTx && store.activeProjects.length > 0"
-              class="flex items-center justify-between gap-2 rounded-2xl bg-white px-3.5 py-2.5 shadow-sm dark:bg-[#1C1C1E]"
-            >
-              <span class="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {{ t('project.targetProjectLabel') }}
-              </span>
-              <select
-                :value="project.id"
-                class="min-w-0 max-w-[230px] truncate rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-[#2C2C2E] dark:text-white"
-                @change="emit('switchProject', ($event.target as HTMLSelectElement).value)"
-              >
-                <option
-                  v-for="p in store.activeProjects"
-                  :key="p.id"
-                  :value="p.id"
-                >
-                  {{ p.name }} ({{ p.baseCurrency }})
-                </option>
-              </select>
-            </div>
-
             <!-- 分組 1：金額英雄卡 ＋ 單行可展開匯率 -->
             <div class="space-y-2.5 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1C1C1E]">
               <CurrencyAmountInput

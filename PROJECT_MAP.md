@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
-> 產出基準：2026-11-29 細拆記帳／拆帳子元件與低 Token 規範更新。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/` 與 `src/stores/__tests__/`（共 28 個測試檔、214 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 產出基準：2026-12-01 低 Token 瘦身重構階段 2（高頻 UI 元件與重複彈窗標頭拆分：`ModalProjectDateHeader`、`TxFilterBar`、`FeeAddonPopover` 與 `ledgerTxActions`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
+> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/` 與 `src/stores/__tests__/`（共 30 個測試檔、227 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 > 「過肥」判定：≥300 行且承擔 2 種以上職責。
 
 ## 1. 根目錄設定檔與文件
@@ -28,13 +28,16 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 | 過肥/需拆分 |
 |---|---|---|---|---|---|
-| src/stores/ledgerStore.ts | 1876 | **門面組合 Store（完整保留對外 132 API＋Service 封裝動作）**：核心 `projects`/`transactions` 狀態、IndexedDB 載入遷移與異常隔離、專案／成員／交易 CRUD（含選填 `feeBreakdown` 持久化）、範例專案、備份匯入匯出、儲存量統計，並透過 `storeToRefs` 與單向橋接組合下列 6 個領域模組 | normalVaultDb、ledgerSchema、migrationEngine、settleUpEngine、memberLedger、backupMergeEngine、plainClone、6 個子 Store／動作模組 | main、App、13 個元件 | 否（已拆出 6 個領域模組） |
-| src/stores/userPrefsStore.ts | 576 | 使用者偏好（localStorage v2/v1 經 `userPrefsSchema` 驗證）、幣別與分類管理、匯率記憶／快捷匯率、即時參考匯率快取（含 `liveRatesCacheTtlMs`）、上次拆帳記憶與個人檔案 | ledgerSchema、userPrefsSchema、ledgerHelpers、categoryIcons、exchangeRateService | ledgerStore、settlementViewStore、realtimeSyncStore | 否 |
+| src/stores/ledgerStore.ts | 607 | **純門面組合 Store（完整保留對外 132+ API、常數與型別簽章）**：核心 `projects`/`transactions` 響應式狀態、專案／交易／結算衍生 Computed 視圖、`currentActorIdentity` 身份橋接，並透過 `storeToRefs` 與單向依賴注入組合下列 9 個領域子 Store／動作工廠 | ledgerSchema、settleUpEngine、memberLedger、plainClone、actorIdentityService、9 個子 Store／動作工廠 | main、App、13 個元件 | 否（純門面層） |
+| src/stores/ledgerCrudActions.ts | 1044 | 專案 CRUD 與排序、成員管理（含身份綁定／解除綁定、改名連動與 0 元分攤清理）與拆帳分組動作工廠 | normalVaultDb、ledgerSchema、ledgerHelpers、memberBinding、userPrefsStore（常數） | ledgerStore | 否（專案／成員領域專責） |
+| src/stores/ledgerTxActions.ts | 362 | 交易 CRUD（含選填 `feeBreakdown` 持久化與 `assertSplitInvariant` 拆帳守恆檢查）、還款記錄與專案上次幣別／拆帳記憶查詢動作工廠 | normalVaultDb、ledgerSchema、splitInvariant、userPrefsStore（記憶清理） | ledgerStore | 否 |
+| src/stores/ledgerPersistenceActions.ts | 499 | IndexedDB 啟動載入遷移與異常隔離（`initFromIndexedDb`）、儲存持久化狀態、範例旅遊帳本建立（`createDemoProject`）、本機儲存量統計（`storageUsageStats`）與備份匯入／匯出合併（含即時共享專案 Outbox 補排）動作工廠 | normalVaultDb、ledgerSchema、userPrefsSchema、migrationEngine、backupMergeEngine | ledgerStore | 否 |
+| src/stores/userPrefsStore.ts | 614 | 使用者偏好（localStorage v2/v1 經 `userPrefsSchema` 驗證）、幣別與分類管理、匯率記憶／快捷匯率、即時參考匯率快取（含 `liveRatesCacheTtlMs`）、上次拆帳記憶與個人檔案 | ledgerSchema、userPrefsSchema、ledgerHelpers、categoryIcons、exchangeRateService | ledgerStore、ledgerCrudActions、settlementViewStore、realtimeSyncStore | 否 |
 | src/stores/settlementViewStore.ts | 178 | 本機裝置結算視角（結帳幣別、per_tx/live/custom 匯率模式、自訂匯率分桶、舊專案欄位一次性遷移 `migrateLegacyProjectViews`），經 `bindDataSource` 維持單向依賴 | ledgerSchema、settlementRateResolver、userPrefsStore | ledgerStore | 否 |
-| src/stores/googleDriveStore.ts | 330 | Google Drive 跨裝置雙向同步、自動同步排程、dirty 世代追蹤、OAuth Client ID 管理與錯誤碼封裝，經 `bindBackupBridge` 維持零循環依賴 | driveDirtyTracker、googleDriveSync | ledgerStore | 否 |
-| src/stores/realtimeSyncStore.ts | 748 | Firestore 即時協作監聽、Outbox 排程與重試、遠端批次套用、依 projectId 排隊之刪除熔斷佇列、發布／加入／輪替／停止共享與 Firebase 設定／錯誤碼封裝，經 `bindLedgerContext` 維持零循環依賴 | normalVaultDb、outboxFlusher、realtimeSyncEngine、firestoreSyncService、userPrefsStore | ledgerStore | 否 |
-| src/stores/poolActions.ts | 278 | 公費袋動作工廠（`isPoolCollectionTransaction`、`ensureProjectPoolMember`、`togglePreferPoolPayer`、`batchCollectPoolFund`） | normalVaultDb、currency、poolFund | ledgerStore | 否 |
-| src/stores/trashActions.ts | 334 | 軟刪除、批次軟刪除、復原（含連動復原專案與孤兒公費袋補回）、永久刪除與清空回收桶動作工廠 | normalVaultDb、poolFund | ledgerStore | 否 |
+| src/stores/googleDriveStore.ts | 358 | Google Drive 跨裝置雙向同步、自動同步排程、dirty 世代追蹤、OAuth Client ID 管理與錯誤碼封裝，經 `bindBackupBridge` 維持零循環依賴 | driveDirtyTracker、googleDriveSync | ledgerStore | 否 |
+| src/stores/realtimeSyncStore.ts | 819 | Firestore 即時協作監聽、Outbox 排程與重試、遠端批次套用、依 projectId 排隊之刪除熔斷佇列、發布／加入／輪替／停止共享與 Firebase 設定／錯誤碼封裝，經 `bindLedgerContext` 維持零循環依賴 | normalVaultDb、outboxFlusher、realtimeSyncEngine、firestoreSyncService、userPrefsStore | ledgerStore | 否 |
+| src/stores/poolActions.ts | 300 | 公費袋動作工廠（`isPoolCollectionTransaction`、`ensureProjectPoolMember`、`togglePreferPoolPayer`、`batchCollectPoolFund`） | normalVaultDb、currency、poolFund | ledgerStore | 否 |
+| src/stores/trashActions.ts | 354 | 軟刪除、批次軟刪除、復原（含連動復原專案與孤兒公費袋補回）、永久刪除與清空回收桶動作工廠 | normalVaultDb、poolFund | ledgerStore | 否 |
 
 ### 2.3 Core（純 TypeScript 邏輯）
 
@@ -121,7 +124,7 @@
 | settle/MemberStatementPanel.vue | 180 | 單一成員個人對帳明細展開面板（自動捲動視口、複製對帳單、導向明細與編輯） | currency、poolFund、MemberAvatar | ProjectSettleTab | 否 |
 | settle/PoolSummaryCard.vue | 143 | 公費袋餘額卡片、批次收公費入口與最近批次一鍵撤銷確認 | currency、poolFund、useConfirm | ProjectSettleTab | 否 |
 | settle/SettleShareSheet.vue | 138 | Apple Action Sheet 分享與匯出選單（明細開關、文字分享、PNG 長截圖、Excel 匯出） | useModalLayer | ProjectSettleTab | 否 |
-| ProjectExpenseModal.vue | 1154 | 記帳表單協調容器（標題列日期膠囊、存並續記、髒表單保護與重複記帳偵測，已拆出 `expense/*.vue` 三子元件） | store、QuickSplitPanel、CurrencyAmountInput、expense/*.vue、quickIntakeParser、duplicateDetector | App | 否（已拆出匯率／分類／收據子元件） |
+| ProjectExpenseModal.vue | 1218 | 記帳表單協調容器（存並續記、髒表單保護與重複記帳偵測，已拆出 `ModalProjectDateHeader` 與 `expense/*.vue` 三子元件） | store、QuickSplitPanel、CurrencyAmountInput、ModalProjectDateHeader、expense/*.vue、quickIntakeParser、duplicateDetector | App | 否（已拆出標頭／匯率／分類／收據子元件） |
 | expense/ExpenseExchangeRatePanel.vue | 205 | 外幣匯率單行摘要與展開調整面板（即時參考匯率、現金價／刷卡價快捷預設） | CurrencyAmountInput、currency | ProjectExpenseModal | 否 |
 | expense/ExpenseCategoryPicker.vue | 225 | 單行橫滑分類膠囊（滑鼠拖曳／滾輪／左右捲動箭頭）與行內快速新增分類 | CategoryIconBadge | ProjectExpenseModal | 否 |
 | expense/ExpenseReceiptSection.vue | 62 | 收據照片上傳、縮圖預覽、移除與燈箱觸發 | — | ProjectExpenseModal | 否 |
@@ -129,13 +132,16 @@
 | split/MultiPayerEditor.vue | 224 | 單人／多人墊付並排切換、單人快選膠囊與多人墊付金額輸入／補滿剩餘金額子元件 | currency、CurrencyAmountInput、MemberAvatar | QuickSplitPanel | 否 |
 | split/SplitGroupToolbar.vue | 172 | 大團一鍵快選（全選／全不選／反選／僅墊付人）、常用子群組儲存與套用／刪除膠囊列 | — | QuickSplitPanel | 否 |
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數比例步進、百分比、參與均攤勾選與即時分攤金額） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel | 否 |
-| TransactionListSection.vue | 941 | 明細清單與展開詳情 UI（搜尋／篩選／排序／日期分組與小計已抽至 `composables/useTxFilters`） | store、currency、useTxFilters | App | 否（篩選邏輯已抽離） |
+| TransactionListSection.vue | 702 | 明細清單與展開詳情卡片 UI（搜尋／篩選邏輯已抽至 `useTxFilters`，篩選列 UI 已抽至 `tx/TxFilterBar.vue`） | store、currency、useTxFilters、TxFilterBar | App、HomeView、ProjectView | 否（已拆出篩選邏輯與篩選列 UI） |
+| tx/TxFilterBar.vue | 408 | 交易明細頂部搜尋框、專案／成員／類別（複選）／退款／收據多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection | 否 |
 | ProjectSettingsTab.vue | 765 | 專案設定、成員管理、單專案備份 | store、platform/imageCompressor、platform/download、ProjectDefaultSplitEditor | App | 是 |
 | ProjectDefaultSplitEditor.vue | 162 | 專案預設「按份數比例／按百分比(%)」各成員設定編輯器 | ledgerSchema | ProjectCreateView、ProjectSettingsTab | 否 |
-| CurrencyAmountInput.vue | 815 | 金額輸入、四則算式求值（含不完整算式保護與 `=` 回填）、服務費／刷卡費雙向持久化 | expressionEvaluator、ledgerHelpers、userPrefsSchema | PoolCollect、ProjectExpense、QuickSplit、SettlementPayment | 邊界 |
+| CurrencyAmountInput.vue | 474 | 金額輸入與四則算式求值（含不完整算式保護、`=` 回填與窄欄向上浮動算式列；附加費抽屜已抽至 `shared/FeeAddonPopover.vue`） | expressionEvaluator、currency、FeeAddonPopover | PoolCollect、ProjectExpense、QuickSplit、SettlementPayment | 否 |
+| shared/FeeAddonPopover.vue | 470 | 金額服務費與刷卡手續費設定抽屜（自訂 % localStorage 持久化、複利加總摘要、點一下取消還原與自動解除提示） | currency、ledgerHelpers、userPrefsSchema | CurrencyAmountInput | 否 |
+| shared/ModalProjectDateHeader.vue | 176 | 三大記帳／結算彈窗共用頂部標頭（左日期膠囊與展開日期／時間列、中模式切換／編輯標題、右關閉鈕與首頁目標專案切換器） | ledgerHelpers、EntryModeSelector | ProjectExpenseModal、SettlementPaymentModal、PoolCollectModal | 否 |
 | ProjectShareModal.vue | 645 | 啟用共享、邀請連結、認領成員（全數經 Store 封裝） | store、useClipboardShare | App（lazy） | 是 |
-| SettlementPaymentModal.vue | 730 | 記錄／編輯還款、跨幣別換算、標題列日期膠囊與首頁記帳專案切換（改經 `settlementRateResolver` 同步結算匯率） | store、currency、ledgerHelpers | App | 邊界 |
-| PoolCollectModal.vue | 551 | 公費袋批次收款、標題列日期膠囊與首頁記帳專案切換（統一獨立公費袋模式） | store、ledgerHelpers | App（lazy） | 邊界 |
+| SettlementPaymentModal.vue | 664 | 記錄／編輯還款與跨幣別換算（標題列日期膠囊與首頁專案切換已抽至 `ModalProjectDateHeader`；改經 `settlementRateResolver` 同步結算匯率） | store、currency、ledgerHelpers、ModalProjectDateHeader | App | 否 |
+| PoolCollectModal.vue | 502 | 公費袋批次收款（標題列日期膠囊與首頁專案切換已抽至 `ModalProjectDateHeader`；統一獨立公費袋模式） | store、ledgerHelpers、ModalProjectDateHeader | App（lazy） | 否 |
 | PhotoLightboxModal.vue | 501 | 收據圖片檢視 | useModalLayer | App（lazy） | 否 |
 | JoinSharedProjectModal.vue | 366 | 加入共享專案（全數經 Store 封裝） | store | App（lazy） | 否 |
 | AllProjectsModal.vue | 329 | 全部專案清單 | store | App（lazy） | 否 |

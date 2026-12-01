@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Calendar, Check, X } from 'lucide-vue-next'
+import { Check } from 'lucide-vue-next'
 import type { Project, Transaction } from '@/schemas/ledgerSchema'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { useModalLayer } from '@/composables/useModalLayer'
 import {
   buildOrderedCurrencyOptions,
-  formatCompactHeaderDate,
   getTodayIso,
 } from '@/core/ledgerHelpers'
 import CurrencyAmountInput from '@/components/CurrencyAmountInput.vue'
-import EntryModeSelector, { type EntryMode } from '@/components/EntryModeSelector.vue'
+import type { EntryMode } from '@/components/EntryModeSelector.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
+import ModalProjectDateHeader from '@/components/shared/ModalProjectDateHeader.vue'
 
 interface Props {
   open: boolean
@@ -58,10 +58,6 @@ const datePanelExpanded = ref(false)
 const note = ref('')
 const errorText = ref('')
 const isSubmitting = ref(false)
-
-const headerDateLabel = computed(() =>
-  formatCompactHeaderDate(date.value, getTodayIso(), t('project.todayShort')),
-)
 
 /** 依 ISO 日期（YYYY-MM-DD）產出「mm/dd 繳公費」預設項目名稱 */
 function buildDefaultPoolNote(isoDate: string): string {
@@ -311,58 +307,19 @@ async function handleSubmit() {
       <div
         class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-[#0D0D0F] sm:rounded-3xl"
       >
-        <!-- Apple 風格頂部 Sheet 標題列（左日期膠囊、中模式切換／標題、右關閉） -->
-        <div
-          class="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-black/5 bg-white/90 px-4 py-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95"
-        >
-          <button
-            type="button"
-            :aria-expanded="datePanelExpanded"
-            class="inline-flex max-w-[116px] shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition active:scale-95"
-            :class="
-              datePanelExpanded || date !== getTodayIso()
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
-            "
-            @mousedown.prevent
-            @click="datePanelExpanded = !datePanelExpanded"
-          >
-            <Calendar class="h-3.5 w-3.5 shrink-0" />
-            <span class="truncate tabular-nums">{{ headerDateLabel }}</span>
-          </button>
-          <h2
-            v-if="editingTx"
-            class="truncate text-[15px] font-bold text-slate-900 dark:text-white"
-          >
-            {{ t('pool.modalTitle') }}
-          </h2>
-          <EntryModeSelector
-            v-else
-            model-value="pool"
-            @select="handleEntryModeSelect"
-          />
-          <button
-            type="button"
-            :aria-label="t('settings.close')"
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300"
-            @mousedown.prevent
-            @click="emit('close')"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
-
-        <!-- 展開：日期選擇 -->
-        <div
-          v-if="datePanelExpanded"
-          class="shrink-0 border-b border-black/5 bg-white px-4 py-2.5 dark:border-white/10 dark:bg-[#1C1C1E]"
-        >
-          <input
-            v-model="date"
-            type="date"
-            class="w-full min-w-0 rounded-xl bg-[#F2F2F7] px-3 py-2 text-xs text-slate-800 dark:bg-[#2C2C2E] dark:text-slate-200"
-          />
-        </div>
+        <ModalProjectDateHeader
+          v-model:date="date"
+          v-model:date-expanded="datePanelExpanded"
+          :is-editing="Boolean(editingTx)"
+          :edit-title="t('pool.modalTitle')"
+          entry-mode="pool"
+          :allow-project-switch="allowProjectSwitch"
+          :project-id="project.id"
+          :projects="store.activeProjects"
+          @switch-entry-mode="handleEntryModeSelect"
+          @switch-project="emit('switchProject', $event)"
+          @close="emit('close')"
+        />
 
         <!-- 中間可捲動表單主體 -->
         <form
@@ -370,29 +327,6 @@ async function handleSubmit() {
           class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
           @submit.prevent="handleSubmit"
         >
-          <!-- 首頁快速記一筆時顯示目標專案並支援即時切換 -->
-          <div
-            v-if="allowProjectSwitch && !editingTx && store.activeProjects.length > 0"
-            class="flex items-center justify-between gap-2 rounded-2xl bg-white px-3.5 py-2.5 shadow-sm dark:bg-[#1C1C1E]"
-          >
-            <span class="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {{ t('project.targetProjectLabel') }}
-            </span>
-            <select
-              :value="project.id"
-              class="min-w-0 max-w-[230px] truncate rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-[#2C2C2E] dark:text-white"
-              @change="emit('switchProject', ($event.target as HTMLSelectElement).value)"
-            >
-              <option
-                v-for="p in store.activeProjects"
-                :key="p.id"
-                :value="p.id"
-              >
-                {{ p.name }} ({{ p.baseCurrency }})
-              </option>
-            </select>
-          </div>
-
           <!-- 分組 1：首次建立公費袋時可自訂名稱 -->
           <div
             v-if="!existingPoolMember"
