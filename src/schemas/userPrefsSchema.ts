@@ -6,8 +6,10 @@ import {
   type UserProfile,
 } from '@/schemas/ledgerSchema'
 import {
+  ENTRY_TYPE_ICON_KEYS,
   isValidCategoryIconKey,
   resolveDefaultCategoryIcon,
+  type CategoryIconKey,
 } from '@/core/categoryIcons'
 import type { LocalSettlementViewPrefs } from '@/core/settlementRateResolver'
 
@@ -49,6 +51,18 @@ export const DEFAULT_ENTRY_TYPE_COLORS: EntryTypeColors = {
   pool: '#d97706',
 }
 
+export const EntryTypeIconsSchema = z.object({
+  expense: NonEmptyTrimmedStringSchema,
+  refund: NonEmptyTrimmedStringSchema,
+  transfer: NonEmptyTrimmedStringSchema,
+  pool: NonEmptyTrimmedStringSchema,
+})
+export type EntryTypeIcons = Record<EntryTypeColorKey, CategoryIconKey>
+
+export const DEFAULT_ENTRY_TYPE_ICONS: EntryTypeIcons = {
+  ...ENTRY_TYPE_ICON_KEYS,
+}
+
 export const QuickExchangeRatePresetsSchema = z.object({
   cash: PositiveFiniteNumberSchema.optional(),
   card: PositiveFiniteNumberSchema.optional(),
@@ -74,6 +88,7 @@ export const PersistedUserPrefsV2Schema = z.object({
   enabledCurrencies: z.array(CurrencyCodeSchema).min(1),
   categories: z.array(ManagedCategorySchema).min(1),
   entryTypeColors: EntryTypeColorsSchema.optional(),
+  entryTypeIcons: EntryTypeIconsSchema.optional(),
   projectOrder: z.array(z.string()).optional(),
   projectOrderUpdatedAt: z.number().int().nonnegative().optional(),
   exchangeRates: z
@@ -177,6 +192,7 @@ export function createDefaultUserPrefs(
     enabledCurrencies: [...defaults.initialCurrencies],
     categories: cloneDefaultCategories(defaults.defaultCategories),
     entryTypeColors: { ...DEFAULT_ENTRY_TYPE_COLORS },
+    entryTypeIcons: { ...DEFAULT_ENTRY_TYPE_ICONS },
     projectOrder: [],
     exchangeRates: {},
   }
@@ -432,11 +448,22 @@ export function parseUserPrefsV2(
     if (poolRes.success) entryTypeColors.pool = poolRes.data
   }
 
+  const rawEntryIconsRes = PlainObjectSchema.safeParse(obj.entryTypeIcons)
+  const entryTypeIcons: EntryTypeIcons = { ...DEFAULT_ENTRY_TYPE_ICONS }
+  if (rawEntryIconsRes.success) {
+    const ei = rawEntryIconsRes.data
+    if (isValidCategoryIconKey(ei.expense)) entryTypeIcons.expense = ei.expense
+    if (isValidCategoryIconKey(ei.refund)) entryTypeIcons.refund = ei.refund
+    if (isValidCategoryIconKey(ei.transfer)) entryTypeIcons.transfer = ei.transfer
+    if (isValidCategoryIconKey(ei.pool)) entryTypeIcons.pool = ei.pool
+  }
+
   return {
     defaultCurrency,
     enabledCurrencies: Array.from(enabledSet),
     categories,
     entryTypeColors,
+    entryTypeIcons,
     projectOrder,
     projectOrderUpdatedAt,
     exchangeRates,

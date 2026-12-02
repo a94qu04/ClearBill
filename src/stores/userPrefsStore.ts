@@ -8,10 +8,12 @@ import {
 import {
   createDefaultUserPrefs,
   DEFAULT_ENTRY_TYPE_COLORS,
+  DEFAULT_ENTRY_TYPE_ICONS,
   parseUserPrefsV1Json,
   parseUserPrefsV2Json,
   type EntryTypeColorKey,
   type EntryTypeColors,
+  type EntryTypeIcons,
   type ManagedCategory,
   type PersistedUserPrefsV2,
   type QuickExchangeRatePresets,
@@ -67,8 +69,8 @@ export const PROJECT_CARD_PALETTE = [
   '#854d0e',
 ] as const
 
-export { DEFAULT_ENTRY_TYPE_COLORS }
-export type { ManagedCategory, EntryTypeColors, EntryTypeColorKey }
+export { DEFAULT_ENTRY_TYPE_COLORS, DEFAULT_ENTRY_TYPE_ICONS }
+export type { ManagedCategory, EntryTypeColors, EntryTypeIcons, EntryTypeColorKey }
 
 export const DEFAULT_MANAGED_CATEGORIES: ManagedCategory[] = [
   { key: 'cat_food', color: '#ea580c', icon: 'utensils', isBuiltin: true },
@@ -188,6 +190,10 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
     ...DEFAULT_ENTRY_TYPE_COLORS,
     ...(initialPrefs.entryTypeColors ?? {}),
   })
+  const entryTypeIcons = ref<EntryTypeIcons>({
+    ...DEFAULT_ENTRY_TYPE_ICONS,
+    ...(initialPrefs.entryTypeIcons ?? {}),
+  } as EntryTypeIcons)
   const projectOrder = ref<string[]>(initialPrefs.projectOrder ?? [])
   const projectOrderUpdatedAt = ref<number>(
     initialPrefs.projectOrderUpdatedAt ?? 0,
@@ -266,6 +272,7 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
         enabledCurrencies: enabledCurrencies.value,
         categories: categories.value,
         entryTypeColors: entryTypeColors.value,
+        entryTypeIcons: entryTypeIcons.value,
         projectOrder: projectOrder.value,
         projectOrderUpdatedAt: projectOrderUpdatedAt.value || undefined,
         exchangeRates: rememberedExchangeRates.value,
@@ -559,8 +566,33 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
     notifyDriveDirty()
   }
 
+  function setEntryTypeStyle(
+    type: EntryTypeColorKey,
+    patch: { color?: string; icon?: string },
+  ): void {
+    let changed = false
+    if (patch.color?.trim()) {
+      entryTypeColors.value = {
+        ...entryTypeColors.value,
+        [type]: patch.color.trim(),
+      }
+      changed = true
+    }
+    if (isValidCategoryIconKey(patch.icon)) {
+      entryTypeIcons.value = {
+        ...entryTypeIcons.value,
+        [type]: patch.icon,
+      }
+      changed = true
+    }
+    if (!changed) return
+    saveUserPrefs()
+    notifyDriveDirty()
+  }
+
   function resetEntryTypeColors(): void {
     entryTypeColors.value = { ...DEFAULT_ENTRY_TYPE_COLORS }
+    entryTypeIcons.value = { ...DEFAULT_ENTRY_TYPE_ICONS }
     saveUserPrefs()
     notifyDriveDirty()
   }
@@ -570,6 +602,7 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
     enabledCurrencies,
     categories,
     entryTypeColors,
+    entryTypeIcons,
     projectOrder,
     projectOrderUpdatedAt,
     rememberedExchangeRates,
@@ -609,6 +642,7 @@ export const useUserPrefsStore = defineStore('userPrefs', () => {
     removeCategory,
     resetDefaultCategories,
     setEntryTypeColor,
+    setEntryTypeStyle,
     resetEntryTypeColors,
   }
 })

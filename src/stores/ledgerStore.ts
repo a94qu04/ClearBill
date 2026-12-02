@@ -18,12 +18,14 @@ import {
 import {
   AVATAR_PALETTE,
   DEFAULT_ENTRY_TYPE_COLORS,
+  DEFAULT_ENTRY_TYPE_ICONS,
   DEFAULT_MANAGED_CATEGORIES,
   INITIAL_CURRENCIES,
   PROJECT_CARD_PALETTE,
   useUserPrefsStore,
   type EntryTypeColorKey,
   type EntryTypeColors,
+  type EntryTypeIcons,
   type ManagedCategory,
 } from '@/stores/userPrefsStore'
 import { useSettlementViewStore } from '@/stores/settlementViewStore'
@@ -58,10 +60,12 @@ export {
   PROJECT_CARD_PALETTE,
   DEFAULT_MANAGED_CATEGORIES,
   DEFAULT_ENTRY_TYPE_COLORS,
+  DEFAULT_ENTRY_TYPE_ICONS,
 }
 export type {
   ManagedCategory,
   EntryTypeColors,
+  EntryTypeIcons,
   EntryTypeColorKey,
   ProjectRealtimeSyncStatus,
   GoogleDriveSyncStatus,
@@ -86,6 +90,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     enabledCurrencies,
     categories,
     entryTypeColors,
+    entryTypeIcons,
     projectOrder,
     projectOrderUpdatedAt,
     lastExpenseProjectId,
@@ -497,6 +502,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     enabledCurrencies,
     categories,
     entryTypeColors,
+    entryTypeIcons,
     userProfile,
     availableCurrencies,
     allNonDeletedProjects,
@@ -561,6 +567,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     removeCategory: userPrefsStore.removeCategory,
     resetDefaultCategories: userPrefsStore.resetDefaultCategories,
     setEntryTypeColor: userPrefsStore.setEntryTypeColor,
+    setEntryTypeStyle: userPrefsStore.setEntryTypeStyle,
     resetEntryTypeColors: userPrefsStore.resetEntryTypeColors,
     ...txActions,
     ...crudActions,

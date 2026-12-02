@@ -3,6 +3,14 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Pencil, Trash2 } from 'lucide-vue-next'
 
+interface Props {
+  allowOverflowWhenIdle?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  allowOverflowWhenIdle: false,
+})
+
 const emit = defineEmits<{
   (e: 'edit'): void
   (e: 'delete'): void
@@ -245,8 +253,17 @@ onBeforeUnmount(() => {
     :class="rowCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'"
   >
     <div
-      class="relative overflow-hidden touch-pan-y"
-      :class="isDragging ? 'select-none' : ''"
+      class="relative touch-pan-y"
+      :class="[
+        isDragging ? 'select-none' : '',
+        !props.allowOverflowWhenIdle ||
+        isDragging ||
+        offsetX !== 0 ||
+        actionPhase !== 'idle' ||
+        rowCollapsed
+          ? 'overflow-hidden'
+          : 'overflow-visible',
+      ]"
       @click.capture="onClickCapture"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"

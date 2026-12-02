@@ -33,7 +33,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const store = useLedgerStore()
 
-// 四種收支方式顏色自訂（頂端膠囊選取）
+// 四種收支方式圖案配色自訂（頂端膠囊選取，點擊展開底色／圖案與 V／X 編輯卡）
 const ENTRY_TYPE_ITEMS: Array<{ key: EntryTypeColorKey; labelKey: string }> = [
   { key: 'expense', labelKey: 'project.entryTypeExpense' },
   { key: 'refund', labelKey: 'project.entryTypeRefund' },
@@ -41,17 +41,51 @@ const ENTRY_TYPE_ITEMS: Array<{ key: EntryTypeColorKey; labelKey: string }> = [
   { key: 'pool', labelKey: 'project.entryTypePool' },
 ]
 const selectedEntryType = ref<EntryTypeColorKey | null>(null)
+const editingEntryColor = ref<string>(AVATAR_PALETTE[0])
+const editingEntryIcon = ref<CategoryIconKey>('receipt')
+const editingEntryPicker = ref<'color' | 'icon' | null>(null)
 
-function toggleEntryTypeSelection(type: EntryTypeColorKey) {
-  selectedEntryType.value = selectedEntryType.value === type ? null : type
+function getEntryTypeLabelKey(type: EntryTypeColorKey): string {
+  return (
+    ENTRY_TYPE_ITEMS.find((item) => item.key === type)?.labelKey ??
+    'project.entryTypeExpense'
+  )
 }
 
-function handleSelectEntryTypeColor(type: EntryTypeColorKey, color: string) {
-  store.setEntryTypeColor(type, color)
+function toggleEntryTypeSelection(type: EntryTypeColorKey) {
+  if (selectedEntryType.value === type) {
+    cancelEntryTypeEdit()
+    return
+  }
+  selectedEntryType.value = type
+  editingEntryColor.value = store.entryTypeColors[type]
+  editingEntryIcon.value = store.entryTypeIcons[type]
+  editingEntryPicker.value = 'color'
+}
+
+function toggleEditingEntryPicker(mode: 'color' | 'icon') {
+  editingEntryPicker.value = editingEntryPicker.value === mode ? null : mode
+}
+
+function handleSaveEntryTypeEdit() {
+  if (!selectedEntryType.value) return
+  store.setEntryTypeStyle(selectedEntryType.value, {
+    color: editingEntryColor.value,
+    icon: editingEntryIcon.value,
+  })
+  selectedEntryType.value = null
+  editingEntryPicker.value = null
+  emit('toast', t('settings.entryTypeUpdatedToast'))
+}
+
+function cancelEntryTypeEdit() {
+  selectedEntryType.value = null
+  editingEntryPicker.value = null
 }
 
 function handleResetEntryTypeColors() {
   store.resetEntryTypeColors()
+  cancelEntryTypeEdit()
   emit('toast', t('settings.entryTypeColorsResetToast'))
 }
 
@@ -140,7 +174,7 @@ function handleResetCategories() {
 
 <template>
   <div class="space-y-4">
-    <!-- 頂端：四種收支方式明細顏色自訂（膠囊選取 ＋ 還原預設） -->
+    <!-- 群組 1：明細收支 圖案配色（膠囊選取 ＋ 底色／圖案 ＋ V／X ＋ 還原預設） -->
     <div class="space-y-2.5 rounded-2xl bg-slate-100/80 p-3 dark:bg-slate-800/70">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -165,7 +199,7 @@ function handleResetCategories() {
           class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition active:scale-95"
           :style="
             selectedEntryType === item.key
-              ? { backgroundColor: store.entryTypeColors[item.key] }
+              ? { backgroundColor: editingEntryColor }
               : undefined
           "
           :class="
@@ -189,7 +223,14 @@ function handleResetCategories() {
             "
           >
             <component
-              :is="resolveEntryTypeIconComponent(item.key)"
+              :is="
+                resolveEntryTypeIconComponent(
+                  item.key,
+                  selectedEntryType === item.key
+                    ? editingEntryIcon
+                    : store.entryTypeIcons[item.key],
+                )
+              "
               class="h-2.5 w-2.5"
             />
           </span>
@@ -197,48 +238,152 @@ function handleResetCategories() {
         </button>
       </div>
 
+      <!-- 選取任一明細收支後展開之圖案配色編輯面板（同分類樣式，含 V／X 確認取消） -->
       <div
         v-if="selectedEntryType"
-        class="flex flex-wrap items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs dark:bg-slate-900"
+        class="space-y-2.5 rounded-xl bg-white p-2.5 shadow-xs dark:bg-slate-900"
       >
-        <button
-          v-for="color in AVATAR_PALETTE"
-          :key="`entry-${color}`"
-          type="button"
-          class="h-6 w-6 rounded-full transition"
-          :style="{ backgroundColor: color }"
-          :class="
-            store.entryTypeColors[selectedEntryType].toLowerCase() === color.toLowerCase()
-              ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900'
-              : 'opacity-80 hover:opacity-100'
-          "
-          @click="handleSelectEntryTypeColor(selectedEntryType, color)"
-        />
-        <label
-          class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-600 dark:text-slate-300"
-        >
-          <Palette class="h-3 w-3" />
-          <span>{{ t('settings.customColorPicker') }}</span>
-          <input
-            :value="store.entryTypeColors[selectedEntryType]"
-            type="color"
-            class="sr-only"
-            @input="
-              handleSelectEntryTypeColor(
-                selectedEntryType,
-                ($event.target as HTMLInputElement).value,
-              )
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              :title="t('settings.categoryIconLabel')"
+              class="shrink-0 rounded-xl transition active:scale-95"
+              @click="toggleEditingEntryPicker('icon')"
+            >
+              <CategoryIconBadge
+                :icon="editingEntryIcon"
+                :color="editingEntryColor"
+                size="md"
+              />
+            </button>
+            <span class="truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+              {{ t(getEntryTypeLabelKey(selectedEntryType)) }}
+            </span>
+          </div>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              :aria-label="t('daily.saveButton')"
+              class="rounded-xl bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+              @click="handleSaveEntryTypeEdit"
+            >
+              <Check class="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              :aria-label="t('confirm.cancelButton')"
+              class="rounded-xl bg-slate-100 px-2 py-1.5 text-slate-500 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400"
+              @click="cancelEntryTypeEdit"
+            >
+              <X class="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+            :class="
+              editingEntryPicker === 'color'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                : 'bg-slate-100 text-slate-600 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300'
             "
+            @click="toggleEditingEntryPicker('color')"
+          >
+            <span
+              class="h-3 w-3 rounded-full ring-1 ring-black/15"
+              :style="{ backgroundColor: editingEntryColor }"
+            />
+            <span>{{ t('settings.categoryColorLabel') }}</span>
+            <ChevronDown
+              class="h-3 w-3 transition-transform"
+              :class="editingEntryPicker === 'color' ? 'rotate-180' : ''"
+            />
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+            :class="
+              editingEntryPicker === 'icon'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                : 'bg-slate-100 text-slate-600 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300'
+            "
+            @click="toggleEditingEntryPicker('icon')"
+          >
+            <CategoryIconBadge :icon="editingEntryIcon" size="xs" plain />
+            <span>{{ t('settings.categoryIconLabel') }}</span>
+            <ChevronDown
+              class="h-3 w-3 transition-transform"
+              :class="editingEntryPicker === 'icon' ? 'rotate-180' : ''"
+            />
+          </button>
+        </div>
+
+        <div
+          v-if="editingEntryPicker === 'color'"
+          class="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70"
+        >
+          <button
+            v-for="color in AVATAR_PALETTE"
+            :key="`entry-${color}`"
+            type="button"
+            class="h-6 w-6 rounded-full transition"
+            :style="{ backgroundColor: color }"
+            :class="
+              editingEntryColor.toLowerCase() === color.toLowerCase()
+                ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900'
+                : 'opacity-80 hover:opacity-100'
+            "
+            @click="editingEntryColor = color"
           />
-        </label>
+          <label
+            class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-600 dark:text-slate-300"
+          >
+            <Palette class="h-3 w-3" />
+            <span>{{ t('settings.customColorPicker') }}</span>
+            <input v-model="editingEntryColor" type="color" class="sr-only" />
+          </label>
+        </div>
+
+        <div
+          v-else-if="editingEntryPicker === 'icon'"
+          class="grid grid-cols-6 gap-1.5 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70"
+        >
+          <button
+            v-for="iconKey in SELECTABLE_CATEGORY_ICONS"
+            :key="`entry-icon-${iconKey}`"
+            type="button"
+            class="flex h-9 items-center justify-center rounded-xl transition active:scale-95"
+            :style="
+              editingEntryIcon === iconKey
+                ? { backgroundColor: editingEntryColor }
+                : undefined
+            "
+            :class="
+              editingEntryIcon === iconKey
+                ? 'text-white shadow-sm'
+                : 'bg-white text-slate-600 hover:bg-slate-200/80 dark:bg-slate-900 dark:text-slate-300'
+            "
+            @click="editingEntryIcon = iconKey"
+          >
+            <CategoryIconBadge :icon="iconKey" size="md" plain />
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="space-y-2.5">
-      <div class="flex items-center justify-end">
+    <!-- 群組 2：分類 圖案配色（整合標題、還原預設、新增分類與現有分類於同一個群組色塊） -->
+    <div class="space-y-3 rounded-2xl bg-slate-100/80 p-3 dark:bg-slate-800/70">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-slate-700 dark:text-slate-200">
+          {{ t('settings.categoryColorsTitle') }}
+        </span>
         <button
           type="button"
-          class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-emerald-600 dark:text-slate-400"
+          class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 transition hover:text-emerald-600 dark:text-slate-400"
           @click="handleResetCategories"
         >
           <RotateCcw class="h-3 w-3" />
@@ -246,10 +391,8 @@ function handleResetCategories() {
         </button>
       </div>
 
-      <!-- 新增分類卡片：左側圖示底色預覽 ＋ 名稱輸入 ＋ 點擊才展開之底色／圖案選單 -->
-      <div
-        class="space-y-2.5 rounded-2xl bg-slate-100/80 p-3 dark:bg-slate-800/70"
-      >
+      <!-- 新增分類區：左側圖示底色預覽 ＋ 名稱輸入 ＋ 點擊才展開之底色／圖案選單 -->
+      <div class="space-y-2.5">
         <div class="flex items-center gap-2">
           <button
             type="button"
@@ -377,10 +520,9 @@ function handleResetCategories() {
           </button>
         </div>
       </div>
-    </div>
-
-    <ul class="divide-y divide-slate-100 dark:divide-slate-800">
-      <li v-for="cat in store.categories" :key="cat.key" class="py-2.5">
+      <!-- 現有分類清單（納入同一個群組色塊內） -->
+      <ul class="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-xs dark:divide-slate-800 dark:bg-slate-900">
+        <li v-for="cat in store.categories" :key="cat.key" class="px-2.5 py-2">
         <div
           v-if="editingCatKey === cat.key"
           class="space-y-2.5 rounded-2xl bg-slate-100/80 p-3 dark:bg-slate-800/70"
@@ -557,7 +699,8 @@ function handleResetCategories() {
             </button>
           </div>
         </div>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>

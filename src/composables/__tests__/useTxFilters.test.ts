@@ -276,4 +276,34 @@ describe('useTxFilters 純函式與 composable', () => {
     expect(filters.selectedMemberFilter.value).toBe('all')
     expect(onReset).toHaveBeenCalledTimes(1)
   })
+
+  it('matchesTxFilter 支援支出、退款、轉帳與公費多選收支類型篩選', () => {
+    const expenseTx = makeTx({ id: 'tx_exp', type: 'expense' })
+    const refundTx = makeTx({ id: 'tx_ref', type: 'refund' })
+    const transferTx = makeTx({ id: 'tx_trf', type: 'transfer' })
+    const poolTx = makeTx({ id: 'tx_pool', type: 'transfer', categoryKey: 'cat_pool' })
+    const resolvers = {
+      ...defaultResolvers,
+      isPoolCollection: (tx: Transaction) => tx.id === 'tx_pool',
+    }
+
+    expect(
+      matchesTxFilter(expenseTx, makeCriteria({ selectedEntryTypeFilters: ['expense'] }), resolvers),
+    ).toBe(true)
+    expect(
+      matchesTxFilter(refundTx, makeCriteria({ selectedEntryTypeFilters: ['expense'] }), resolvers),
+    ).toBe(false)
+    expect(
+      matchesTxFilter(transferTx, makeCriteria({ selectedEntryTypeFilters: ['transfer'] }), resolvers),
+    ).toBe(true)
+    expect(
+      matchesTxFilter(poolTx, makeCriteria({ selectedEntryTypeFilters: ['transfer'] }), resolvers),
+    ).toBe(false)
+    expect(
+      matchesTxFilter(poolTx, makeCriteria({ selectedEntryTypeFilters: ['pool', 'refund'] }), resolvers),
+    ).toBe(true)
+    expect(
+      matchesTxFilter(refundTx, makeCriteria({ selectedEntryTypeFilters: ['pool', 'refund'] }), resolvers),
+    ).toBe(true)
+  })
 })

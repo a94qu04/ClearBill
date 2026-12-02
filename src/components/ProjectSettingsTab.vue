@@ -4,13 +4,23 @@ import { useI18n } from 'vue-i18n'
 import {
   Archive,
   ArchiveRestore,
+  CalendarDays,
   ChevronDown,
+  Cloud,
   ImagePlus,
   Trash2,
 } from 'lucide-vue-next'
+import MemberAvatar from '@/components/MemberAvatar.vue'
+import MoneyText from '@/components/MoneyText.vue'
 import ProjectDataActionsSection from '@/components/settings/ProjectDataActionsSection.vue'
 import ProjectDateRangeInput from '@/components/settings/ProjectDateRangeInput.vue'
 import ProjectMemberManager from '@/components/settings/ProjectMemberManager.vue'
+import {
+  formatProjectDateRange,
+  getOrderedHumanMembersForCard,
+  getProjectCardStyle,
+  hasCustomProjectCardBg,
+} from '@/views/projectCardHelpers'
 import { compressCoverImageFileToDataUrl } from '@/platform/imageCompressor'
 import { PROJECT_CARD_PALETTE, useLedgerStore } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
@@ -232,23 +242,26 @@ async function handleProjectCoverUpload(event: Event) {
   }
 }
 
-function getPreviewCardStyle(): Record<string, string> | undefined {
-  if (editProjectCardCoverImage.value) {
-    return {
-      backgroundImage: `url(${editProjectCardCoverImage.value})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    }
-  }
-  if (editProjectCardColor.value) {
-    return {
-      backgroundColor: editProjectCardColor.value,
-      backgroundImage:
-        'linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(0,0,0,0.22) 100%)',
-    }
-  }
-  return undefined
-}
+const previewCardAppearance = computed(() => ({
+  cardColor: editProjectCardColor.value,
+  cardCoverImage: editProjectCardCoverImage.value,
+}))
+
+const hasCustomPreviewBg = computed(() =>
+  hasCustomProjectCardBg(previewCardAppearance.value),
+)
+
+const previewCardStyle = computed(() =>
+  getProjectCardStyle(previewCardAppearance.value),
+)
+
+const previewDateRangeLabel = computed(() =>
+  formatProjectDateRange(editProjectStartDate.value, editProjectEndDate.value),
+)
+
+const previewOrderedMembers = computed(
+  () => getOrderedHumanMembersForCard(props.project).members,
+)
 
 /** 確保下拉選單一律包含專案目前主幣別（即使為非常用共享幣別也不空白） */
 const currencyOptions = computed<string[]>(() => {
@@ -458,25 +471,108 @@ async function handleDeleteProject() {
             </button>
           </div>
 
-          <!-- 即時專案小卡預覽 -->
+          <!-- 即時專案小卡預覽（與首頁專案小卡顯示樣式一致） -->
           <div
-            class="relative h-20 overflow-hidden rounded-2xl border border-white/15 bg-slate-900 px-4 py-3 text-white shadow-sm dark:bg-[#2C2C2E]"
-            :style="getPreviewCardStyle()"
+            class="relative flex max-w-[260px] flex-col gap-1.5 overflow-hidden rounded-2xl px-3.5 py-3 text-left shadow-sm ring-1 transition"
+            :style="previewCardStyle"
+            :class="
+              hasCustomPreviewBg
+                ? 'text-white ring-white/15'
+                : 'bg-white text-slate-800 ring-slate-200/80 dark:bg-[#2C2C2E] dark:text-slate-100 dark:ring-white/10'
+            "
           >
             <div
               v-if="editProjectCardCoverImage"
-              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/45 to-slate-950/30"
+              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-slate-950/35"
             />
-            <div class="relative z-10 flex h-full flex-col justify-between">
-              <div class="flex items-center justify-between gap-2 text-sm font-bold">
-                <span class="truncate">{{ editProjectName || project.name }}</span>
-                <span class="shrink-0 rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-bold">
-                  {{ editProjectCurrency }}
+            <div class="relative z-10 flex w-full items-center justify-between gap-1.5">
+              <span class="flex min-w-0 items-center gap-1">
+                <Cloud
+                  v-if="project.syncMeta?.mode === 'firestore'"
+                  class="h-3 w-3 shrink-0"
+                  :class="
+                    hasCustomPreviewBg
+                      ? 'text-emerald-300'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                  "
+                />
+                <span class="truncate text-xs font-bold">
+                  {{ editProjectName || project.name }}
+                </span>
+              </span>
+              <span
+                class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                :class="
+                  hasCustomPreviewBg
+                    ? 'bg-black/35 text-white/90 backdrop-blur-sm'
+                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                "
+              >
+                {{ editProjectCurrency }}
+              </span>
+            </div>
+
+            <div
+              class="relative z-10 truncate text-sm font-extrabold tabular-nums"
+              :class="
+                hasCustomPreviewBg
+                  ? 'text-emerald-300 drop-shadow-sm'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              "
+            >
+              <MoneyText
+                :amount="store.getProjectTotalExpense(project.id)"
+                :currency="editProjectCurrency"
+              />
+            </div>
+
+            <div
+              v-if="previewDateRangeLabel"
+              class="relative z-10 inline-flex items-center gap-1 truncate text-[10px] font-medium tabular-nums"
+              :class="
+                hasCustomPreviewBg
+                  ? 'text-white/80'
+                  : 'text-slate-400 dark:text-slate-500'
+              "
+            >
+              <CalendarDays class="h-2.5 w-2.5 shrink-0" />
+              <span class="truncate">{{ previewDateRangeLabel }}</span>
+            </div>
+
+            <div class="relative z-10 flex w-full items-center justify-between gap-1.5">
+              <div class="flex items-center -space-x-1">
+                <MemberAvatar
+                  v-for="(m, mIdx) in previewOrderedMembers.slice(0, 4)"
+                  :key="m.id"
+                  :name="m.name"
+                  :color="m.avatarColor"
+                  :text="m.avatarText"
+                  :image="m.avatarImage"
+                  :size="mIdx === 0 ? 'sm' : 'xxs'"
+                  :class="mIdx === 0 ? 'z-10' : ''"
+                  ring
+                />
+                <span
+                  v-if="previewOrderedMembers.length > 4"
+                  class="inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-slate-200 px-1 text-[8px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-900"
+                >
+                  +{{ previewOrderedMembers.length - 4 }}
                 </span>
               </div>
-              <div class="text-[11px] font-semibold text-emerald-300">
-                {{ t('project.cardBgPreviewHint') }}
-              </div>
+              <span
+                class="shrink-0 text-[10px] font-medium"
+                :class="
+                  hasCustomPreviewBg
+                    ? 'text-white/85'
+                    : 'text-slate-400 dark:text-slate-500'
+                "
+              >
+                {{
+                  t('project.memberCount', {
+                    count: previewOrderedMembers.length,
+                  })
+                }}
+              </span>
             </div>
           </div>
 

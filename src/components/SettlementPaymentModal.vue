@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Loader2, RefreshCw } from 'lucide-vue-next'
+import { Loader2, RefreshCw, Trash2 } from 'lucide-vue-next'
 import { useLedgerStore } from '@/stores/ledgerStore'
+import { askConfirm } from '@/composables/useConfirm'
 import { useModalLayer } from '@/composables/useModalLayer'
 import {
   formatCurrencyAmount,
@@ -41,6 +42,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'saved', message: string): void
+  (e: 'delete', id: string): void
   (e: 'switchProject', projectId: string): void
   (e: 'switchEntryMode', mode: EntryMode): void
 }>()
@@ -395,6 +397,19 @@ async function handleSubmit() {
     isSubmitting.value = false
   }
 }
+
+async function handleDeleteEditingTx() {
+  if (!props.editingTx || isSubmitting.value) return
+  const confirmed = await askConfirm({
+    title: t('home.deleteTx'),
+    message: t('project.deleteTxConfirm'),
+    confirmText: t('home.deleteTx'),
+    tone: 'danger',
+  })
+  if (!confirmed) return
+  emit('delete', props.editingTx.id)
+  emit('close')
+}
 </script>
 
 <template>
@@ -642,21 +657,35 @@ async function handleSubmit() {
         <div
           class="safe-sticky-pb shrink-0 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95 sm:pb-3"
         >
-          <button
-            type="submit"
-            form="settlement-payment-form"
-            :disabled="isSubmitting"
-            class="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950"
-          >
-            <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
-            <span>
-              {{
-                editingTx
-                  ? t('settle.updatePayment')
-                  : t('settle.savePayment')
-              }}
-            </span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="submit"
+              form="settlement-payment-form"
+              :disabled="isSubmitting"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950"
+            >
+              <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
+              <span>
+                {{
+                  editingTx
+                    ? t('settle.updatePayment')
+                    : t('settle.savePayment')
+                }}
+              </span>
+            </button>
+            <button
+              v-if="editingTx"
+              type="button"
+              :disabled="isSubmitting"
+              :aria-label="t('home.deleteTx')"
+              :title="t('home.deleteTx')"
+              class="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-rose-50 px-3.5 py-3 text-xs font-bold text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-950"
+              @click="handleDeleteEditingTx"
+            >
+              <Trash2 class="h-4 w-4" />
+              <span>{{ t('home.deleteTx') }}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

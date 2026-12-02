@@ -2,13 +2,15 @@
 import { useI18n } from 'vue-i18n'
 import {
   Camera,
-  HandCoins,
   Search,
   SlidersHorizontal,
   Vault,
   X,
 } from 'lucide-vue-next'
 import { formatCurrencyAmount } from '@/core/currency'
+import { resolveEntryTypeIconComponent } from '@/core/categoryIcons'
+import type { TxEntryTypeFilter } from '@/composables/useTxFilters'
+import type { EntryTypeColors, EntryTypeIcons } from '@/stores/ledgerStore'
 import type { ProjectMember } from '@/schemas/ledgerSchema'
 import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
@@ -37,8 +39,10 @@ interface Props {
   myMemberId?: string
   selectedMemberName?: string
   selectedCategoryFilters: string[]
+  selectedEntryTypeFilters: TxEntryTypeFilter[]
+  entryTypeColors: EntryTypeColors
+  entryTypeIcons: EntryTypeIcons
   categories: TxFilterCategoryOption[]
-  onlyRefunds: boolean
   onlyWithPhotos: boolean
   projectBaseCurrency?: string
   filteredMemberShareSubtotal: number | null
@@ -61,10 +65,20 @@ const emit = defineEmits<{
   (e: 'update:selectedMemberFilter', value: string): void
   (e: 'update:selectedCategoryFilters', value: string[]): void
   (e: 'toggleCategoryFilter', key: string): void
-  (e: 'update:onlyRefunds', value: boolean): void
+  (e: 'toggleEntryTypeFilter', type: TxEntryTypeFilter): void
   (e: 'update:onlyWithPhotos', value: boolean): void
   (e: 'resetFilters'): void
 }>()
+
+const ENTRY_TYPE_FILTER_OPTIONS: Array<{
+  key: TxEntryTypeFilter
+  labelKey: string
+}> = [
+  { key: 'expense', labelKey: 'project.entryTypeExpense' },
+  { key: 'refund', labelKey: 'search.filterRefundsOnly' },
+  { key: 'transfer', labelKey: 'project.entryTypeTransfer' },
+  { key: 'pool', labelKey: 'project.entryTypePool' },
+]
 
 const { t, locale } = useI18n()
 
@@ -324,17 +338,27 @@ function handleSearchInput(event: Event) {
       <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-white/10">
         <div class="flex flex-wrap items-center gap-1.5">
           <button
+            v-for="opt in ENTRY_TYPE_FILTER_OPTIONS"
+            :key="opt.key"
             type="button"
             class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+            :style="
+              selectedEntryTypeFilters.includes(opt.key)
+                ? { backgroundColor: entryTypeColors[opt.key] }
+                : undefined
+            "
             :class="
-              onlyRefunds
-                ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
+              selectedEntryTypeFilters.includes(opt.key)
+                ? 'text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
             "
-            @click="emit('update:onlyRefunds', !onlyRefunds)"
+            @click="emit('toggleEntryTypeFilter', opt.key)"
           >
-            <HandCoins class="h-3 w-3 shrink-0" />
-            <span>{{ t('search.filterRefundsOnly') }}</span>
+            <component
+              :is="resolveEntryTypeIconComponent(opt.key, entryTypeIcons[opt.key])"
+              class="h-3 w-3 shrink-0"
+            />
+            <span>{{ t(opt.labelKey) }}</span>
           </button>
           <button
             type="button"

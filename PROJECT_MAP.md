@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
 > 產出基準：2026-12-01 低 Token 瘦身重構階段 4（精簡開發規範與壓縮常駐地圖；詳細重構歷程見 `REFACTOR_PLAN.md`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/` 與 `src/stores/__tests__/`（共 30 個測試檔、227 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 31 個測試檔、231 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 
 ## 1. 根目錄設定檔與文件
 
@@ -80,7 +80,7 @@
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
 | schemas/ledgerSchema.ts | 317 | 帳本核心 Zod Schema（交易、拆帳、專案含時間區段、同步中繼、備份與快速入帳） | zod | 幾乎全部 |
-| schemas/userPrefsSchema.ts | 611 | `localStorage` 與快取之 Zod Schema 與欄位級容錯解析 | zod、ledgerSchema、categoryIcons、settlementRateResolver | ledgerStore、exchangeRateService、googleAuthService、CurrencyAmountInput |
+| schemas/userPrefsSchema.ts | 671 | `localStorage` 與快取之 Zod Schema 與欄位級容錯解析 | zod、ledgerSchema、categoryIcons、settlementRateResolver | ledgerStore、exchangeRateService、googleAuthService、CurrencyAmountInput |
 | db/normalVaultDb.ts | 134 | Dexie v2（projects/transactions/syncOutbox）、寫入前 Zod 驗證與 Outbox 條件刪除 | ledgerSchema | ledgerStore |
 | services/firestoreSyncService.ts | 470 | Firebase 動態載入、發布／加入／推送與 `onSnapshot` 即時監聽 | migrationEngine、realtimeSyncEngine | realtimeSyncStore |
 | services/googleAuthService.ts | 336 | GIS OAuth 授權流程、Client ID 管理與 Token／帳號快取讀寫 | userPrefsSchema | googleDriveSync |
@@ -116,7 +116,7 @@
 | settings/SettingsProfileSection.vue | 286 | 個人檔案（頭像壓縮、色票、收款資訊）、深淺色外觀與三語系切換 | store、imageCompressor、i18n、MemberAvatar | SettingsModal |
 | settings/SettingsCloudSyncSection.vue | 582 | Google Drive 帳號連結、自動同步開關、Client ID／配對連結與手動同步 | store、googleConnectLink、useClipboardShare | SettingsModal |
 | settings/SettingsRatesSection.vue | 379 | 即時匯率看板、自訂匯率覆寫、預設與常用幣別管理 | store、currencyCatalog | SettingsModal |
-| settings/SettingsCategoriesSection.vue | 563 | 明細收支配色自訂、消費分類新增、行內編輯（名稱／底色／圖示）、刪除與重置 | store、categoryIcons、CategoryIconBadge | SettingsModal |
+| settings/SettingsCategoriesSection.vue | 706 | 明細收支圖案配色自訂（底色／圖案與 V／X）、分類圖案配色群組（新增、行內編輯、刪除與還原預設） | store、categoryIcons、CategoryIconBadge | SettingsModal |
 | settings/SettingsBackupSection.vue | 152 | 本機儲存量統計、完整／輕量 JSON 備份匯出與合併匯入 | store、ledgerHelpers | SettingsModal |
 | settings/SettingsTrashSection.vue | 343 | 已封存專案管理與最近刪除回收桶（復原、永久刪除、清空） | store、currency、useConfirm、MemberAvatar | SettingsModal |
 | ProjectSettleTab.vue | 505 | 結算頁容器：結算視角、餘額分區、個人對帳明細、還款紀錄與 6 個子元件協調 | store、settleUpEngine、memberLedger、poolFund、txPresentation、useSettleExports、settle/*.vue、CategoryPieChart | ProjectView |
@@ -134,10 +134,10 @@
 | split/MultiPayerEditor.vue | 224 | 單人／多人墊付切換、快選膠囊與多人墊付金額輸入 | currency、CurrencyAmountInput、MemberAvatar | QuickSplitPanel |
 | split/SplitGroupToolbar.vue | 172 | 大團快選與常用拆帳子群組儲存／套用／刪除列 | — | QuickSplitPanel |
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
-| TransactionListSection.vue | 702 | 交易明細清單與展開詳情卡片 UI | store、currency、useTxFilters、TxFilterBar | HomeView、ProjectView |
+| TransactionListSection.vue | 790 | 交易明細清單與展開詳情卡片 UI | store、currency、useTxFilters、TxFilterBar | HomeView、ProjectView |
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
-| ProjectSettingsTab.vue | 641 | 專案基本資訊（含時間區段）、封面背景與預設拆帳草稿協調容器 | store、platform/imageCompressor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
+| ProjectSettingsTab.vue | 737 | 專案基本資訊（含時間區段）、封面背景（同步首頁小卡樣式預覽）與預設拆帳草稿協調容器 | store、platform/imageCompressor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
 | settings/ProjectDateRangeInput.vue | 115 | 專案時間區段（開始日、結束日）輸入與日期區間防呆元件 | — | ProjectCreateView、ProjectSettingsTab |
 | settings/ProjectDataActionsSection.vue | 126 | 單一專案本地 JSON 備份下載與刪除全部明細操作區 | store、useConfirm、ledgerHelpers、platform/download | ProjectSettingsTab |
 | settings/ProjectMemberManager.vue | 821 | 專案成員新增、行內編輯、身份綁定、刪除與預設拆帳／預設墊付人設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab |

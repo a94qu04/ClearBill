@@ -13,11 +13,14 @@ export interface TxDateGroup {
   projectNetSubtotal: number | null
 }
 
+export type TxEntryTypeFilter = 'expense' | 'refund' | 'transfer' | 'pool'
+
 export interface TxFilterCriteria {
   searchQuery: string
   selectedCategoryFilters: readonly string[]
   selectedMemberFilter: string
   selectedProjectFilter: string
+  selectedEntryTypeFilters?: readonly TxEntryTypeFilter[]
   onlyRefunds: boolean
   onlyWithPhotos: boolean
 }
@@ -26,6 +29,17 @@ export interface TxFilterResolvers {
   getCategoryLabel: (categoryKey: string) => string
   getMemberName: (memberId: string, projectId?: string) => string
   getProjectName: (projectId: string) => string
+  isPoolCollection?: (tx: Transaction) => boolean
+}
+
+export function resolveTxFilterEntryType(
+  tx: Transaction,
+  isPoolCollection?: (tx: Transaction) => boolean,
+): TxEntryTypeFilter {
+  if (isPoolCollection?.(tx)) return 'pool'
+  if (tx.type === 'refund') return 'refund'
+  if (tx.type === 'transfer') return 'transfer'
+  return 'expense'
 }
 
 export interface UseTxFiltersOptions extends TxFilterResolvers {
@@ -83,6 +97,15 @@ export function matchesTxFilter(
   if (
     criteria.selectedMemberFilter !== 'all' &&
     !isMemberInvolvedInTx(tx, criteria.selectedMemberFilter)
+  ) {
+    return false
+  }
+  if (
+    criteria.selectedEntryTypeFilters &&
+    criteria.selectedEntryTypeFilters.length > 0 &&
+    !criteria.selectedEntryTypeFilters.includes(
+      resolveTxFilterEntryType(tx, resolvers.isPoolCollection),
+    )
   ) {
     return false
   }
@@ -227,6 +250,7 @@ export function groupTransactionsByDate(
 export function useTxFilters(options: UseTxFiltersOptions) {
   const searchQuery = ref('')
   const selectedCategoryFilters = ref<string[]>([])
+  const selectedEntryTypeFilters = ref<TxEntryTypeFilter[]>([])
   const selectedMemberFilter = ref<string>('all')
   const selectedProjectFilter = ref<string>('all')
   const onlyRefunds = ref(false)
@@ -239,6 +263,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     let count = 0
     if (selectedProjectFilter.value !== 'all') count += 1
     count += selectedCategoryFilters.value.length
+    count += selectedEntryTypeFilters.value.length
     if (selectedMemberFilter.value !== 'all') count += 1
     if (onlyRefunds.value) count += 1
     if (onlyWithPhotos.value) count += 1
@@ -249,6 +274,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     () =>
       Boolean(searchQuery.value.trim()) ||
       selectedCategoryFilters.value.length > 0 ||
+      selectedEntryTypeFilters.value.length > 0 ||
       selectedMemberFilter.value !== 'all' ||
       selectedProjectFilter.value !== 'all' ||
       onlyRefunds.value ||
@@ -268,6 +294,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     const criteria: TxFilterCriteria = {
       searchQuery: searchQuery.value,
       selectedCategoryFilters: selectedCategoryFilters.value,
+      selectedEntryTypeFilters: selectedEntryTypeFilters.value,
       selectedMemberFilter: selectedMemberFilter.value,
       selectedProjectFilter: selectedProjectFilter.value,
       onlyRefunds: onlyRefunds.value,
@@ -333,9 +360,20 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     }
   }
 
+  function toggleEntryTypeFilter(type: TxEntryTypeFilter) {
+    if (selectedEntryTypeFilters.value.includes(type)) {
+      selectedEntryTypeFilters.value = selectedEntryTypeFilters.value.filter(
+        (key) => key !== type,
+      )
+    } else {
+      selectedEntryTypeFilters.value = [...selectedEntryTypeFilters.value, type]
+    }
+  }
+
   function resetFilters() {
     searchQuery.value = ''
     selectedCategoryFilters.value = []
+    selectedEntryTypeFilters.value = []
     selectedMemberFilter.value = 'all'
     selectedProjectFilter.value = 'all'
     onlyRefunds.value = false
@@ -353,6 +391,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
   return {
     searchQuery,
     selectedCategoryFilters,
+    selectedEntryTypeFilters,
     selectedMemberFilter,
     selectedProjectFilter,
     onlyRefunds,
@@ -370,6 +409,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     filteredMemberPaidSubtotal,
     groupedTransactions,
     toggleCategoryFilter,
+    toggleEntryTypeFilter,
     resetFilters,
     setMemberFilter,
   }

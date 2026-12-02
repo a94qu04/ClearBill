@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import MemberAvatar from '@/components/MemberAvatar.vue'
+import SwipeableTxRow from '@/components/SwipeableTxRow.vue'
 import { compressAvatarImageFileToDataUrl } from '@/platform/imageCompressor'
 import { AVATAR_PALETTE, useLedgerStore } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
@@ -554,7 +555,13 @@ async function handleRemoveMember(member: ProjectMember) {
           />
         </div>
 
-        <div v-else class="flex flex-wrap items-center justify-between gap-2">
+        <SwipeableTxRow
+          v-else
+          allow-overflow-when-idle
+          @edit="startEditMember(member)"
+          @delete="handleRemoveMember(member)"
+        >
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2.5">
               <span
@@ -776,6 +783,7 @@ async function handleRemoveMember(member: ProjectMember) {
             </div>
           </div>
         </div>
+        </SwipeableTxRow>
       </li>
     </ul>
 

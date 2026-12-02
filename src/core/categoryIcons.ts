@@ -86,6 +86,7 @@ export const SELECTABLE_CATEGORY_ICONS: CategoryIconKey[] = [
   'package',
   'sparkles',
   'tag',
+  'receipt',
   'hand_coins',
   'arrow_left_right',
   'vault',
@@ -144,7 +145,13 @@ export const ENTRY_TYPE_ICON_KEYS: Record<EntryTypeIconType, CategoryIconKey> = 
   pool: 'vault',
 }
 
-export function resolveEntryTypeIconComponent(type: EntryTypeIconType): Component {
+export function resolveEntryTypeIconComponent(
+  type: EntryTypeIconType,
+  customIcon?: string,
+): Component {
+  if (isValidCategoryIconKey(customIcon)) {
+    return CATEGORY_ICON_COMPONENTS[customIcon]
+  }
   return CATEGORY_ICON_COMPONENTS[ENTRY_TYPE_ICON_KEYS[type]]
 }
 

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  ArrowRight,
   ChevronDown,
   CopyPlus,
   ExternalLink,
@@ -255,9 +256,9 @@ function getTxShareBreakdown(
 const {
   searchQuery,
   selectedCategoryFilters,
+  selectedEntryTypeFilters,
   selectedMemberFilter,
   selectedProjectFilter,
-  onlyRefunds,
   onlyWithPhotos,
   filterDrawerOpen,
   homeSearchOpen,
@@ -270,6 +271,7 @@ const {
   filteredMemberPaidSubtotal,
   groupedTransactions,
   toggleCategoryFilter,
+  toggleEntryTypeFilter,
   resetFilters,
   setMemberFilter,
 } = useTxFilters({
@@ -283,6 +285,7 @@ const {
   getCategoryLabel,
   getMemberName,
   getProjectName: (projectId) => store.getProjectById(projectId)?.name ?? '',
+  isPoolCollection: isPoolDepositTx,
   onReset: () => {
     expandedTxId.value = null
   },
@@ -290,6 +293,11 @@ const {
 
 function fmt(amount: number, currency: string): string {
   return formatCurrencyAmount(amount, currency, locale.value)
+}
+
+function formatExpandedExchangeRate(rate: number): string {
+  if (!Number.isFinite(rate)) return String(rate)
+  return String(Number(rate.toFixed(3)))
 }
 
 defineExpose({ resetFilters, setMemberFilter })
@@ -304,8 +312,10 @@ defineExpose({ resetFilters, setMemberFilter })
       v-model:selected-project-filter="selectedProjectFilter"
       v-model:selected-member-filter="selectedMemberFilter"
       v-model:selected-category-filters="selectedCategoryFilters"
-      v-model:only-refunds="onlyRefunds"
       v-model:only-with-photos="onlyWithPhotos"
+      :selected-entry-type-filters="selectedEntryTypeFilters"
+      :entry-type-colors="store.entryTypeColors"
+      :entry-type-icons="store.entryTypeIcons"
       :context="context"
       :title="title"
       :total-count="transactions.length"
@@ -323,6 +333,7 @@ defineExpose({ resetFilters, setMemberFilter })
       :filtered-member-share-subtotal="filteredMemberShareSubtotal"
       :filtered-member-paid-subtotal="filteredMemberPaidSubtotal"
       @toggle-category-filter="toggleCategoryFilter"
+      @toggle-entry-type-filter="toggleEntryTypeFilter"
       @reset-filters="resetFilters"
     />
 
@@ -530,7 +541,12 @@ defineExpose({ resetFilters, setMemberFilter })
                       :style="{ backgroundColor: getTxEntryTypeColor(tx) }"
                     >
                       <component
-                        :is="resolveEntryTypeIconComponent(resolveTxEntryType(tx))"
+                        :is="
+                          resolveEntryTypeIconComponent(
+                            resolveTxEntryType(tx),
+                            store.entryTypeIcons[resolveTxEntryType(tx)],
+                          )
+                        "
                         class="h-5 w-5"
                       />
                     </span>
@@ -547,9 +563,54 @@ defineExpose({ resetFilters, setMemberFilter })
                   class="mt-3 cursor-pointer space-y-2.5 rounded-xl bg-[#F2F2F7]/90 p-3 text-xs transition hover:bg-[#E8E8ED] dark:bg-[#2C2C2E] dark:hover:bg-[#3A3A3C]/90"
                   @click.stop="emit('edit', tx)"
                 >
-                  <!-- 墊付明細（僅多人墊付時展開顯示，單人墊付已於列上標示不重複顯示） -->
-                  <div v-if="getTxPayerBreakdown(tx).length > 1" class="space-y-1">
-                    <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  <!-- 一般轉帳流向：付款人成員A 圓圈 -> 收款人 成員B圓圈 -->
+                  <div
+                    v-if="tx.type === 'transfer' && !isPoolDepositTx(tx) && tx.splitConfig"
+                    class="flex flex-wrap items-center gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:bg-[#1C1C1E] dark:text-slate-200"
+                  >
+                    <span class="inline-flex min-w-0 items-center gap-1.5">
+                      <MemberAvatar
+                        :name="getMemberName(tx.splitConfig.payerId, tx.projectId)"
+                        :color="getMemberColor(tx.splitConfig.payerId, tx.projectId)"
+                        :text="getMemberAvatarText(tx.splitConfig.payerId, tx.projectId)"
+                        :image="getMemberAvatar(tx.splitConfig.payerId, tx.projectId)"
+                        size="xs"
+                      />
+                      <span class="truncate">
+                        {{ getMemberName(tx.splitConfig.payerId, tx.projectId) }}
+                      </span>
+                    </span>
+                    <ArrowRight class="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span
+                      v-if="getTxShareBreakdown(tx)[0]"
+                      class="inline-flex min-w-0 items-center gap-1.5"
+                    >
+                      <MemberAvatar
+                        :name="getMemberName(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                        :color="getMemberColor(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                        :text="getMemberAvatarText(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                        :image="getMemberAvatar(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                        size="xs"
+                      />
+                      <span class="truncate">
+                        {{ getMemberName(getTxShareBreakdown(tx)[0].memberId, tx.projectId) }}
+                      </span>
+                    </span>
+                  </div>
+
+                  <!-- 墊付明細（多人墊付或公費明細展開顯示；公費移除「墊付人」標題） -->
+                  <div
+                    v-if="
+                      isPoolDepositTx(tx)
+                        ? getTxPayerBreakdown(tx).length > 0
+                        : getTxPayerBreakdown(tx).length > 1
+                    "
+                    class="space-y-1"
+                  >
+                    <div
+                      v-if="!isPoolDepositTx(tx)"
+                      class="text-[10px] font-semibold uppercase tracking-wide text-slate-400"
+                    >
                       {{ t('split.payerLabel') }}
                     </div>
                     <div class="flex flex-wrap gap-1.5">
@@ -573,8 +634,14 @@ defineExpose({ resetFilters, setMemberFilter })
                     </div>
                   </div>
 
-                  <!-- 分攤明細 -->
-                  <div v-if="getTxShareBreakdown(tx).length > 0">
+                  <!-- 分攤明細（一般轉帳與公費明細不顯示分攤／公費成員圓圈） -->
+                  <div
+                    v-if="
+                      !isPoolDepositTx(tx) &&
+                      tx.type !== 'transfer' &&
+                      getTxShareBreakdown(tx).length > 0
+                    "
+                  >
                     <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                       <div
                         v-for="share in getTxShareBreakdown(tx)"
@@ -600,7 +667,7 @@ defineExpose({ resetFilters, setMemberFilter })
                     </div>
                   </div>
 
-                  <!-- 跨幣別匯率說明（首頁展開外幣帳目時亦自動帶出所屬專案記帳幣別） -->
+                  <!-- 跨幣別匯率說明（首頁展開外幣帳目時亦自動帶出所屬專案記帳幣別，匯率四捨五入至小數點後 3 位） -->
                   <div
                     v-if="
                       (projectBaseCurrency || store.getProjectById(tx.projectId)?.baseCurrency) &&
@@ -610,7 +677,7 @@ defineExpose({ resetFilters, setMemberFilter })
                     class="text-[11px] text-slate-500 dark:text-slate-400"
                   >
                     {{ t('project.exchangeRateLabel', { from: tx.currency }) }}
-                    <strong class="tabular-nums text-slate-700 dark:text-slate-200">{{ tx.exchangeRateToBase }}</strong>
+                    <strong class="tabular-nums text-slate-700 dark:text-slate-200">{{ formatExpandedExchangeRate(tx.exchangeRateToBase) }}</strong>
                     {{ projectBaseCurrency || store.getProjectById(tx.projectId)?.baseCurrency }}
                   </div>
 

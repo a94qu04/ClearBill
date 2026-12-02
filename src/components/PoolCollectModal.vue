@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check } from 'lucide-vue-next'
+import { Check, Trash2 } from 'lucide-vue-next'
 import type { Project, Transaction } from '@/schemas/ledgerSchema'
 import { useLedgerStore } from '@/stores/ledgerStore'
+import { askConfirm } from '@/composables/useConfirm'
 import { useModalLayer } from '@/composables/useModalLayer'
 import {
   buildOrderedCurrencyOptions,
@@ -30,6 +31,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'saved', message: string): void
+  (e: 'delete', id: string): void
   (e: 'switchProject', projectId: string): void
   (e: 'switchEntryMode', mode: EntryMode): void
 }>()
@@ -118,6 +120,32 @@ function handleEntryModeSelect(mode: EntryMode) {
 
 function syncDefaultContributors() {
   selectedContributorIds.value = eligibleContributors.value.map((m) => m.id)
+}
+
+const isAllContributorsSelected = computed(() => {
+  const total = eligibleContributors.value.length
+  return total > 0 && selectedContributorIds.value.length >= total
+})
+
+function handleToggleSelectAllContributors() {
+  if (isAllContributorsSelected.value) {
+    selectedContributorIds.value = []
+  } else {
+    syncDefaultContributors()
+  }
+}
+
+async function handleDeleteEditingTx() {
+  if (!props.editingTx || isSubmitting.value) return
+  const confirmed = await askConfirm({
+    title: t('home.deleteTx'),
+    message: t('project.deleteTxConfirm'),
+    confirmText: t('home.deleteTx'),
+    tone: 'danger',
+  })
+  if (!confirmed) return
+  emit('delete', props.editingTx.id)
+  emit('close')
 }
 
 watch(
@@ -406,23 +434,17 @@ async function handleSubmit() {
               <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {{ t('pool.contributorsLabel') }} ({{ selectedContributorIds.length }}/{{ eligibleContributors.length }})
               </span>
-              <div class="flex items-center gap-1.5 text-[11px] font-semibold">
-                <button
-                  type="button"
-                  class="text-emerald-600 hover:underline dark:text-emerald-400"
-                  @click="syncDefaultContributors"
-                >
-                  {{ t('split.quickSelectAll') }}
-                </button>
-                <span class="text-slate-300">·</span>
-                <button
-                  type="button"
-                  class="text-slate-500 hover:underline dark:text-slate-400"
-                  @click="selectedContributorIds = []"
-                >
-                  {{ t('split.quickSelectNone') }}
-                </button>
-              </div>
+              <button
+                type="button"
+                class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                @click="handleToggleSelectAllContributors"
+              >
+                {{
+                  isAllContributorsSelected
+                    ? t('split.quickSelectNone')
+                    : t('split.quickSelectAll')
+                }}
+              </button>
             </div>
 
             <div class="flex flex-wrap gap-1.5">
@@ -487,14 +509,28 @@ async function handleSubmit() {
               <MoneyText :amount="totalCollectedPreview" :currency="currency" />
             </strong>
           </div>
-          <button
-            type="submit"
-            form="pool-collect-form"
-            :disabled="isSubmitting || totalCollectedPreview <= 0"
-            class="w-full rounded-2xl bg-teal-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:opacity-40 dark:bg-teal-500 dark:text-slate-950"
-          >
-            {{ t('pool.confirmButton') }}
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="submit"
+              form="pool-collect-form"
+              :disabled="isSubmitting || totalCollectedPreview <= 0"
+              class="flex-1 rounded-2xl bg-teal-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:opacity-40 dark:bg-teal-500 dark:text-slate-950"
+            >
+              {{ t('pool.confirmButton') }}
+            </button>
+            <button
+              v-if="editingTx"
+              type="button"
+              :disabled="isSubmitting"
+              :aria-label="t('home.deleteTx')"
+              :title="t('home.deleteTx')"
+              class="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-rose-50 px-3.5 py-3 text-xs font-bold text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-950"
+              @click="handleDeleteEditingTx"
+            >
+              <Trash2 class="h-4 w-4" />
+              <span>{{ t('home.deleteTx') }}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
