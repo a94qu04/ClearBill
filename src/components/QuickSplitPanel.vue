@@ -501,9 +501,12 @@ function handleSwitchMode(nextMode: SplitTabMode) {
       (m) => memberStateMap[m.id]?.isIncludedInRemainder,
     )
     if (!anyChecked) {
+      const hasNonPool = props.members.some((m) => !m.isPool)
       for (const member of props.members) {
         if (memberStateMap[member.id]) {
-          memberStateMap[member.id].isIncludedInRemainder = true
+          memberStateMap[member.id].isIncludedInRemainder = hasNonPool
+            ? !member.isPool
+            : true
         }
       }
     }

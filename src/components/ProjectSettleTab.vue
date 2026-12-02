@@ -89,8 +89,14 @@ const selectedStatsMemberIds = ref<string[]>(
 
 watch(
   () => [props.project.id, humanMembersForStats.value.map((m) => m.id).join(',')] as const,
-  () => {
+  ([nextProjectId], prev) => {
     selectedStatsMemberIds.value = humanMembersForStats.value.map((m) => m.id)
+    if (prev && prev[0] !== nextProjectId) {
+      selectedMemberDetailId.value = null
+      hubMemberId.value = ''
+      onlyMyTransfers.value = false
+      shareSheetOpen.value = false
+    }
   },
 )
 

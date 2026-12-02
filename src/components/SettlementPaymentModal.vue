@@ -9,6 +9,7 @@ import {
   formatCurrencyAmount,
   formatCurrencyNumber,
   fromMinorUnits,
+  getCurrencyDecimals,
   toMinorUnits,
 } from '@/core/currency'
 import {
@@ -322,9 +323,13 @@ async function handleSubmit() {
   errorText.value = ''
   if (!props.project) return
 
-  const numericAmount = amount.value ?? 0
-  if (numericAmount <= 0) {
+  const rawNumericAmount = amount.value ?? 0
+  if (!Number.isFinite(rawNumericAmount) || rawNumericAmount <= 0) {
     errorText.value = t('validation.amountRequired')
+    return
+  }
+  if (rawNumericAmount > 1e12) {
+    errorText.value = t('validation.amountTooLarge')
     return
   }
   if (!fromId.value || !toId.value || fromId.value === toId.value) {
@@ -333,6 +338,14 @@ async function handleSubmit() {
   }
 
   const normalizedPayCurrency = payCurrency.value.trim().toUpperCase()
+  const numericAmount = fromMinorUnits(
+    toMinorUnits(rawNumericAmount, normalizedPayCurrency),
+    normalizedPayCurrency,
+  )
+  if (numericAmount <= 0) {
+    errorText.value = t('validation.amountRequired')
+    return
+  }
   const rateToBase = needsExchangeRate.value ? (exchangeRate.value ?? 0) : 1
   if (needsExchangeRate.value && rateToBase <= 0) {
     errorText.value = t('validation.exchangeRateRequired')
@@ -531,6 +544,7 @@ async function handleDeleteEditingTx() {
             <CurrencyAmountInput
               v-model="amount"
               :currency="payCurrency"
+              :max-decimals="getCurrencyDecimals(payCurrency)"
               :currencies="currencyOptions"
               :currency-labels="currencyOptionLabels"
               show-currency-select

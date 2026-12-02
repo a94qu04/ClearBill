@@ -11,7 +11,12 @@ import {
 import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
 import { useModalLayer } from '@/composables/useModalLayer'
-import { formatCurrencyAmount, fromMinorUnits, toMinorUnits } from '@/core/currency'
+import {
+  formatCurrencyAmount,
+  fromMinorUnits,
+  getCurrencyDecimals,
+  toMinorUnits,
+} from '@/core/currency'
 import { findPotentialDuplicateTransaction } from '@/core/duplicateDetector'
 import { calculateSettleUp } from '@/core/settleUpEngine'
 import { compressImageFileToDataUrl } from '@/platform/imageCompressor'
@@ -172,7 +177,7 @@ const splitSummaryMeta = computed(() => {
       .map((s) => memberById.get(s.memberId))
       .filter((m): m is ProjectMember => Boolean(m))
   }
-  if (shareMembers.length === 0) {
+  if (!cfg && shareMembers.length === 0) {
     const nonPool = members.filter((m) => !m.isPool)
     shareMembers = nonPool.length > 0 ? nonPool : members
   }
@@ -257,7 +262,9 @@ const splitSummaryMeta = computed(() => {
       validIds.every((id) => selectedIdSet.has(id))
     )
   })
-  if (matchedGroup) {
+  if (shareMembers.length === 0) {
+    groupBadgeLabel = t('split.noMemberSelectedShort')
+  } else if (matchedGroup) {
     groupBadgeLabel = matchedGroup.name
   } else {
     const humanMembers = members.filter((m) => !m.isPool)
@@ -806,7 +813,19 @@ async function handleSubmit(continueAdding = false) {
   const currentProject = props.project
   if (!currentProject) return
 
-  const numericAmount = amount.value ?? 0
+  const rawNumericAmount = amount.value ?? 0
+  if (!Number.isFinite(rawNumericAmount) || rawNumericAmount <= 0) {
+    showValidationError(t('validation.amountRequired'))
+    return
+  }
+  if (rawNumericAmount > 1e12) {
+    showValidationError(t('validation.amountTooLarge'))
+    return
+  }
+  const numericAmount = fromMinorUnits(
+    toMinorUnits(rawNumericAmount, currency.value),
+    currency.value,
+  )
   if (numericAmount <= 0) {
     showValidationError(t('validation.amountRequired'))
     return
@@ -962,6 +981,7 @@ async function handleSubmit(continueAdding = false) {
                 v-model="amount"
                 v-model:fee-breakdown="feeBreakdown"
                 :currency="currency"
+                :max-decimals="getCurrencyDecimals(currency)"
                 :currencies="currencyOptions"
                 :currency-labels="currencyOptionLabels"
                 show-currency-select
@@ -1221,7 +1241,7 @@ async function handleSubmit(continueAdding = false) {
                   }}
                 </span>
                 <span
-                  v-if="(amount ?? 0) > 0"
+                  v-if="(amount ?? 0) > 0 && (amount ?? 0) <= 1e12"
                   class="tabular-nums opacity-90"
                 >
                   · <MoneyText :amount="amount ?? 0" :currency="currency" />

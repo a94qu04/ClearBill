@@ -455,7 +455,8 @@
     "saveAsGroupButton": "存群組",
     "groupNamePlaceholder": "子群組名稱（如：A 車、喝酒組）...",
     "groupSavedToast": "已儲存常用群組「{name}」",
-    "groupRemovedToast": "已移除該子群組"
+    "groupRemovedToast": "已移除該子群組",
+    "noMemberSelectedShort": "未選擇"
   },
   "categories": {
     "cat_food": "餐飲",
@@ -662,7 +663,8 @@
     "dateRangeInvalid": "結束日不可早於開始日。",
     "membersRequired": "請至少輸入 2 位成員",
     "duplicateMemberName": "成員名稱「{name}」已存在，請使用不重複的名稱",
-    "sameMemberSettlement": "付款人與收款人不可為同一人"
+    "sameMemberSettlement": "付款人與收款人不可為同一人",
+    "amountTooLarge": "金額超過系統上限，請確認輸入是否正確"
   },
   "pool": {
     "badgeLabel": "公費袋",

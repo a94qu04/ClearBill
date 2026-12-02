@@ -275,7 +275,7 @@ const sizeClasses = computed(() => {
   if (props.size === 'lg') {
     return {
       wrapper: 'rounded-2xl',
-      select: 'min-w-[86px] max-w-[144px] py-3 pl-2.5 pr-1.5 text-xs font-bold',
+      select: 'min-w-[78px] max-w-[116px] sm:max-w-[144px] py-3 pl-2.5 pr-1.5 text-xs font-bold',
       input: 'px-3.5 py-3 text-xl font-bold',
     }
   }
@@ -396,7 +396,7 @@ const sizeClasses = computed(() => {
             v-for="op in (['+', '-', '×', '÷'] as const)"
             :key="op"
             type="button"
-            class="inline-flex h-7 min-w-[30px] items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            class="inline-flex h-9 min-w-[36px] items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-sm font-bold text-slate-700 shadow-xs transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @mousedown.prevent
             @click="appendOperator(op)"
           >
@@ -405,7 +405,7 @@ const sizeClasses = computed(() => {
           <button
             v-if="isExpressionInput && evaluatedExpressionValue !== null"
             type="button"
-            class="inline-flex h-7 items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950"
+            class="inline-flex h-9 min-w-[36px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950"
             @mousedown.prevent
             @click="commitExpressionIfValid"
           >
@@ -416,7 +416,7 @@ const sizeClasses = computed(() => {
         <button
           v-if="showServiceFeeButton || showFxFeeButton"
           type="button"
-          class="ml-auto inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition active:scale-95"
+          class="ml-auto inline-flex h-9 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition active:scale-95"
           :class="
             isAnyFeeApplied
               ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'

@@ -455,7 +455,8 @@
     "saveAsGroupButton": "グループ保存",
     "groupNamePlaceholder": "サブグループ名（例：A車、お酒組）...",
     "groupSavedToast": "よく使うグループ「{name}」を保存しました",
-    "groupRemovedToast": "サブグループを削除しました"
+    "groupRemovedToast": "サブグループを削除しました",
+    "noMemberSelectedShort": "未選択"
   },
   "categories": {
     "cat_food": "飲食",
@@ -662,7 +663,8 @@
     "dateRangeInvalid": "終了日は開始日より前に設定できません。",
     "membersRequired": "メンバーを2名以上入力してください",
     "duplicateMemberName": "メンバー「{name}」は既に登録されています。別の名前を入力してください",
-    "sameMemberSettlement": "支払人と受取人は別のメンバーを指定してください"
+    "sameMemberSettlement": "支払人と受取人は別のメンバーを指定してください",
+    "amountTooLarge": "金額が上限を超えています。入力内容をご確認ください"
   },
   "pool": {
     "badgeLabel": "共通財布",

@@ -115,7 +115,7 @@ defineExpose({
 
 <template>
   <!-- 極簡首頁（桌機雙欄／平板寬版／手機精簡） -->
-  <div class="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:space-y-0">
+  <div class="space-y-5 pb-20 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:space-y-0">
     <!-- 分帳專案區（依裝置調整排序提示，提供「全部 (N)」開啟上移/下移與拖曳排序） -->
     <section class="space-y-2.5 lg:col-span-5">
       <div class="space-y-1">

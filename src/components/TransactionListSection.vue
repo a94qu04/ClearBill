@@ -445,19 +445,19 @@ defineExpose({ resetFilters, setMemberFilter })
                         </span>
                       </div>
 
-                      <!-- 單行清爽副標（所屬專案 ＋ 墊付者小圈圈與名稱 · 時間 · 外幣折合） -->
-                      <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-400 dark:text-slate-500">
+                      <!-- 清爽副標（手機版允許自然折行，確保所屬專案與墊付者名稱完整可讀） -->
+                      <div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-400 dark:text-slate-500">
                         <button
                           v-if="context === 'home' && tx.projectId && store.getProjectById(tx.projectId)"
                           type="button"
-                          class="max-w-[96px] shrink-0 truncate font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+                          class="max-w-[88px] shrink-0 truncate font-medium text-emerald-600 hover:underline dark:text-emerald-400 sm:max-w-[120px]"
                           @click.stop="emit('openProject', tx.projectId)"
                         >
                           {{ store.getProjectById(tx.projectId)?.name }}
                         </button>
                         <span
                           v-if="tx.splitConfig"
-                          class="inline-flex min-w-0 items-center gap-1 truncate"
+                          class="inline-flex min-w-0 max-w-full items-center gap-1"
                         >
                           <span class="inline-flex shrink-0 items-center -space-x-1">
                             <MemberAvatar

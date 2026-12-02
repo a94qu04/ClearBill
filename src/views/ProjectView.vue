@@ -153,7 +153,7 @@ defineExpose({
 
 <template>
   <!-- 分帳專案工作區 -->
-  <div class="space-y-4">
+  <div class="space-y-4 pb-20">
     <section
       class="relative space-y-2 overflow-hidden rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-sm dark:bg-[#1C1C1E] sm:rounded-3xl sm:px-5 sm:py-3.5"
       :style="getProjectCardStyle(project)"
@@ -356,10 +356,10 @@ defineExpose({
           type="button"
           :aria-label="t('project.tabSettings')"
           :title="t('project.tabSettings')"
-          class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 active:scale-95"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 active:scale-95"
           @click="emit('openSettings')"
         >
-          <MoreHorizontal class="h-3.5 w-3.5" />
+          <MoreHorizontal class="h-4 w-4" />
         </button>
       </div>
     </section>
@@ -420,9 +420,9 @@ defineExpose({
       @toast="emit('toast', $event)"
     />
 
-    <!-- 浮動「+」按鈕（明細與結算分頁皆顯示） -->
+    <!-- 浮動「+」按鈕（僅於明細分頁顯示，避免在結算分頁遮擋右側「轉帳」按鈕） -->
     <div
-      v-if="activeTab === 'expenses' || activeTab === 'settle'"
+      v-if="activeTab === 'expenses'"
       class="safe-fab-bottom pointer-events-none fixed inset-x-0 z-40"
     >
       <div class="mx-auto flex max-w-xl justify-end px-4 md:max-w-3xl lg:max-w-5xl">

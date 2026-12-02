@@ -835,6 +835,7 @@ onBeforeUnmount(() => {
       <!-- 視圖 3：分帳專案工作區 -->
       <ProjectView
         v-else-if="activeView === 'project_workspace' && store.activeProject"
+        :key="store.activeProject.id"
         ref="projectViewRef"
         v-model:active-tab="projectTab"
         :project="store.activeProject"

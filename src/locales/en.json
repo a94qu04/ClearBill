@@ -455,7 +455,8 @@
     "saveAsGroupButton": "Save Group",
     "groupNamePlaceholder": "Subgroup name (e.g. Car A, Drinks)...",
     "groupSavedToast": "Saved split group \"{name}\"",
-    "groupRemovedToast": "Removed split group"
+    "groupRemovedToast": "Removed split group",
+    "noMemberSelectedShort": "None"
   },
   "categories": {
     "cat_food": "Food",
@@ -662,7 +663,8 @@
     "dateRangeInvalid": "End date cannot be earlier than start date.",
     "membersRequired": "Enter at least 2 members",
     "duplicateMemberName": "Member \"{name}\" already exists. Please use a unique name.",
-    "sameMemberSettlement": "Payer and recipient cannot be the same member"
+    "sameMemberSettlement": "Payer and recipient cannot be the same member",
+    "amountTooLarge": "Amount exceeds the maximum supported limit"
   },
   "pool": {
     "badgeLabel": "Pool",
