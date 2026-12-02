@@ -44,6 +44,7 @@ interface Props {
   defaultSplitPercents?: Record<string, number>
   showPayerSection?: boolean
   showSplitSection?: boolean
+  isRefund?: boolean
   resetKey?: number
 }
 
@@ -57,6 +58,7 @@ const props = withDefaults(defineProps<Props>(), {
   defaultSplitPercents: undefined,
   showPayerSection: true,
   showSplitSection: true,
+  isRefund: false,
   resetKey: 0,
 })
 
@@ -675,16 +677,22 @@ const dynamicHint = computed<{
     if (multiPayerCheck.value.diff > 0) {
       return {
         tone: 'error',
-        text: t('split.errMultiPayerShort', {
-          diff: fmt(multiPayerCheck.value.diff),
-        }),
+        text: t(
+          props.isRefund ? 'split.errMultiReceiverShort' : 'split.errMultiPayerShort',
+          {
+            diff: fmt(multiPayerCheck.value.diff),
+          },
+        ),
       }
     }
     return {
       tone: 'error',
-      text: t('split.errMultiPayerExceed', {
-        diff: fmt(Math.abs(multiPayerCheck.value.diff)),
-      }),
+      text: t(
+        props.isRefund ? 'split.errMultiReceiverExceed' : 'split.errMultiPayerExceed',
+        {
+          diff: fmt(Math.abs(multiPayerCheck.value.diff)),
+        },
+      ),
     }
   }
 
@@ -884,6 +892,7 @@ watch(
           :payer-id="payerId"
           :is-multi-payer="isMultiPayer"
           :multi-payer-amounts="multiPayerAmounts"
+          :is-refund="isRefund"
           @update:payer-id="payerId = $event"
           @update:is-multi-payer="isMultiPayer = $event"
           @update:member-amount="handleUpdateMultiPayerAmount"

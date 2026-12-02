@@ -150,7 +150,9 @@ const splitSummaryMeta = computed(() => {
   const isSinglePayer = payers.length <= 1
   const payerCapsuleText =
     payers.length > 1
-      ? t('project.multiPayerBadge', { count: payers.length })
+      ? txType.value === 'refund'
+        ? t('project.multiReceiverBadge', { count: payers.length })
+        : t('project.multiPayerBadge', { count: payers.length })
       : (payers[0]?.name ?? '')
 
   let shareMembers: ProjectMember[] = []
@@ -1065,6 +1067,7 @@ async function handleSubmit(continueAdding = false) {
                 :default-split-percents="project.defaultSplitPercents"
                 :show-payer-section="true"
                 :show-split-section="splitPanelExpanded"
+                :is-refund="txType === 'refund'"
                 :reset-key="splitResetKey"
                 @update:split-config="splitConfig = $event"
                 @update:split-preview="splitDraftPreview = $event"

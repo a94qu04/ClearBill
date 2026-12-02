@@ -230,11 +230,17 @@ function getPayerBadgeText(tx: Transaction): string {
     return `${getMemberName(tx.splitConfig.payerId, tx.projectId)} → ${toName}`
   }
   if (multi.length > 1) {
-    return t('project.multiPayerBadge', { count: multi.length })
+    return tx.type === 'refund'
+      ? t('project.multiReceiverBadge', { count: multi.length })
+      : t('project.multiPayerBadge', { count: multi.length })
   }
-  return t('project.paidByLabel', {
-    name: getMemberName(tx.splitConfig.payerId, tx.projectId),
-  })
+  return tx.type === 'refund'
+    ? t('project.receivedByLabel', {
+        name: getMemberName(tx.splitConfig.payerId, tx.projectId),
+      })
+    : t('project.paidByLabel', {
+        name: getMemberName(tx.splitConfig.payerId, tx.projectId),
+      })
 }
 
 function getTxPayerBreakdown(
@@ -611,7 +617,7 @@ defineExpose({ resetFilters, setMemberFilter })
                       v-if="!isPoolDepositTx(tx)"
                       class="text-[10px] font-semibold uppercase tracking-wide text-slate-400"
                     >
-                      {{ t('split.payerLabel') }}
+                      {{ tx.type === 'refund' ? t('split.receiverLabel') : t('split.payerLabel') }}
                     </div>
                     <div class="flex flex-wrap gap-1.5">
                       <span

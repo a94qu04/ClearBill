@@ -19,9 +19,12 @@ interface Props {
   payerId: string
   isMultiPayer: boolean
   multiPayerAmounts: Record<string, number | null>
+  isRefund?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  isRefund: false,
+})
 
 const emit = defineEmits<{
   (e: 'update:payerId', value: string): void
@@ -101,7 +104,7 @@ function fillRemainingToPayer(memberId: string) {
         class="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
       >
         <Users class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-        <span>{{ t('split.payerLabel') }}</span>
+        <span>{{ isRefund ? t('split.receiverLabel') : t('split.payerLabel') }}</span>
       </div>
 
       <!-- 單人墊付：下拉式選單置於同排中間 -->
@@ -130,7 +133,7 @@ function fillRemainingToPayer(memberId: string) {
         </span>
         <select
           :value="payerId"
-          :aria-label="t('split.payerLabel')"
+          :aria-label="isRefund ? t('split.receiverLabel') : t('split.payerLabel')"
           class="w-full min-w-0 cursor-pointer appearance-none truncate rounded-full border border-slate-200 bg-slate-50 py-1 pr-6 text-xs font-semibold text-slate-800 transition focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-400"
           :class="selectedSinglePayer ? 'pl-7' : 'pl-2.5'"
           @change="handleSelectSinglePayer"
@@ -148,10 +151,10 @@ function fillRemainingToPayer(memberId: string) {
         />
       </div>
 
-      <!-- 單人墊付 / 多人墊付 兩顆同時顯示，選取項目填滿 -->
+      <!-- 單人墊付 / 多人墊付（退款時為單人收款 / 多人收款）兩顆同時顯示，選取項目填滿 -->
       <div
         role="group"
-        :aria-label="t('split.payerLabel')"
+        :aria-label="isRefund ? t('split.receiverLabel') : t('split.payerLabel')"
         class="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 p-0.5 dark:bg-slate-800"
       >
         <button
@@ -165,7 +168,7 @@ function fillRemainingToPayer(memberId: string) {
           "
           @click="setMultiPayerMode(false)"
         >
-          {{ t('split.singlePayerMode') }}
+          {{ isRefund ? t('split.singleReceiverMode') : t('split.singlePayerMode') }}
         </button>
         <button
           type="button"
@@ -178,7 +181,7 @@ function fillRemainingToPayer(memberId: string) {
           "
           @click="setMultiPayerMode(true)"
         >
-          {{ t('split.multiPayerMode') }}
+          {{ isRefund ? t('split.multiReceiverMode') : t('split.multiPayerMode') }}
         </button>
       </div>
     </div>
@@ -191,7 +194,7 @@ function fillRemainingToPayer(memberId: string) {
       <div
         class="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400"
       >
-        <span>{{ t('split.multiPayerHint') }}</span>
+        <span>{{ isRefund ? t('split.multiReceiverHint') : t('split.multiPayerHint') }}</span>
         <span class="tabular-nums font-semibold">
           {{ fmt(paidTotal) }} / {{ fmt(totalAmount) }}
         </span>
