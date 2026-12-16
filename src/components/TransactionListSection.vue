@@ -120,6 +120,13 @@ function getMemberAvatarText(memberId: string, projectId?: string): string | und
   return proj?.members.find((m) => m.id === memberId)?.avatarText
 }
 
+function isPoolMember(memberId: string, projectId?: string): boolean {
+  const proj = projectId
+    ? store.getProjectById(projectId)
+    : store.activeProject
+  return Boolean(proj?.members.find((m) => m.id === memberId)?.isPool || memberId.startsWith('pool_'))
+}
+
 function getLastEditedByName(tx: Transaction): string | undefined {
   if (tx.lastEditedByMemberId) {
     const proj = tx.projectId
@@ -135,7 +142,7 @@ function getLastEditedByName(tx: Transaction): string | undefined {
 
 function getPayerIndicatorMembers(
   tx: Transaction,
-): Array<{ memberId: string; name: string; color: string; avatarText?: string; image?: string }> {
+): Array<{ memberId: string; name: string; color: string; avatarText?: string; image?: string; isPool: boolean }> {
   if (!tx.splitConfig) return []
   const multi = (tx.splitConfig.payers ?? []).filter((p) => p.amount > 0)
   const payerIds = multi.length > 1 ? multi.map((p) => p.memberId) : [tx.splitConfig.payerId]
@@ -145,6 +152,7 @@ function getPayerIndicatorMembers(
     color: getMemberColor(memberId, tx.projectId),
     avatarText: getMemberAvatarText(memberId, tx.projectId),
     image: getMemberAvatar(memberId, tx.projectId),
+    isPool: isPoolMember(memberId, tx.projectId),
   }))
 }
 
@@ -189,7 +197,7 @@ function getTxEntryBadgeStyle(tx: Transaction): Record<string, string> {
 
 function getSplitIndicatorMembers(
   tx: Transaction,
-): Array<{ memberId: string; name: string; color: string; avatarText?: string; image?: string }> {
+): Array<{ memberId: string; name: string; color: string; avatarText?: string; image?: string; isPool: boolean }> {
   if (!tx.splitConfig) return []
   // 繳公費單筆合併帳目：右側顯示繳交成員小圈圈，一眼看出誰有繳公費
   if (isPoolDepositTx(tx)) {
@@ -204,6 +212,7 @@ function getSplitIndicatorMembers(
     color: getMemberColor(s.memberId, tx.projectId),
     avatarText: getMemberAvatarText(s.memberId, tx.projectId),
     image: getMemberAvatar(s.memberId, tx.projectId),
+    isPool: isPoolMember(s.memberId, tx.projectId),
   }))
 }
 
@@ -390,7 +399,7 @@ defineExpose({
             >
               <!-- 收合狀態極簡交易列（點擊展開詳情；分類／收支配色套用於獨立卡片底色） -->
               <div
-                class="tx-entry-card cursor-pointer px-2 py-2 transition hover:brightness-[0.98] active:brightness-95"
+                class="tx-entry-card cursor-pointer px-2.5 py-2.5 transition hover:brightness-[0.98] active:brightness-95"
                 :style="getTxEntryRowStyle(tx)"
                 @click="toggleExpandTx(tx.id)"
               >
@@ -477,6 +486,7 @@ defineExpose({
                             :color="getMemberColor(tx.splitConfig.payerId, tx.projectId)"
                             :text="getMemberAvatarText(tx.splitConfig.payerId, tx.projectId)"
                             :image="getMemberAvatar(tx.splitConfig.payerId, tx.projectId)"
+                            :is-pool="isPoolMember(tx.splitConfig.payerId, tx.projectId)"
                             size="micro"
                             ring
                           />
@@ -488,6 +498,7 @@ defineExpose({
                               :color="getMemberColor(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
                               :text="getMemberAvatarText(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
                               :image="getMemberAvatar(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                              :is-pool="isPoolMember(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
                               size="micro"
                               ring
                             />
@@ -506,6 +517,7 @@ defineExpose({
                               :color="pm.color"
                               :text="pm.avatarText"
                               :image="pm.image"
+                              :is-pool="pm.isPool"
                               size="micro"
                               ring
                             />
@@ -567,6 +579,7 @@ defineExpose({
                             :color="m.color"
                             :text="m.avatarText"
                             :image="m.image"
+                            :is-pool="m.isPool"
                             size="micro"
                             ring
                           />
@@ -634,6 +647,7 @@ defineExpose({
                           :color="getMemberColor(payer.memberId, tx.projectId)"
                           :text="getMemberAvatarText(payer.memberId, tx.projectId)"
                           :image="getMemberAvatar(payer.memberId, tx.projectId)"
+                          :is-pool="isPoolMember(payer.memberId, tx.projectId)"
                           size="xs"
                         />
                         <span>{{ getMemberName(payer.memberId, tx.projectId) }}</span>
@@ -664,6 +678,7 @@ defineExpose({
                             :color="getMemberColor(share.memberId, tx.projectId)"
                             :text="getMemberAvatarText(share.memberId, tx.projectId)"
                             :image="getMemberAvatar(share.memberId, tx.projectId)"
+                            :is-pool="isPoolMember(share.memberId, tx.projectId)"
                             size="xs"
                           />
                           <span class="truncate font-medium text-slate-700 dark:text-slate-200">
