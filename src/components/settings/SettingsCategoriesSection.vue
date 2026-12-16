@@ -34,6 +34,17 @@ const { t } = useI18n()
 const store = useLedgerStore()
 
 // 四種收支方式圖案配色自訂（頂端膠囊選取，點擊展開底色／圖案與 V／X 編輯卡）
+const ENTRY_TYPE_COLOR_PALETTE: readonly string[] = ['#ffffff', ...AVATAR_PALETTE]
+
+function isLightHexColor(hex: string): boolean {
+  const raw = hex.trim().replace('#', '')
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return false
+  const r = parseInt(raw.slice(0, 2), 16)
+  const g = parseInt(raw.slice(2, 4), 16)
+  const b = parseInt(raw.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 210
+}
+
 const ENTRY_TYPE_ITEMS: Array<{ key: EntryTypeColorKey; labelKey: string }> = [
   { key: 'expense', labelKey: 'project.entryTypeExpense' },
   { key: 'refund', labelKey: 'project.entryTypeRefund' },
@@ -204,8 +215,10 @@ function handleResetCategories() {
           "
           :class="
             selectedEntryType === item.key
-              ? 'text-white shadow-sm'
-              : 'bg-white text-slate-700 shadow-xs hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-900/80'
+              ? isLightHexColor(editingEntryColor)
+                ? 'text-slate-900 shadow-sm ring-1 ring-slate-300'
+                : 'text-white shadow-sm'
+              : 'bg-white text-slate-700 shadow-sm hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-900/80'
           "
           @click="toggleEntryTypeSelection(item.key)"
         >
@@ -213,8 +226,12 @@ function handleResetCategories() {
             class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md"
             :class="
               selectedEntryType === item.key
-                ? 'bg-white/20 text-white'
-                : 'text-white'
+                ? isLightHexColor(editingEntryColor)
+                  ? 'bg-slate-900/10 text-slate-700'
+                  : 'bg-white/20 text-white'
+                : isLightHexColor(store.entryTypeColors[item.key])
+                  ? 'text-slate-700 ring-1 ring-slate-300'
+                  : 'text-white'
             "
             :style="
               selectedEntryType === item.key
@@ -327,16 +344,18 @@ function handleResetCategories() {
           class="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70"
         >
           <button
-            v-for="color in AVATAR_PALETTE"
+            v-for="color in ENTRY_TYPE_COLOR_PALETTE"
             :key="`entry-${color}`"
             type="button"
             class="h-6 w-6 rounded-full transition"
             :style="{ backgroundColor: color }"
-            :class="
+            :class="[
               editingEntryColor.toLowerCase() === color.toLowerCase()
                 ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900'
-                : 'opacity-80 hover:opacity-100'
-            "
+                : isLightHexColor(color)
+                  ? 'ring-1 ring-slate-300 hover:ring-slate-400'
+                  : 'opacity-80 hover:opacity-100',
+            ]"
             @click="editingEntryColor = color"
           />
           <label
@@ -364,7 +383,9 @@ function handleResetCategories() {
             "
             :class="
               editingEntryIcon === iconKey
-                ? 'text-white shadow-sm'
+                ? isLightHexColor(editingEntryColor)
+                  ? 'text-slate-900 shadow-sm ring-1 ring-slate-300'
+                  : 'text-white shadow-sm'
                 : 'bg-white text-slate-600 hover:bg-slate-200/80 dark:bg-slate-900 dark:text-slate-300'
             "
             @click="editingEntryIcon = iconKey"

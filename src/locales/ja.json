@@ -158,6 +158,7 @@
   },
   "search": {
     "placeholder": "メモ・カテゴリ・メンバー・金額・日付を検索...",
+    "searchToggleShort": "検索",
     "filterToggleShort": "絞り込み",
     "clearFiltersButton": "クリア",
     "allCategories": "すべて",

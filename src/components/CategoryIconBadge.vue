@@ -22,6 +22,15 @@ const iconComponent = computed(() =>
   resolveCategoryIconComponent(props.icon, props.categoryKey),
 )
 
+const isLightBackground = computed(() => {
+  const raw = (props.color || '#059669').trim().replace('#', '')
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return false
+  const r = parseInt(raw.slice(0, 2), 16)
+  const g = parseInt(raw.slice(2, 4), 16)
+  const b = parseInt(raw.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 210
+})
+
 const boxSizeClass = computed(() => {
   switch (props.size) {
     case 'xs':
@@ -58,8 +67,11 @@ const iconSizeClass = computed(() => {
   />
   <span
     v-else
-    class="inline-flex shrink-0 items-center justify-center text-white shadow-xs"
-    :class="boxSizeClass"
+    class="inline-flex shrink-0 items-center justify-center shadow-sm"
+    :class="[
+      boxSizeClass,
+      isLightBackground ? 'text-slate-700 ring-1 ring-slate-200' : 'text-white',
+    ]"
     :style="{ backgroundColor: color || '#059669' }"
   >
     <component :is="iconComponent" :class="iconSizeClass" />

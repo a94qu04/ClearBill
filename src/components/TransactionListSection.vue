@@ -169,10 +169,7 @@ function getTxEntryTypeColor(tx: Transaction): string {
 }
 
 function getTxCardTintColor(tx: Transaction): string {
-  if (isNonExpenseTx(tx)) {
-    return getTxEntryTypeColor(tx)
-  }
-  return getCategoryColor(tx.categoryKey)
+  return getTxEntryTypeColor(tx)
 }
 
 function getTxEntryRowStyle(tx: Transaction): Record<string, string> {
@@ -180,7 +177,6 @@ function getTxEntryRowStyle(tx: Transaction): Record<string, string> {
   return {
     '--tx-tint': color,
     '--tx-tint-fallback': `${color}38`,
-    '--tx-tint-fallback-dark': `${color}2E`,
   }
 }
 
@@ -309,7 +305,18 @@ function formatExpandedExchangeRate(rate: number): string {
   return String(Number(rate.toFixed(3)))
 }
 
-defineExpose({ resetFilters, setMemberFilter })
+function toggleSearchOpen() {
+  homeSearchOpen.value = !homeSearchOpen.value
+}
+
+defineExpose({
+  resetFilters,
+  setMemberFilter,
+  toggleSearchOpen,
+  searchOpen: homeSearchOpen,
+  hasActiveFilter,
+  activeFilterChipCount,
+})
 </script>
 
 <template>
@@ -372,7 +379,7 @@ defineExpose({ resetFilters, setMemberFilter })
           </span>
         </div>
 
-        <ul class="space-y-2.5">
+        <ul class="space-y-1.5">
           <li
             v-for="tx in group.items"
             :key="tx.id"
@@ -426,7 +433,7 @@ defineExpose({ resetFilters, setMemberFilter })
 
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5">
-                        <span class="truncate text-[14px] font-semibold text-slate-900 dark:text-white">
+                        <span class="truncate text-[14px] font-semibold text-slate-900">
                           {{ tx.note || getCategoryLabel(tx.categoryKey) }}
                         </span>
                         <span
@@ -453,7 +460,7 @@ defineExpose({ resetFilters, setMemberFilter })
                       </div>
 
                       <!-- 清爽副標（手機版允許自然折行，確保所屬專案與墊付者名稱完整可讀） -->
-                      <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
                         <button
                           v-if="context === 'home' && tx.projectId && store.getProjectById(tx.projectId)"
                           type="button"
@@ -511,8 +518,8 @@ defineExpose({ resetFilters, setMemberFilter })
                         class="text-[15px] font-bold tabular-nums leading-tight"
                         :class="
                           tx.type === 'refund'
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-slate-900 dark:text-white'
+                            ? 'text-emerald-700 dark:text-slate-900'
+                            : 'text-slate-900'
                         "
                       >
                         <MoneyText
@@ -564,8 +571,8 @@ defineExpose({ resetFilters, setMemberFilter })
                       />
                     </span>
                     <ChevronDown
-                      class="h-3.5 w-3.5 text-slate-400/75 transition-transform dark:text-slate-500"
-                      :class="expandedTxId === tx.id ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''"
+                      class="h-3.5 w-3.5 text-slate-400/75 transition-transform"
+                      :class="expandedTxId === tx.id ? 'rotate-180 text-emerald-600' : ''"
                     />
                   </div>
                 </div>
@@ -806,10 +813,5 @@ defineExpose({ resetFilters, setMemberFilter })
 .tx-entry-card {
   background-color: var(--tx-tint-fallback);
   background-color: color-mix(in srgb, var(--tx-tint) 26%, #ffffff);
-}
-
-:global(.dark) .tx-entry-card {
-  background-color: var(--tx-tint-fallback-dark);
-  background-color: color-mix(in srgb, var(--tx-tint) 22%, #1c1c1e);
 }
 </style>

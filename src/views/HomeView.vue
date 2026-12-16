@@ -182,7 +182,7 @@ defineExpose({
           class="relative items-start gap-1.5 overflow-hidden rounded-2xl px-3 py-3 text-left shadow-sm transition"
           :style="getProjectCardStyle(proj)"
           :class="[
-            idx >= 4 ? 'hidden md:flex' : 'flex',
+            idx >= 2 ? 'hidden md:flex' : 'flex',
             hasCustomProjectCardBg(proj)
               ? store.activeProject?.id === proj.id
                 ? 'text-white ring-2 ring-emerald-400/70'
@@ -327,9 +327,9 @@ defineExpose({
         </button>
       </div>
 
-      <!-- 手機超過 4 個（或平板以上超過 6 個）專案時於卡片下方給明確入口，避免以為專案不見 -->
+      <!-- 窄版超過 2 個（或平板以上超過 6 個）專案時於卡片下方給明確入口，避免以為專案不見 -->
       <button
-        v-if="store.activeProjects.length > 4"
+        v-if="store.activeProjects.length > 2"
         type="button"
         class="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white/80 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:text-emerald-400"
         :class="store.activeProjects.length <= 6 ? 'md:hidden' : ''"
@@ -339,7 +339,7 @@ defineExpose({
         <span class="md:hidden">
           {{
             t('home.moreProjectsHint', {
-              count: store.activeProjects.length - 4,
+              count: store.activeProjects.length - 2,
             })
           }}
         </span>

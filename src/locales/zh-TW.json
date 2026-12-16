@@ -158,6 +158,7 @@
   },
   "search": {
     "placeholder": "搜尋備註、分類、成員、金額或日期...",
+    "searchToggleShort": "搜尋",
     "filterToggleShort": "篩選",
     "clearFiltersButton": "清除",
     "allCategories": "全部類別",

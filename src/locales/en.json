@@ -158,6 +158,7 @@
   },
   "search": {
     "placeholder": "Search notes, categories, members, amount, or date...",
+    "searchToggleShort": "Search",
     "filterToggleShort": "Filter",
     "clearFiltersButton": "Clear",
     "allCategories": "All",

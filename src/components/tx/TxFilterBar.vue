@@ -89,6 +89,15 @@ function fmt(amount: number, currency: string): string {
 function handleSearchInput(event: Event) {
   emit('update:searchQuery', (event.target as HTMLInputElement).value)
 }
+
+function isLightHexColor(hex: string): boolean {
+  const raw = hex.trim().replace('#', '')
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return false
+  const r = parseInt(raw.slice(0, 2), 16)
+  const g = parseInt(raw.slice(2, 4), 16)
+  const b = parseInt(raw.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 210
+}
 </script>
 
 <template>
@@ -109,7 +118,7 @@ function handleSearchInput(event: Event) {
       @click="emit('update:homeSearchOpen', !homeSearchOpen)"
     >
       <Search class="h-3.5 w-3.5" />
-      <span>{{ t('search.filterToggleShort') }}</span>
+      <span>{{ t('search.searchToggleShort') }}</span>
       <span
         v-if="activeFilterChipCount > 0"
         class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white dark:bg-emerald-500 dark:text-slate-950"
@@ -119,9 +128,9 @@ function handleSearchInput(event: Event) {
     </button>
   </div>
 
-  <!-- 單行 Apple 圓角搜尋列 ＋ 單一篩選切換按鈕（首頁按需顯示，專案內常駐 1 行清爽呈現） -->
+  <!-- 單行 Apple 圓角搜尋列 ＋ 單一篩選切換按鈕（首頁與專案皆點擊「搜尋」後展開） -->
   <div
-    v-if="context === 'project' || homeSearchOpen || hasActiveFilter"
+    v-if="homeSearchOpen || hasActiveFilter"
     class="space-y-2"
   >
     <div class="flex items-center gap-2">
@@ -349,7 +358,9 @@ function handleSearchInput(event: Event) {
             "
             :class="
               selectedEntryTypeFilters.includes(opt.key)
-                ? 'text-white shadow-xs'
+                ? isLightHexColor(entryTypeColors[opt.key])
+                  ? 'text-slate-900 shadow-sm ring-1 ring-slate-300'
+                  : 'text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
             "
             @click="emit('toggleEntryTypeFilter', opt.key)"
