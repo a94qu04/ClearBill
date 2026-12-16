@@ -180,20 +180,20 @@ function isLightHexColor(hex: string): boolean {
     <!-- 按需展開之篩選卡片（專案 / 類別 / 成員 / 退款 / 收據照） -->
     <div
       v-if="filterDrawerOpen"
-      class="space-y-3 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1C1C1E]"
+      class="relative space-y-3 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1C1C1E]"
     >
       <!-- 首頁專案篩選 -->
       <div
         v-if="context === 'home' && filterProjects && filterProjects.length > 1"
         class="space-y-1.5"
       >
-        <div class="text-[11px] font-semibold text-slate-400">
-          {{ t('search.allProjects') }}
-        </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex items-center gap-2 pr-12">
+          <span class="text-[11px] font-semibold text-slate-400">
+            {{ t('search.projectLabel') }}
+          </span>
           <button
             type="button"
-            class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+            class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition"
             :class="
               selectedProjectFilter === 'all'
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
@@ -203,6 +203,8 @@ function isLightHexColor(hex: string): boolean {
           >
             {{ t('search.allProjects') }}
           </button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
           <button
             v-for="proj in filterProjects"
             :key="proj.id"
@@ -230,7 +232,7 @@ function isLightHexColor(hex: string): boolean {
         v-if="context === 'project' && orderedFilterMembers.length > 0"
         class="space-y-1.5"
       >
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 pr-12">
           <span class="text-[11px] font-semibold text-slate-400">
             {{ t('project.membersLabel') }}
           </span>
@@ -293,7 +295,7 @@ function isLightHexColor(hex: string): boolean {
 
       <!-- 類別篩選（支援複選，不提供新增類別功能） -->
       <div class="space-y-1.5">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 pr-12">
           <span class="text-[11px] font-semibold text-slate-400">
             {{ t('export.csvCategory') }}
           </span>
@@ -351,58 +353,56 @@ function isLightHexColor(hex: string): boolean {
         </div>
       </div>
 
-      <!-- 快捷條件＋重設 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-white/10">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button
-            v-for="opt in ENTRY_TYPE_FILTER_OPTIONS"
-            :key="opt.key"
-            type="button"
-            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
-            :style="
-              selectedEntryTypeFilters.includes(opt.key)
-                ? { backgroundColor: entryTypeColors[opt.key] }
-                : undefined
-            "
-            :class="
-              selectedEntryTypeFilters.includes(opt.key)
-                ? isLightHexColor(entryTypeColors[opt.key])
-                  ? 'text-slate-900 shadow-sm ring-1 ring-slate-300'
-                  : 'text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
-            "
-            @click="emit('toggleEntryTypeFilter', opt.key)"
-          >
-            <component
-              :is="resolveEntryTypeIconComponent(opt.key, entryTypeIcons[opt.key])"
-              class="h-3 w-3 shrink-0"
-            />
-            <span>{{ t(opt.labelKey) }}</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
-            :class="
-              onlyWithPhotos
-                ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
-            "
-            @click="emit('update:onlyWithPhotos', !onlyWithPhotos)"
-          >
-            <Camera class="h-3 w-3 shrink-0" />
-            <span>{{ t('search.filterWithPhotosOnly') }}</span>
-          </button>
-        </div>
-
+      <!-- 快捷條件 -->
+      <div class="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 dark:border-white/10">
         <button
-          v-if="hasActiveFilter"
+          v-for="opt in ENTRY_TYPE_FILTER_OPTIONS"
+          :key="opt.key"
           type="button"
-          class="text-xs font-semibold text-rose-500 hover:underline"
-          @click="emit('resetFilters')"
+          class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+          :style="
+            selectedEntryTypeFilters.includes(opt.key)
+              ? { backgroundColor: entryTypeColors[opt.key] }
+              : undefined
+          "
+          :class="
+            selectedEntryTypeFilters.includes(opt.key)
+              ? isLightHexColor(entryTypeColors[opt.key])
+                ? 'text-slate-900 shadow-sm ring-1 ring-slate-300'
+                : 'text-white shadow-sm'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
+          "
+          @click="emit('toggleEntryTypeFilter', opt.key)"
         >
-          {{ t('search.clearFiltersButton') }}
+          <component
+            :is="resolveEntryTypeIconComponent(opt.key, entryTypeIcons[opt.key])"
+            class="h-3 w-3 shrink-0"
+          />
+          <span>{{ t(opt.labelKey) }}</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+          :class="
+            onlyWithPhotos
+              ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
+          "
+          @click="emit('update:onlyWithPhotos', !onlyWithPhotos)"
+        >
+          <Camera class="h-3 w-3 shrink-0" />
+          <span>{{ t('search.filterWithPhotosOnly') }}</span>
         </button>
       </div>
+
+      <button
+        v-if="hasActiveFilter"
+        type="button"
+        class="absolute right-3.5 top-3.5 !mt-0 text-xs font-semibold text-rose-500 hover:underline"
+        @click="emit('resetFilters')"
+      >
+        {{ t('search.clearFiltersButton') }}
+      </button>
     </div>
 
     <!-- 已啟用篩選時的一行精簡結果摘要條（含成員分攤與墊付小計） -->

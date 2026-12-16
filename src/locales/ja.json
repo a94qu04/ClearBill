@@ -162,6 +162,7 @@
     "filterToggleShort": "絞り込み",
     "clearFiltersButton": "クリア",
     "allCategories": "すべて",
+    "projectLabel": "プロジェクト",
     "allProjects": "全プロジェクト",
     "allMembers": "全メンバー",
     "memberShareTotal": "負担小計 {amount}",

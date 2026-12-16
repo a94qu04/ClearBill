@@ -162,6 +162,7 @@
     "filterToggleShort": "Filter",
     "clearFiltersButton": "Clear",
     "allCategories": "All",
+    "projectLabel": "Project",
     "allProjects": "All Projects",
     "allMembers": "All Members",
     "memberShareTotal": "Share subtotal {amount}",
