@@ -285,7 +285,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     const list = options.projectMembers() ?? []
     const mineId = options.myMemberId()
     if (!mineId) return list
-    const mine = list.find((m) => m.id === mineId)
+    const mine = list.find((m) => m.id === mineId && !m.isPool)
     if (!mine) return list
     return [mine, ...list.filter((m) => m.id !== mineId)]
   })

@@ -77,7 +77,7 @@ const ENTRY_TYPE_FILTER_OPTIONS: Array<{
   { key: 'expense', labelKey: 'project.entryTypeExpense' },
   { key: 'refund', labelKey: 'search.filterRefundsOnly' },
   { key: 'transfer', labelKey: 'project.entryTypeTransfer' },
-  { key: 'pool', labelKey: 'project.entryTypePool' },
+  { key: 'pool', labelKey: 'search.filterPoolOnly' },
 ]
 
 const { t, locale } = useI18n()
@@ -230,13 +230,13 @@ function isLightHexColor(hex: string): boolean {
         v-if="context === 'project' && orderedFilterMembers.length > 0"
         class="space-y-1.5"
       >
-        <div class="text-[11px] font-semibold text-slate-400">
-          {{ t('project.membersLabel') }}
-        </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-semibold text-slate-400">
+            {{ t('project.membersLabel') }}
+          </span>
           <button
             type="button"
-            class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+            class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition"
             :class="
               selectedMemberFilter === 'all'
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
@@ -246,6 +246,8 @@ function isLightHexColor(hex: string): boolean {
           >
             {{ t('search.allMembers') }}
           </button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
           <button
             v-for="m in orderedFilterMembers"
             :key="m.id"
@@ -275,7 +277,7 @@ function isLightHexColor(hex: string): boolean {
             />
             <span>{{ m.name }}</span>
             <span
-              v-if="myMemberId && m.id === myMemberId"
+              v-if="myMemberId && !m.isPool && m.id === myMemberId"
               class="rounded-full bg-emerald-500/20 px-1 text-[9px] font-bold"
               :class="
                 selectedMemberFilter === m.id
@@ -291,13 +293,13 @@ function isLightHexColor(hex: string): boolean {
 
       <!-- 類別篩選（支援複選，不提供新增類別功能） -->
       <div class="space-y-1.5">
-        <div class="text-[11px] font-semibold text-slate-400">
-          {{ t('export.csvCategory') }}
-        </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-semibold text-slate-400">
+            {{ t('export.csvCategory') }}
+          </span>
           <button
             type="button"
-            class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+            class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition"
             :class="
               selectedCategoryFilters.length === 0
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
@@ -307,6 +309,8 @@ function isLightHexColor(hex: string): boolean {
           >
             {{ t('search.allCategories') }}
           </button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
           <button
             v-for="cat in categories"
             :key="cat.key"
@@ -324,13 +328,17 @@ function isLightHexColor(hex: string): boolean {
             "
             @click="emit('toggleCategoryFilter', cat.key)"
           >
-            <CategoryIconBadge
+            <span
               v-if="selectedCategoryFilters.includes(cat.key)"
-              :icon="cat.icon"
-              :category-key="cat.key"
-              size="xs"
-              plain
-            />
+              class="inline-flex h-5 w-5 shrink-0 items-center justify-center"
+            >
+              <CategoryIconBadge
+                :icon="cat.icon"
+                :category-key="cat.key"
+                size="xs"
+                plain
+              />
+            </span>
             <CategoryIconBadge
               v-else
               :icon="cat.icon"

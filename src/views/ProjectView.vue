@@ -23,6 +23,7 @@ import {
   formatProjectDateRange,
   getOrderedHumanMembersForCard,
   getProjectCardStyle,
+  resolveProjectOwnerMemberId,
 } from '@/views/projectCardHelpers'
 
 export type ProjectTab = 'expenses' | 'settle'
@@ -64,7 +65,10 @@ const activeProjectTotalSpent = computed(() =>
 )
 
 const activeProjectMyMemberId = computed<string | undefined>(() => {
-  return props.project.syncMeta?.myMemberId || props.project.defaultPayerId || undefined
+  const ownerId = resolveProjectOwnerMemberId(props.project)
+  if (!ownerId) return undefined
+  const member = props.project.members.find((m) => m.id === ownerId)
+  return member?.isPool ? undefined : ownerId
 })
 
 /** 專案頂部主卡成員列（專案所有人固定置於第一位並放大顯示） */

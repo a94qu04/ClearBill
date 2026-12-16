@@ -306,4 +306,28 @@ describe('useTxFilters 純函式與 composable', () => {
       matchesTxFilter(refundTx, makeCriteria({ selectedEntryTypeFilters: ['pool', 'refund'] }), resolvers),
     ).toBe(true)
   })
+
+  it('orderedFilterMembers 即使傳入公費袋作為 myMemberId 也不會將公費袋置頂', () => {
+    const members: ProjectMember[] = [
+      { id: 'm_alice', name: 'Alice', avatarColor: '#111' },
+      { id: 'm_bob', name: 'Bob', avatarColor: '#222' },
+      { id: 'pool_1', name: '公費袋', avatarColor: '#0f766e', isPool: true },
+    ]
+    const filters = useTxFilters({
+      context: () => 'project',
+      transactions: () => [],
+      projectBaseCurrency: () => 'TWD',
+      projectMembers: () => members,
+      myMemberId: () => 'pool_1',
+      collapsibleLimit: () => 0,
+      locale: () => 'zh-TW',
+      ...defaultResolvers,
+    })
+
+    expect(filters.orderedFilterMembers.value.map((m) => m.id)).toEqual([
+      'm_alice',
+      'm_bob',
+      'pool_1',
+    ])
+  })
 })
