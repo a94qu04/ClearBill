@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
               ? 'pointer-events-none opacity-0 transition-all duration-300 ease-in'
               : 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
         "
-        :style="{ transform: `translateX(${offsetX}px)` }"
+        :style="offsetX !== 0 ? { transform: `translateX(${offsetX}px)` } : undefined"
       >
         <slot />
       </div>

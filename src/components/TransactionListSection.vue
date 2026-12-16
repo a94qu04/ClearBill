@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  ArrowRight,
   ChevronDown,
   CopyPlus,
   ExternalLink,
@@ -391,7 +390,7 @@ defineExpose({
             >
               <!-- 收合狀態極簡交易列（點擊展開詳情；分類／收支配色套用於獨立卡片底色） -->
               <div
-                class="tx-entry-card cursor-pointer px-4 py-3.5 transition hover:brightness-[0.98] active:brightness-95"
+                class="tx-entry-card cursor-pointer px-2 py-2 transition hover:brightness-[0.98] active:brightness-95"
                 :style="getTxEntryRowStyle(tx)"
                 @click="toggleExpandTx(tx.id)"
               >
@@ -470,7 +469,33 @@ defineExpose({
                           {{ store.getProjectById(tx.projectId)?.name }}
                         </button>
                         <span
-                          v-if="tx.splitConfig"
+                          v-if="tx.type === 'transfer' && !isPoolDepositTx(tx) && tx.splitConfig"
+                          class="inline-flex min-w-0 max-w-full items-center gap-1"
+                        >
+                          <MemberAvatar
+                            :name="getMemberName(tx.splitConfig.payerId, tx.projectId)"
+                            :color="getMemberColor(tx.splitConfig.payerId, tx.projectId)"
+                            :text="getMemberAvatarText(tx.splitConfig.payerId, tx.projectId)"
+                            :image="getMemberAvatar(tx.splitConfig.payerId, tx.projectId)"
+                            size="micro"
+                            ring
+                          />
+                          <span class="truncate">{{ getMemberName(tx.splitConfig.payerId, tx.projectId) }}</span>
+                          <template v-if="getTxShareBreakdown(tx)[0]">
+                            <span class="shrink-0">→</span>
+                            <MemberAvatar
+                              :name="getMemberName(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                              :color="getMemberColor(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                              :text="getMemberAvatarText(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                              :image="getMemberAvatar(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
+                              size="micro"
+                              ring
+                            />
+                            <span class="truncate">{{ getMemberName(getTxShareBreakdown(tx)[0].memberId, tx.projectId) }}</span>
+                          </template>
+                        </span>
+                        <span
+                          v-else-if="tx.splitConfig"
                           class="inline-flex min-w-0 max-w-full items-center gap-1"
                         >
                           <span class="inline-flex shrink-0 items-center -space-x-1">
@@ -583,41 +608,6 @@ defineExpose({
                   class="mt-3 cursor-pointer space-y-2.5 rounded-xl bg-[#F2F2F7]/90 p-3 text-xs transition hover:bg-[#E8E8ED] dark:bg-[#2C2C2E] dark:hover:bg-[#3A3A3C]/90"
                   @click.stop="emit('edit', tx)"
                 >
-                  <!-- 一般轉帳流向：付款人成員A 圓圈 -> 收款人 成員B圓圈 -->
-                  <div
-                    v-if="tx.type === 'transfer' && !isPoolDepositTx(tx) && tx.splitConfig"
-                    class="flex flex-wrap items-center gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:bg-[#1C1C1E] dark:text-slate-200"
-                  >
-                    <span class="inline-flex min-w-0 items-center gap-1.5">
-                      <MemberAvatar
-                        :name="getMemberName(tx.splitConfig.payerId, tx.projectId)"
-                        :color="getMemberColor(tx.splitConfig.payerId, tx.projectId)"
-                        :text="getMemberAvatarText(tx.splitConfig.payerId, tx.projectId)"
-                        :image="getMemberAvatar(tx.splitConfig.payerId, tx.projectId)"
-                        size="xs"
-                      />
-                      <span class="truncate">
-                        {{ getMemberName(tx.splitConfig.payerId, tx.projectId) }}
-                      </span>
-                    </span>
-                    <ArrowRight class="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <span
-                      v-if="getTxShareBreakdown(tx)[0]"
-                      class="inline-flex min-w-0 items-center gap-1.5"
-                    >
-                      <MemberAvatar
-                        :name="getMemberName(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
-                        :color="getMemberColor(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
-                        :text="getMemberAvatarText(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
-                        :image="getMemberAvatar(getTxShareBreakdown(tx)[0].memberId, tx.projectId)"
-                        size="xs"
-                      />
-                      <span class="truncate">
-                        {{ getMemberName(getTxShareBreakdown(tx)[0].memberId, tx.projectId) }}
-                      </span>
-                    </span>
-                  </div>
-
                   <!-- 墊付明細（多人墊付或公費明細展開顯示；公費移除「墊付人」標題） -->
                   <div
                     v-if="

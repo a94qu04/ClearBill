@@ -402,7 +402,8 @@ async function handleRemoveMember(member: ProjectMember) {
       <li
         v-for="member in project.members"
         :key="member.id"
-        class="py-2.5"
+        class="relative py-2.5"
+        :class="openMemberMenuId === member.id ? 'z-30' : 'z-0'"
       >
         <div
           v-if="editingMemberId === member.id"
