@@ -189,7 +189,7 @@
   },
   "home": {
     "backToHome": "戻る",
-    "myProjects": "プロジェクト（全 {count} 件）",
+    "myProjects": "プロジェクト",
     "dragProjectHint": "ドラッグで並び替え可能",
     "dragProjectHintTouch": "「一覧」から上下に並び替え可能",
     "moveProjectUp": "上へ移動",

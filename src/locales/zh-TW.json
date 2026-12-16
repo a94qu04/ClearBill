@@ -189,7 +189,7 @@
   },
   "home": {
     "backToHome": "返回",
-    "myProjects": "分帳專案（共 {count} 個）",
+    "myProjects": "分帳專案",
     "dragProjectHint": "可拖曳卡片調整順序",
     "dragProjectHintTouch": "點「全部」可上下調整順序",
     "moveProjectUp": "上移專案",

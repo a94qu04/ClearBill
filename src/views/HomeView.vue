@@ -121,7 +121,7 @@ defineExpose({
       <div class="space-y-1">
         <div class="flex items-center justify-between gap-2">
           <h2 class="whitespace-nowrap text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {{ t('home.myProjects', { count: store.activeProjects.length }) }}
+            {{ t('home.myProjects') }}
           </h2>
 
           <div class="flex shrink-0 items-center gap-2">
@@ -173,7 +173,7 @@ defineExpose({
         </button>
       </div>
 
-      <div v-else class="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-2">
+      <div v-else class="grid grid-cols-2 gap-2.5 md:grid-cols-1">
         <div
           v-for="(proj, idx) in store.activeProjects.slice(0, 6)"
           :key="proj.id"
@@ -317,40 +317,16 @@ defineExpose({
           </button>
         </div>
 
-        <!-- 專案小卡旁虛線新增專案框 -->
+        <!-- 專案小卡旁虛線新增專案框（窄版含此卡最多顯示 2 張） -->
         <button
           type="button"
-          class="flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white/50 px-3 py-3 text-xs font-bold text-slate-500 transition hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#1C1C1E]/50 dark:text-slate-400 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400"
+          class="min-h-[88px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white/50 px-3 py-3 text-xs font-bold text-slate-500 transition hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#1C1C1E]/50 dark:text-slate-400 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400"
+          :class="store.activeProjects.length >= 2 ? 'hidden md:flex' : 'flex'"
           @click="emit('openCreateProject')"
         >
           <span>{{ t('home.addProjectCard') }}</span>
         </button>
       </div>
-
-      <!-- 窄版超過 2 個（或平板以上超過 6 個）專案時於卡片下方給明確入口，避免以為專案不見 -->
-      <button
-        v-if="store.activeProjects.length > 2"
-        type="button"
-        class="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white/80 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:text-emerald-400"
-        :class="store.activeProjects.length <= 6 ? 'md:hidden' : ''"
-        @click="emit('openAllProjects')"
-      >
-        <LayoutGrid class="h-3.5 w-3.5" />
-        <span class="md:hidden">
-          {{
-            t('home.moreProjectsHint', {
-              count: store.activeProjects.length - 2,
-            })
-          }}
-        </span>
-        <span class="hidden md:inline">
-          {{
-            t('home.moreProjectsHint', {
-              count: store.activeProjects.length - 6,
-            })
-          }}
-        </span>
-      </button>
     </section>
 
     <!-- 首頁近期帳目（支援專案快速篩選、左滑修改／右滑刪除，完成或關閉皆留在首頁） -->

@@ -189,7 +189,7 @@
   },
   "home": {
     "backToHome": "Back",
-    "myProjects": "Split Projects ({count})",
+    "myProjects": "Split Projects",
     "dragProjectHint": "Drag projects to reorder",
     "dragProjectHintTouch": "Tap 'All' to reorder projects",
     "moveProjectUp": "Move project up",
