@@ -168,16 +168,19 @@ function getTxEntryTypeColor(tx: Transaction): string {
   return store.entryTypeColors[resolveTxEntryType(tx)]
 }
 
-function getTxEntryRowStyle(tx: Transaction): Record<string, string> {
-  const color = getTxEntryTypeColor(tx)
+function getTxCardTintColor(tx: Transaction): string {
   if (isNonExpenseTx(tx)) {
-    return {
-      backgroundColor: `${color}1F`,
-      boxShadow: `inset -3px 0 0 0 ${color}`,
-    }
+    return getTxEntryTypeColor(tx)
   }
+  return getCategoryColor(tx.categoryKey)
+}
+
+function getTxEntryRowStyle(tx: Transaction): Record<string, string> {
+  const color = getTxCardTintColor(tx)
   return {
-    backgroundColor: `${color}16`,
+    '--tx-tint': color,
+    '--tx-tint-fallback': `${color}38`,
+    '--tx-tint-fallback-dark': `${color}2E`,
   }
 }
 
@@ -351,9 +354,9 @@ defineExpose({ resetFilters, setMemberFilter })
       {{ hasActiveFilter ? t('search.noMatches') : emptyText }}
     </div>
 
-    <!-- Apple 錢包風格：無框日期標題 ＋ 純白圓角 Inset Grouped 清單（無斑馬紋） -->
+    <!-- 獨立彩色圓角帳目卡片清單（依分類／收支類型著色並保留卡片間距） -->
     <div v-else class="space-y-4">
-      <div v-for="group in groupedTransactions" :key="group.date" class="space-y-1.5">
+      <div v-for="group in groupedTransactions" :key="group.date" class="space-y-2">
         <div class="flex items-baseline justify-between px-1.5 text-xs">
           <span class="font-semibold text-slate-500 dark:text-slate-400">
             {{ group.dateLabel }}
@@ -369,15 +372,19 @@ defineExpose({ resetFilters, setMemberFilter })
           </span>
         </div>
 
-        <ul class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm dark:divide-white/10 dark:bg-[#1C1C1E]">
-          <li v-for="tx in group.items" :key="tx.id">
+        <ul class="space-y-2.5">
+          <li
+            v-for="tx in group.items"
+            :key="tx.id"
+            class="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-[#1C1C1E]"
+          >
             <SwipeableTxRow
               @edit="emit('edit', tx)"
               @delete="emit('delete', tx.id)"
             >
-              <!-- 收合狀態極簡交易列（點擊展開詳情；收支配色套用於項目底色） -->
+              <!-- 收合狀態極簡交易列（點擊展開詳情；分類／收支配色套用於獨立卡片底色） -->
               <div
-                class="cursor-pointer px-3.5 py-3 transition hover:brightness-[0.98] active:brightness-95"
+                class="tx-entry-card cursor-pointer px-4 py-3.5 transition hover:brightness-[0.98] active:brightness-95"
                 :style="getTxEntryRowStyle(tx)"
                 @click="toggleExpandTx(tx.id)"
               >
@@ -446,7 +453,7 @@ defineExpose({ resetFilters, setMemberFilter })
                       </div>
 
                       <!-- 清爽副標（手機版允許自然折行，確保所屬專案與墊付者名稱完整可讀） -->
-                      <div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-400 dark:text-slate-500">
+                      <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
                         <button
                           v-if="context === 'home' && tx.projectId && store.getProjectById(tx.projectId)"
                           type="button"
@@ -501,7 +508,7 @@ defineExpose({ resetFilters, setMemberFilter })
                   <div class="flex shrink-0 items-center gap-2">
                     <div class="flex flex-col items-end">
                       <span
-                        class="text-[15px] font-semibold tabular-nums leading-tight"
+                        class="text-[15px] font-bold tabular-nums leading-tight"
                         :class="
                           tx.type === 'refund'
                             ? 'text-emerald-700 dark:text-emerald-400'
@@ -557,7 +564,7 @@ defineExpose({ resetFilters, setMemberFilter })
                       />
                     </span>
                     <ChevronDown
-                      class="h-3.5 w-3.5 text-slate-300 transition-transform dark:text-slate-600"
+                      class="h-3.5 w-3.5 text-slate-400/75 transition-transform dark:text-slate-500"
                       :class="expandedTxId === tx.id ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''"
                     />
                   </div>
@@ -794,3 +801,15 @@ defineExpose({ resetFilters, setMemberFilter })
     </div>
   </section>
 </template>
+
+<style scoped>
+.tx-entry-card {
+  background-color: var(--tx-tint-fallback);
+  background-color: color-mix(in srgb, var(--tx-tint) 26%, #ffffff);
+}
+
+:global(.dark) .tx-entry-card {
+  background-color: var(--tx-tint-fallback-dark);
+  background-color: color-mix(in srgb, var(--tx-tint) 22%, #1c1c1e);
+}
+</style>
