@@ -8,6 +8,8 @@ import {
 } from '@/core/settleUpEngine'
 import type { LocalSettlementViewPrefs } from '@/core/settlementRateResolver'
 import { sumProjectExpense } from '@/core/memberLedger'
+import { collectPoolMemberIds, isPoolMember } from '@/core/poolFund'
+import { fromMinorUnits, toMinorUnits } from '@/core/currency'
 import type { QuarantinedRecord } from '@/core/migrationEngine'
 import type { CurrentActorIdentity } from '@/core/memberBinding'
 import {
@@ -465,6 +467,50 @@ export const useLedgerStore = defineStore('ledger', () => {
     return projectTotalExpenseMap.value[projectId] ?? 0
   }
 
+  /** 各專案公費袋淨額對照表（採專案主幣別 per_tx 口徑；netAmount < 0 表示公費尚有餘額，> 0 表示超支） */
+  const projectPoolBalanceMap = computed<Record<string, number>>(() => {
+    const txByProject = new Map<string, Transaction[]>()
+    for (const tx of visibleTransactions.value) {
+      if (!tx.projectId) continue
+      const list = txByProject.get(tx.projectId)
+      if (list) list.push(tx)
+      else txByProject.set(tx.projectId, [tx])
+    }
+
+    const result: Record<string, number> = {}
+    for (const proj of allNonDeletedProjects.value) {
+      const projTxs = txByProject.get(proj.id) ?? []
+      if (projTxs.length === 0) {
+        result[proj.id] = 0
+        continue
+      }
+      const hasPoolMember = proj.members.some((m) => isPoolMember(m))
+      if (!hasPoolMember) {
+        result[proj.id] = 0
+        continue
+      }
+      const settle = calculateSettleUp(
+        projTxs,
+        proj.baseCurrency,
+        proj.members.map((m) => m.id),
+      )
+      const poolIds = collectPoolMemberIds(proj.members, settle.balances)
+      let netMinor = 0
+      for (const bal of settle.balances) {
+        if (poolIds.has(bal.memberId)) {
+          netMinor += toMinorUnits(bal.netAmount, proj.baseCurrency)
+        }
+      }
+      result[proj.id] =
+        netMinor === 0 ? 0 : fromMinorUnits(netMinor, proj.baseCurrency)
+    }
+    return result
+  })
+
+  function getProjectPoolBalance(projectId: string): number {
+    return projectPoolBalanceMap.value[projectId] ?? 0
+  }
+
   function getProjectTransactionCount(projectId: string): number {
     return visibleTransactions.value.filter((tx) => tx.projectId === projectId)
       .length
@@ -559,6 +605,7 @@ export const useLedgerStore = defineStore('ledger', () => {
       settlementViewStore.updateProjectSettlementRateConfig,
     getProjectById,
     getAnyProjectById,
+    getProjectPoolBalance,
     setDefaultCurrency: userPrefsStore.setDefaultCurrency,
     addCurrency: userPrefsStore.addCurrency,
     removeCurrency: userPrefsStore.removeCurrency,

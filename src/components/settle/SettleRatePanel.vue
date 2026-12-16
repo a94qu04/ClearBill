@@ -474,7 +474,7 @@ async function handleRefreshRatesInSettle() {
             <select
               :value="settlementCurrency"
               :aria-label="t('rates.settlementCurrencyLabel')"
-              class="h-6 cursor-pointer appearance-none rounded-md bg-emerald-500/15 pl-1.5 pr-4 text-xs font-extrabold leading-none tracking-wide text-emerald-700 transition hover:bg-emerald-500/25 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30"
+              class="cursor-pointer appearance-none rounded-md bg-emerald-500/15 py-0.5 pl-1.5 pr-5 font-extrabold leading-tight tracking-wide text-emerald-700 transition hover:bg-emerald-500/25 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30"
               @change="handleChangeSettlementCurrency"
             >
               <option
@@ -485,7 +485,7 @@ async function handleRefreshRatesInSettle() {
                 {{ code }}
               </option>
             </select>
-            <ChevronDown class="pointer-events-none absolute right-1 h-3 w-3 text-emerald-700 dark:text-emerald-300" />
+            <ChevronDown class="pointer-events-none absolute right-1 h-4 w-4 text-emerald-700 dark:text-emerald-300" />
           </span>
           <span>
             {{ fmtNum(displayedTotalSpend, settlementCurrency) }}

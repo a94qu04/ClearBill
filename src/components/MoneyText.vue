@@ -14,7 +14,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   prefix: '',
-  sameSizeCurrency: false,
+  sameSizeCurrency: true,
 })
 
 const { locale } = useI18n()

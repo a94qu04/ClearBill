@@ -264,20 +264,19 @@ function handleGoogleDisconnect() {
         <Cloud v-else class="h-4 w-4 text-sky-500" />
         <span>{{ t('backup.googleTitle') }}</span>
       </div>
-      <span
-        class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+      <button
+        type="button"
+        :disabled="isGoogleBusy"
+        :title="t('backup.googleUploadButton')"
+        class="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition hover:brightness-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
         :class="googleStatusBadge.className"
+        @click="handleGoogleUpload(false)"
       >
-        {{ googleStatusBadge.label }}
-      </span>
+        <Loader2 v-if="isGoogleBusy" class="h-3 w-3 animate-spin" />
+        <RefreshCw v-else-if="store.googleDriveAccount" class="h-3 w-3" />
+        <span>{{ googleStatusBadge.label }}</span>
+      </button>
     </div>
-
-    <p
-      v-if="store.googleDriveAccount || store.googleDriveAutoSync"
-      class="rounded-xl bg-white/70 px-2.5 py-1.5 text-[10px] leading-relaxed text-slate-500 dark:bg-slate-900/60 dark:text-slate-400"
-    >
-      {{ t('backup.googleHourlySessionNote') }}
-    </p>
 
     <!-- 已連結 Google 帳號卡片 -->
     <div
@@ -529,23 +528,15 @@ function handleGoogleDisconnect() {
 
     <div class="grid grid-cols-1 gap-2">
       <button
+        v-if="!store.googleDriveAccount"
         type="button"
         :disabled="isGoogleBusy"
         class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-sky-700 disabled:opacity-50"
         @click="handleGoogleUpload(false)"
       >
         <Loader2 v-if="isGoogleBusy" class="h-4 w-4 animate-spin" />
-        <RefreshCw v-else-if="store.googleDriveAccount" class="h-4 w-4" />
         <CloudUpload v-else class="h-4 w-4" />
-        <span>
-          {{
-            store.googleDriveStatus === 'needs_auth'
-              ? t('backup.googleReconnectButton')
-              : store.googleDriveAccount
-                ? t('backup.googleUploadButton')
-                : t('backup.googleConnectButton')
-          }}
-        </span>
+        <span>{{ t('backup.googleConnectButton') }}</span>
       </button>
 
       <div class="grid grid-cols-2 gap-2">

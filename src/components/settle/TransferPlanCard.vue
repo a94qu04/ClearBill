@@ -215,7 +215,7 @@ async function copyPaymentInfo(memberId: string) {
           </div>
           <div class="mt-1 flex flex-wrap items-baseline gap-1.5 tabular-nums">
             <span class="inline-flex items-baseline gap-1 text-base font-bold text-emerald-700 dark:text-emerald-400">
-              <span class="rounded bg-emerald-500/15 px-1 py-0.5 text-[0.5em] font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+              <span class="rounded bg-emerald-500/15 px-1 py-0.5 font-extrabold leading-none tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                 {{ transfer.currency }}
               </span>
               <span>
@@ -227,7 +227,7 @@ async function copyPaymentInfo(memberId: string) {
               class="inline-flex items-baseline gap-0.5 text-[11px] font-medium text-slate-400 dark:text-slate-500"
             >
               <span>≈</span>
-              <span class="text-[0.5em] font-semibold leading-none">{{ project.baseCurrency }}</span>
+              <span class="font-semibold leading-none">{{ project.baseCurrency }}</span>
               <span>{{ fmtNum(convertSettleAmountToBase(transfer.amount) ?? 0, project.baseCurrency) }}</span>
             </span>
           </div>

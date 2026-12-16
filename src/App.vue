@@ -602,7 +602,7 @@ onBeforeUnmount(() => {
             <ArrowLeft class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span
               v-if="store.activeProject?.baseCurrency"
-              class="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+              class="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
             >
               {{ store.activeProject.baseCurrency }}
             </span>

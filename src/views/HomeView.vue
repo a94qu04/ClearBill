@@ -235,7 +235,7 @@ defineExpose({
                 <span class="truncate text-xs font-bold">{{ proj.name }}</span>
               </span>
               <span
-                class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                class="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"
                 :class="
                   hasCustomProjectCardBg(proj)
                     ? 'bg-black/35 text-white/90 backdrop-blur-sm'
@@ -245,18 +245,52 @@ defineExpose({
                 {{ proj.baseCurrency }}
               </span>
             </div>
-            <div
-              class="truncate text-sm font-extrabold tabular-nums"
-              :class="
-                hasCustomProjectCardBg(proj)
-                  ? 'text-emerald-300 drop-shadow-sm'
-                  : 'text-emerald-700 dark:text-emerald-400'
-              "
-            >
-              <MoneyText
-                :amount="store.getProjectTotalExpense(proj.id)"
-                :currency="proj.baseCurrency"
-              />
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div
+                class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
+                :class="
+                  hasCustomProjectCardBg(proj)
+                    ? 'bg-black/50'
+                    : 'bg-slate-900/75 dark:bg-black/50'
+                "
+              >
+                <span class="shrink-0 font-medium text-white/80">
+                  {{ t('project.totalSpent') }}
+                </span>
+                <span class="truncate font-extrabold text-emerald-300">
+                  <MoneyText
+                    :amount="store.getProjectTotalExpense(proj.id)"
+                    :currency="proj.baseCurrency"
+                  />
+                </span>
+              </div>
+              <div
+                v-if="store.getProjectPoolBalance(proj.id) !== 0"
+                class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
+                :class="
+                  hasCustomProjectCardBg(proj)
+                    ? 'bg-black/50'
+                    : 'bg-slate-900/75 dark:bg-black/50'
+                "
+              >
+                <span class="shrink-0 font-medium text-white/80">
+                  {{ t('pool.balanceShort') }}
+                </span>
+                <span
+                  class="truncate font-extrabold"
+                  :class="
+                    store.getProjectPoolBalance(proj.id) > 0
+                      ? 'text-rose-300'
+                      : 'text-teal-300'
+                  "
+                >
+                  <MoneyText
+                    :amount="Math.abs(store.getProjectPoolBalance(proj.id))"
+                    :currency="proj.baseCurrency"
+                    :prefix="store.getProjectPoolBalance(proj.id) > 0 ? '-' : ''"
+                  />
+                </span>
+              </div>
             </div>
             <div
               v-if="formatProjectDateRange(proj.startDate, proj.endDate)"

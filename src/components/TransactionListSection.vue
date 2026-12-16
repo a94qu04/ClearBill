@@ -225,6 +225,15 @@ function getSplitIndicatorTooltip(tx: Transaction): string {
   })
 }
 
+function getPoolDepositPayerLabel(tx: Transaction): string {
+  if (!tx.splitConfig) return ''
+  const multi = (tx.splitConfig.payers ?? []).filter((p) => p.amount > 0)
+  if (multi.length > 1) {
+    return t('project.memberCount', { count: multi.length })
+  }
+  return getMemberName(tx.splitConfig.payerId, tx.projectId)
+}
+
 function getPayerBadgeText(tx: Transaction): string {
   if (!tx.splitConfig) return ''
   const multi = (tx.splitConfig.payers ?? []).filter((p) => p.amount > 0)
@@ -516,6 +525,38 @@ defineExpose({
                               ring
                             />
                             <span class="truncate">{{ getMemberName(getTxShareBreakdown(tx)[0].memberId, tx.projectId) }}</span>
+                          </template>
+                        </span>
+                        <span
+                          v-else-if="isPoolDepositTx(tx) && tx.splitConfig"
+                          class="inline-flex min-w-0 max-w-full items-center gap-1"
+                        >
+                          <span class="inline-flex shrink-0 items-center -space-x-1">
+                            <MemberAvatar
+                              v-for="pm in getPayerIndicatorMembers(tx).slice(0, 3)"
+                              :key="pm.memberId"
+                              :name="pm.name"
+                              :color="pm.color"
+                              :text="pm.avatarText"
+                              :image="pm.image"
+                              :is-pool="pm.isPool"
+                              size="micro"
+                              ring
+                            />
+                          </span>
+                          <span class="truncate">{{ getPoolDepositPayerLabel(tx) }}</span>
+                          <template v-if="tx.splitConfig.shares[0]">
+                            <span class="shrink-0">→</span>
+                            <MemberAvatar
+                              :name="getMemberName(tx.splitConfig.shares[0].memberId, tx.projectId)"
+                              :color="getMemberColor(tx.splitConfig.shares[0].memberId, tx.projectId)"
+                              :text="getMemberAvatarText(tx.splitConfig.shares[0].memberId, tx.projectId)"
+                              :image="getMemberAvatar(tx.splitConfig.shares[0].memberId, tx.projectId)"
+                              :is-pool="isPoolMember(tx.splitConfig.shares[0].memberId, tx.projectId)"
+                              size="micro"
+                              ring
+                            />
+                            <span class="truncate">{{ getMemberName(tx.splitConfig.shares[0].memberId, tx.projectId) }}</span>
                           </template>
                         </span>
                         <span

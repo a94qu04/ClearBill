@@ -501,7 +501,7 @@ async function handleDeleteProject() {
                 </span>
               </span>
               <span
-                class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                class="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"
                 :class="
                   hasCustomPreviewBg
                     ? 'bg-black/35 text-white/90 backdrop-blur-sm'
@@ -512,18 +512,52 @@ async function handleDeleteProject() {
               </span>
             </div>
 
-            <div
-              class="relative z-10 truncate text-sm font-extrabold tabular-nums"
-              :class="
-                hasCustomPreviewBg
-                  ? 'text-emerald-300 drop-shadow-sm'
-                  : 'text-emerald-700 dark:text-emerald-400'
-              "
-            >
-              <MoneyText
-                :amount="store.getProjectTotalExpense(project.id)"
-                :currency="editProjectCurrency"
-              />
+            <div class="relative z-10 flex flex-wrap items-center gap-1.5">
+              <div
+                class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
+                :class="
+                  hasCustomPreviewBg
+                    ? 'bg-black/50'
+                    : 'bg-slate-900/75 dark:bg-black/50'
+                "
+              >
+                <span class="shrink-0 font-medium text-white/80">
+                  {{ t('project.totalSpent') }}
+                </span>
+                <span class="truncate font-extrabold text-emerald-300">
+                  <MoneyText
+                    :amount="store.getProjectTotalExpense(project.id)"
+                    :currency="editProjectCurrency"
+                  />
+                </span>
+              </div>
+              <div
+                v-if="store.getProjectPoolBalance(project.id) !== 0"
+                class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
+                :class="
+                  hasCustomPreviewBg
+                    ? 'bg-black/50'
+                    : 'bg-slate-900/75 dark:bg-black/50'
+                "
+              >
+                <span class="shrink-0 font-medium text-white/80">
+                  {{ t('pool.balanceShort') }}
+                </span>
+                <span
+                  class="truncate font-extrabold"
+                  :class="
+                    store.getProjectPoolBalance(project.id) > 0
+                      ? 'text-rose-300'
+                      : 'text-teal-300'
+                  "
+                >
+                  <MoneyText
+                    :amount="Math.abs(store.getProjectPoolBalance(project.id))"
+                    :currency="editProjectCurrency"
+                    :prefix="store.getProjectPoolBalance(project.id) > 0 ? '-' : ''"
+                  />
+                </span>
+              </div>
             </div>
 
             <div
