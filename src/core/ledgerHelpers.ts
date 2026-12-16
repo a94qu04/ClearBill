@@ -93,6 +93,23 @@ export function computeEffectiveCompoundFeePercent(
   return Number(((multiplier - 1) * 100).toFixed(2))
 }
 
+/** HTML date input 4 碼年份下限與上限（強制瀏覽器將年份欄位鎖定為 4 位數） */
+export const ISO_DATE_MIN = '0001-01-01'
+export const ISO_DATE_MAX = '9999-12-31'
+
+/**
+ * 將日期輸入值中的年份限制為最多 4 碼（避免瀏覽器允許輸入 5~6 碼年份導致格式異常或驗證失敗）。
+ * 例如 "20261-05-01" → "2026-05-01"；空字串與已符合 4 碼格式者原樣回傳。
+ */
+export function clampIsoDateYearToFourDigits(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  const match = /^(\d{5,})-(\d{2})-(\d{2})$/.exec(trimmed)
+  if (!match) return trimmed
+  const [, year = '', month = '', day = ''] = match
+  return `${year.slice(0, 4)}-${month}-${day}`
+}
+
 export function getTodayIso(): string {
   const now = new Date()
   const y = now.getFullYear()

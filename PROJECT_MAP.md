@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
 > 產出基準：2026-12-01 低 Token 瘦身重構階段 4（精簡開發規範與壓縮常駐地圖；詳細重構歷程見 `REFACTOR_PLAN.md`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 31 個測試檔、231 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 32 個測試檔、234 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 
 ## 1. 根目錄設定檔與文件
 
@@ -51,7 +51,7 @@
 | core/poolFund.ts | 190 | 公費袋成員判定、公費與真人餘額分區、繳公費交易辨識與孤兒公費 ID 偵測 | currency、ledgerSchema | ledgerStore、ProjectSettleTab、PoolCollectModal、shareFormatter、excelExporter、reportImageGenerator |
 | core/splitInvariant.ts | 196 | 拆帳金額守恆不變式與尾差上限驗證 | currency、ledgerSchema | settleUpEngine、memberLedger、migrationEngine、ledgerStore |
 | core/currency.ts | 163 | 幣別精度、minor units 與 `Intl` 金額格式化 | — | 幾乎所有帳務模組與 11 個元件 |
-| core/ledgerHelpers.ts | 248 | 離線估算匯率表、服務費加成、幣別排序、日期精簡格式化與檔名清理 | — | ledgerStore、9 個元件 |
+| core/ledgerHelpers.ts | 316 | 離線估算匯率表、服務費加成、幣別排序、日期精簡格式化、4 碼年份限制與檔名清理 | — | ledgerStore、9 個元件 |
 | core/migrationEngine.ts | 304 | v0→v1 遷移、Zod 驗證與 IndexedDB 批次載入遷移／損毀隔離 | ledgerSchema、splitInvariant | ledgerStore、backupMergeEngine、firestoreSyncService |
 | core/backupMergeEngine.ts | 389 | UUID＋updatedAt 無損合併、雲端清理備份封包建立與合併變更 Outbox 收集 | migrationEngine、realtimeSyncEngine、ledgerSchema | ledgerStore、googleDriveSync |
 | core/realtimeSyncEngine.ts | 372 | 邀請連結、雲端 payload 清理、遠端合併保留本機私有欄位與刪除熔斷佇列／核准比對 | ledgerSchema | ledgerStore、firestoreSyncService、backupMergeEngine、ProjectShareModal、App |
@@ -138,13 +138,13 @@
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
 | ProjectSettingsTab.vue | 737 | 專案基本資訊（含時間區段）、封面背景（同步首頁小卡樣式預覽）與預設拆帳草稿協調容器 | store、platform/imageCompressor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
-| settings/ProjectDateRangeInput.vue | 115 | 專案時間區段（開始日、結束日）輸入與日期區間防呆元件 | — | ProjectCreateView、ProjectSettingsTab |
+| settings/ProjectDateRangeInput.vue | 142 | 專案時間區段（開始日、結束日）輸入與日期區間／4 碼年份防呆元件 | ledgerHelpers | ProjectCreateView、ProjectSettingsTab |
 | settings/ProjectDataActionsSection.vue | 126 | 單一專案本地 JSON 備份下載與刪除全部明細操作區 | store、useConfirm、ledgerHelpers、platform/download | ProjectSettingsTab |
 | settings/ProjectMemberManager.vue | 821 | 專案成員新增、行內編輯、身份綁定、刪除與預設拆帳／預設墊付人設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab |
 | ProjectDefaultSplitEditor.vue | 162 | 專案預設「按份數比例／按百分比」各成員設定編輯器 | ledgerSchema | ProjectCreateView |
 | CurrencyAmountInput.vue | 474 | 金額輸入與四則算式求值（`=` 回填與向上浮動算式列） | expressionEvaluator、currency、FeeAddonPopover | PoolCollect、ProjectExpense、QuickSplit、SettlementPayment |
 | shared/FeeAddonPopover.vue | 470 | 服務費與刷卡手續費設定抽屜（自訂 % 持久化與可反悔還原） | currency、ledgerHelpers、userPrefsSchema | CurrencyAmountInput |
-| shared/ModalProjectDateHeader.vue | 176 | 三大記帳／結算彈窗共用頂部標頭（日期膠囊、標題與首頁專案切換） | ledgerHelpers、EntryModeSelector | ProjectExpenseModal、SettlementPaymentModal、PoolCollectModal |
+| shared/ModalProjectDateHeader.vue | 186 | 三大記帳／結算彈窗共用頂部標頭（日期膠囊與 4 碼年份限制、標題與首頁專案切換） | ledgerHelpers、EntryModeSelector | ProjectExpenseModal、SettlementPaymentModal、PoolCollectModal |
 | ProjectShareModal.vue | 519 | 共享彈窗容器、Firebase 設定、啟用共享、連線狀態與停止同步 | store、useConfirm、useModalLayer、MemberAvatar、ShareMemberClaimList | App（lazy） |
 | share/ShareMemberClaimList.vue | 233 | 邀請連結複製／分享／輪替與本機成員認領／解除綁定清單 | store、useConfirm、useClipboardShare、realtimeSyncEngine、MemberAvatar | ProjectShareModal |
 | SettlementPaymentModal.vue | 664 | 記錄／編輯還款與跨幣別換算 | store、currency、ledgerHelpers、ModalProjectDateHeader | App |

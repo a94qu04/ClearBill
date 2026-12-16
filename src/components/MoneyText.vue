@@ -8,10 +8,13 @@ interface Props {
   currency: string
   /** 選填：於金額前加上正負號（如 '+' 或 '-'） */
   prefix?: string
+  /** 選填：讓幣別文字與金額數字維持相同字級 */
+  sameSizeCurrency?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   prefix: '',
+  sameSizeCurrency: false,
 })
 
 const { locale } = useI18n()
@@ -62,7 +65,11 @@ const parts = computed(() => {
     <template v-for="(part, idx) in parts" :key="idx">
       <span
         v-if="part.type === 'currency'"
-        class="text-[0.5em] font-semibold leading-none tracking-tight opacity-85"
+        :class="
+          sameSizeCurrency
+            ? ''
+            : 'text-[0.5em] font-semibold leading-none tracking-tight opacity-85'
+        "
       >{{ part.value }}</span>
       <span v-else>{{ part.value }}</span>
     </template>

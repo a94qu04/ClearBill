@@ -3,9 +3,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Calendar, Clock, X } from 'lucide-vue-next'
 import {
+  clampIsoDateYearToFourDigits,
   formatCompactHeaderDate,
   getCurrentTimeHHmm,
   getTodayIso,
+  ISO_DATE_MAX,
+  ISO_DATE_MIN,
 } from '@/core/ledgerHelpers'
 import type { Project } from '@/schemas/ledgerSchema'
 import EntryModeSelector, { type EntryMode } from '@/components/EntryModeSelector.vue'
@@ -61,7 +64,12 @@ const isDateBadgeHighlighted = computed(() => {
 })
 
 function handleDateInput(event: Event) {
-  emit('update:date', (event.target as HTMLInputElement).value)
+  const input = event.target as HTMLInputElement
+  const normalized = clampIsoDateYearToFourDigits(input.value)
+  if (normalized !== input.value) {
+    input.value = normalized
+  }
+  emit('update:date', normalized)
 }
 
 function handleTimeInput(event: Event) {
@@ -126,6 +134,8 @@ function handleProjectSelect(event: Event) {
     <input
       :value="date"
       type="date"
+      :min="ISO_DATE_MIN"
+      :max="ISO_DATE_MAX"
       class="w-full min-w-0 rounded-xl bg-[#F2F2F7] px-3 py-2 text-xs text-slate-800 dark:bg-[#2C2C2E] dark:text-slate-200"
       @input="handleDateInput"
     />

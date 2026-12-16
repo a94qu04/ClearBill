@@ -2,6 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CalendarDays, X } from 'lucide-vue-next'
+import {
+  clampIsoDateYearToFourDigits,
+  ISO_DATE_MAX,
+  ISO_DATE_MIN,
+} from '@/core/ledgerHelpers'
 
 interface Props {
   startDate: string
@@ -30,14 +35,34 @@ const isRangeInvalid = computed(() => {
   return Boolean(s && e && e < s)
 })
 
+const isFourDigitIsoDate = (val: string) => /^\d{4}-\d{2}-\d{2}$/.test(val)
+
+const effectiveStartMax = computed(() => {
+  const end = props.endDate.trim()
+  return isFourDigitIsoDate(end) && end <= ISO_DATE_MAX ? end : ISO_DATE_MAX
+})
+
+const effectiveEndMin = computed(() => {
+  const start = props.startDate.trim()
+  return isFourDigitIsoDate(start) && start >= ISO_DATE_MIN ? start : ISO_DATE_MIN
+})
+
 function handleStartInput(event: Event) {
-  const value = (event.target as HTMLInputElement).value
-  emit('update:startDate', value)
+  const input = event.target as HTMLInputElement
+  const normalized = clampIsoDateYearToFourDigits(input.value)
+  if (normalized !== input.value) {
+    input.value = normalized
+  }
+  emit('update:startDate', normalized)
 }
 
 function handleEndInput(event: Event) {
-  const value = (event.target as HTMLInputElement).value
-  emit('update:endDate', value)
+  const input = event.target as HTMLInputElement
+  const normalized = clampIsoDateYearToFourDigits(input.value)
+  if (normalized !== input.value) {
+    input.value = normalized
+  }
+  emit('update:endDate', normalized)
 }
 
 function clearDates() {
@@ -79,7 +104,8 @@ function clearDates() {
         <input
           :value="startDate"
           type="date"
-          :max="endDate || undefined"
+          :min="ISO_DATE_MIN"
+          :max="effectiveStartMax"
           class="w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:bg-slate-800 dark:text-white"
           :class="
             isRangeInvalid
@@ -96,7 +122,8 @@ function clearDates() {
         <input
           :value="endDate"
           type="date"
-          :min="startDate || undefined"
+          :min="effectiveEndMin"
+          :max="ISO_DATE_MAX"
           class="w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:bg-slate-800 dark:text-white"
           :class="
             isRangeInvalid

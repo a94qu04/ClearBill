@@ -640,7 +640,7 @@ describe('shareFormatter - 一鍵分享結算摘要文字產生器', () => {
     expect(text).toContain('1,000')
   })
 
-  it('同時包含 refund（退款／退稅）與 transfer（已記錄還款）時，總支出與待還款輸出皆準確', () => {
+  it('同時包含 refund（退款）與 transfer（已記錄還款）時，總支出與待還款輸出皆準確', () => {
     const txRefund: Transaction = {
       id: '33333333-3333-4333-8333-333333333333',
       schemaVersion: 1,

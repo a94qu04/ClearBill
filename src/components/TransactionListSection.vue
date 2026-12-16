@@ -405,45 +405,55 @@ defineExpose({
               >
                 <div class="flex items-center justify-between gap-3">
                   <div class="flex min-w-0 items-center gap-3">
-                    <!-- 一般支出左側：收據縮圖或分類圓角圖標（非支出三類圖示改置於右側以強化視覺區隔） -->
-                    <template v-if="!isNonExpenseTx(tx)">
-                      <button
-                        v-if="tx.receiptImages && tx.receiptImages.length > 0"
-                        type="button"
-                        class="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-[#2C2C2E]"
-                        @click.stop="
-                          emit('previewPhotos', {
-                            photos: tx.receiptImages,
-                            index: 0,
-                          })
-                        "
-                      >
-                        <img
-                          :src="tx.receiptImages[0]"
-                          alt="receipt"
-                          class="h-full w-full object-cover"
-                        />
-                        <span
-                          v-if="tx.receiptImages.length > 1"
-                          class="absolute bottom-0 right-0 rounded-tl-md bg-black/70 px-1 text-[9px] font-bold text-white"
-                        >
-                          +{{ tx.receiptImages.length - 1 }}
-                        </span>
-                      </button>
-                      <CategoryIconBadge
-                        v-else
-                        :icon="getCategoryIcon(tx.categoryKey)"
-                        :category-key="tx.categoryKey"
-                        :color="getCategoryColor(tx.categoryKey)"
-                        size="lg"
+                    <!-- 全部類別圖示統一置於左側：有收據顯示縮圖，否則顯示非支出專屬圖示或分類圖標 -->
+                    <button
+                      v-if="tx.receiptImages && tx.receiptImages.length > 0"
+                      type="button"
+                      class="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-[#2C2C2E]"
+                      @click.stop="
+                        emit('previewPhotos', {
+                          photos: tx.receiptImages,
+                          index: 0,
+                        })
+                      "
+                    >
+                      <img
+                        :src="tx.receiptImages[0]"
+                        alt="receipt"
+                        class="h-full w-full object-cover"
                       />
-                    </template>
+                      <span
+                        v-if="tx.receiptImages.length > 1"
+                        class="absolute bottom-0 right-0 rounded-tl-md bg-black/70 px-1 text-[9px] font-bold text-white"
+                      >
+                        +{{ tx.receiptImages.length - 1 }}
+                      </span>
+                    </button>
+                    <span
+                      v-else-if="isNonExpenseTx(tx)"
+                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                      :style="{ backgroundColor: getTxEntryTypeColor(tx) }"
+                    >
+                      <component
+                        :is="
+                          resolveEntryTypeIconComponent(
+                            resolveTxEntryType(tx),
+                            store.entryTypeIcons[resolveTxEntryType(tx)],
+                          )
+                        "
+                        class="h-5 w-5"
+                      />
+                    </span>
+                    <CategoryIconBadge
+                      v-else
+                      :icon="getCategoryIcon(tx.categoryKey)"
+                      :category-key="tx.categoryKey"
+                      :color="getCategoryColor(tx.categoryKey)"
+                      size="lg"
+                    />
 
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5">
-                        <span class="truncate text-[14px] font-semibold text-slate-900">
-                          {{ tx.note || getCategoryLabel(tx.categoryKey) }}
-                        </span>
                         <span
                           v-if="tx.type === 'refund'"
                           class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
@@ -465,6 +475,9 @@ defineExpose({
                         >
                           {{ t('home.settlementBadge') }}
                         </span>
+                        <span class="truncate text-[14px] font-semibold text-slate-900">
+                          {{ tx.note || getCategoryLabel(tx.categoryKey) }}
+                        </span>
                       </div>
 
                       <!-- 清爽副標（手機版允許自然折行，確保所屬專案與墊付者名稱完整可讀） -->
@@ -472,7 +485,7 @@ defineExpose({
                         <button
                           v-if="context === 'home' && tx.projectId && store.getProjectById(tx.projectId)"
                           type="button"
-                          class="max-w-[88px] shrink-0 truncate font-medium text-emerald-600 hover:underline dark:text-emerald-400 sm:max-w-[120px]"
+                          class="inline-block max-w-[100px] shrink-0 truncate rounded-full bg-slate-900/65 px-2 py-0.5 text-[10px] font-semibold leading-tight text-white transition hover:bg-slate-900/80 sm:max-w-[132px]"
                           @click.stop="emit('openProject', tx.projectId)"
                         >
                           {{ store.getProjectById(tx.projectId)?.name }}
@@ -563,6 +576,7 @@ defineExpose({
                           :amount="tx.amount"
                           :currency="tx.currency"
                           :prefix="tx.type === 'income' ? '+' : tx.type === 'refund' ? '-' : ''"
+                          same-size-currency
                         />
                       </span>
                       <!-- 金額下方精巧分攤成員小圈圈（首頁與專案明細皆顯示） -->
@@ -592,22 +606,6 @@ defineExpose({
                         </div>
                       </div>
                     </div>
-                    <!-- 非支出類別（轉帳／退款／公費袋）專屬右側圖示 -->
-                    <span
-                      v-if="isNonExpenseTx(tx)"
-                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                      :style="{ backgroundColor: getTxEntryTypeColor(tx) }"
-                    >
-                      <component
-                        :is="
-                          resolveEntryTypeIconComponent(
-                            resolveTxEntryType(tx),
-                            store.entryTypeIcons[resolveTxEntryType(tx)],
-                          )
-                        "
-                        class="h-5 w-5"
-                      />
-                    </span>
                     <ChevronDown
                       class="h-3.5 w-3.5 text-slate-400/75 transition-transform"
                       :class="expandedTxId === tx.id ? 'rotate-180 text-emerald-600' : ''"
@@ -652,7 +650,7 @@ defineExpose({
                         />
                         <span>{{ getMemberName(payer.memberId, tx.projectId) }}</span>
                         <span class="tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
-                          <MoneyText :amount="payer.amount" :currency="tx.currency" />
+                          <MoneyText :amount="payer.amount" :currency="tx.currency" same-size-currency />
                         </span>
                       </span>
                     </div>
@@ -686,7 +684,7 @@ defineExpose({
                           </span>
                         </span>
                         <span class="shrink-0 tabular-nums font-bold text-slate-900 dark:text-white">
-                          <MoneyText :amount="share.finalAmount" :currency="tx.currency" />
+                          <MoneyText :amount="share.finalAmount" :currency="tx.currency" same-size-currency />
                         </span>
                       </div>
                     </div>
