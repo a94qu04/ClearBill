@@ -179,10 +179,10 @@ defineExpose({
           :key="proj.id"
           draggable="true"
           :data-project-id="proj.id"
-          class="relative items-start gap-1.5 overflow-hidden rounded-2xl px-3 py-3 text-left shadow-sm transition"
+          class="relative overflow-hidden rounded-2xl px-3 py-3 text-left shadow-sm transition"
           :style="getProjectCardStyle(proj)"
           :class="[
-            idx >= 2 ? 'hidden md:flex' : 'flex',
+            idx >= 2 ? 'hidden md:block' : 'block',
             hasCustomProjectCardBg(proj)
               ? store.activeProject?.id === proj.id
                 ? 'text-white ring-2 ring-emerald-400/70'
@@ -205,24 +205,24 @@ defineExpose({
             v-if="proj.cardCoverImage"
             class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-slate-950/35"
           />
-          <span
-            class="relative z-10 mt-0.5 shrink-0 cursor-grab active:cursor-grabbing"
-            :class="
-              hasCustomProjectCardBg(proj)
-                ? 'text-white/55'
-                : 'text-slate-300 dark:text-slate-600'
-            "
-            :title="t('home.dragProjectHint')"
-          >
-            <GripVertical class="h-3.5 w-3.5" />
-          </span>
           <button
             type="button"
-            class="relative z-10 flex min-w-0 flex-1 flex-col gap-1.5 text-left"
+            class="relative z-10 flex w-full min-w-0 flex-col gap-1.5 text-left"
             @click="emit('openProject', proj.id)"
           >
             <div class="flex w-full items-center justify-between gap-1.5">
               <span class="flex min-w-0 items-center gap-1">
+                <span
+                  class="shrink-0 cursor-grab active:cursor-grabbing"
+                  :class="
+                    hasCustomProjectCardBg(proj)
+                      ? 'text-white/55'
+                      : 'text-slate-300 dark:text-slate-600'
+                  "
+                  :title="t('home.dragProjectHint')"
+                >
+                  <GripVertical class="h-3.5 w-3.5" />
+                </span>
                 <Cloud
                   v-if="proj.syncMeta?.mode === 'firestore'"
                   class="h-3 w-3 shrink-0"
@@ -245,7 +245,7 @@ defineExpose({
                 {{ proj.baseCurrency }}
               </span>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex w-full flex-wrap items-center gap-1.5">
               <div
                 class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
                 :class="
@@ -255,7 +255,7 @@ defineExpose({
                 "
               >
                 <span class="shrink-0 font-medium text-white/80">
-                  {{ t('project.totalSpent') }}
+                  {{ t('project.spentShort') }}
                 </span>
                 <span class="truncate font-extrabold text-emerald-300">
                   <MoneyText
@@ -274,7 +274,7 @@ defineExpose({
                 "
               >
                 <span class="shrink-0 font-medium text-white/80">
-                  {{ t('pool.balanceShort') }}
+                  {{ t('pool.poolShort') }}
                 </span>
                 <span
                   class="truncate font-extrabold"

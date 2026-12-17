@@ -522,7 +522,7 @@ async function handleDeleteProject() {
                 "
               >
                 <span class="shrink-0 font-medium text-white/80">
-                  {{ t('project.totalSpent') }}
+                  {{ t('project.spentShort') }}
                 </span>
                 <span class="truncate font-extrabold text-emerald-300">
                   <MoneyText
@@ -541,7 +541,7 @@ async function handleDeleteProject() {
                 "
               >
                 <span class="shrink-0 font-medium text-white/80">
-                  {{ t('pool.balanceShort') }}
+                  {{ t('pool.poolShort') }}
                 </span>
                 <span
                   class="truncate font-extrabold"

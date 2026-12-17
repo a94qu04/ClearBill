@@ -313,6 +313,7 @@
     "projectDeletedToast": "已刪除專案",
     "memberCount": "{count} 人",
     "totalSpent": "累計支出",
+    "spentShort": "支出",
     "defaultMember1": "我",
     "defaultMember2": "旅伴 A",
     "defaultMember3": "旅伴 B",
@@ -671,6 +672,7 @@
   "pool": {
     "badgeLabel": "公費袋",
     "balanceShort": "公費餘額",
+    "poolShort": "公費",
     "preferPayInactive": "優先墊付",
     "preferPayActive": "公費優先墊付",
     "preferPayEnabledToast": "已設為優先由公費袋墊付支出",

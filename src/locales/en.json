@@ -313,6 +313,7 @@
     "projectDeletedToast": "Project deleted",
     "memberCount": "{count} members",
     "totalSpent": "Total Spend",
+    "spentShort": "Spent",
     "defaultMember1": "Me",
     "defaultMember2": "Friend A",
     "defaultMember3": "Friend B",
@@ -671,6 +672,7 @@
   "pool": {
     "badgeLabel": "Pool",
     "balanceShort": "Pool Balance",
+    "poolShort": "Pool",
     "preferPayInactive": "Pays First",
     "preferPayActive": "Pool Pays First",
     "preferPayEnabledToast": "Default payer set to Group Pool",
