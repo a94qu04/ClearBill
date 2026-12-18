@@ -250,7 +250,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
             <div class="truncate text-[11px] font-medium text-slate-300/90">
               {{ t('project.totalSpent') }}
             </div>
-            <div class="truncate text-sm font-extrabold tabular-nums text-emerald-300 sm:text-lg">
+            <div class="truncate text-right text-sm font-extrabold tabular-nums text-emerald-300 sm:text-lg">
               <MoneyText :amount="totalExpense" :currency="displayCurrency" />
             </div>
           </div>
@@ -274,7 +274,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
               {{ t('pool.balanceShort') }}
             </div>
             <div
-              class="truncate text-sm font-extrabold tabular-nums sm:text-lg"
+              class="truncate text-right text-sm font-extrabold tabular-nums sm:text-lg"
               :class="
                 poolBalance > 0
                   ? 'text-rose-300'
