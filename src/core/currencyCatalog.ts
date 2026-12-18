@@ -36,6 +36,64 @@ export const CURRENCY_CATALOG: CurrencyCatalogItem[] = [
   { code: 'TRY', symbol: '₺', names: { 'zh-TW': '土耳其里拉', en: 'Turkish Lira', ja: 'トルコリラ' } },
 ]
 
+/** ISO 4217 幣別對應之國家/地區兩碼代碼（供國旗顯示） */
+export const CURRENCY_REGION_MAP: Record<string, string> = {
+  TWD: 'TW',
+  JPY: 'JP',
+  USD: 'US',
+  KRW: 'KR',
+  EUR: 'EU',
+  HKD: 'HK',
+  GBP: 'GB',
+  AUD: 'AU',
+  CAD: 'CA',
+  SGD: 'SG',
+  CNY: 'CN',
+  THB: 'TH',
+  VND: 'VN',
+  MYR: 'MY',
+  PHP: 'PH',
+  IDR: 'ID',
+  NZD: 'NZ',
+  CHF: 'CH',
+  MOP: 'MO',
+  INR: 'IN',
+  SEK: 'SE',
+  NOK: 'NO',
+  MXN: 'MX',
+  TRY: 'TR',
+  DKK: 'DK',
+  PLN: 'PL',
+  CZK: 'CZ',
+  HUF: 'HU',
+  ZAR: 'ZA',
+  BRL: 'BR',
+  AED: 'AE',
+  SAR: 'SA',
+  ILS: 'IL',
+  KWD: 'KW',
+}
+
+/**
+ * 依 ISO 4217 幣別代碼取得對應國家/地區兩碼代碼（大寫）
+ */
+export function getCurrencyRegionCode(currencyCode: string): string | null {
+  const code = currencyCode.trim().toUpperCase()
+  return CURRENCY_REGION_MAP[code] ?? null
+}
+
+/**
+ * 依 ISO 4217 幣別代碼取得對應國旗 Emoji（無對應則回傳空字串）
+ */
+export function getCurrencyFlagEmoji(currencyCode: string): string {
+  const region = getCurrencyRegionCode(currencyCode)
+  if (!region || !/^[A-Z]{2}$/.test(region)) return ''
+  return String.fromCodePoint(
+    0x1f1e6 + region.charCodeAt(0) - 65,
+    0x1f1e6 + region.charCodeAt(1) - 65,
+  )
+}
+
 /**
  * 依代碼或任一語系名稱模糊搜尋幣別清單
  */

@@ -94,6 +94,59 @@ export async function compressAvatarImageFileToDataUrl(
 }
 
 /**
+ * 依使用者於裁切視窗調整後的來源矩形，將圖片精準裁切並壓縮為輕量 JPEG Data URL
+ * 單張約 25~55 KB，適合同步至 Google Drive 與 Firestore。
+ */
+export function cropImageElementToCoverDataUrl(
+  img: HTMLImageElement,
+  cropRect: { sx: number; sy: number; sw: number; sh: number },
+  targetWidth = 800,
+  targetHeight = 450,
+  quality = 0.78,
+): string {
+  if (typeof document === 'undefined') return img.src
+  const canvas = document.createElement('canvas')
+  canvas.width = targetWidth
+  canvas.height = targetHeight
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return img.src
+
+  const safeSx = Math.max(0, Math.min(img.naturalWidth - 1, cropRect.sx))
+  const safeSy = Math.max(0, Math.min(img.naturalHeight - 1, cropRect.sy))
+  const safeSw = Math.max(1, Math.min(img.naturalWidth - safeSx, cropRect.sw))
+  const safeSh = Math.max(1, Math.min(img.naturalHeight - safeSy, cropRect.sh))
+
+  ctx.drawImage(
+    img,
+    safeSx,
+    safeSy,
+    safeSw,
+    safeSh,
+    0,
+    0,
+    targetWidth,
+    targetHeight,
+  )
+  try {
+    return canvas.toDataURL('image/jpeg', quality)
+  } catch {
+    return img.src
+  }
+}
+
+/**
+ * 讀取 File 成為原始 Data URL（供封面裁切器載入原圖）
+ */
+export function readImageFileAsDataUrl(file: File): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(new Error('ERR_IMAGE_READ_FAILED'))
+    reader.readAsDataURL(file)
+  })
+}
+
+/**
  * 將專案小卡封面照片自動依指定長寬比（預設 16:9、640x360）做中心裁切並壓縮為輕量 JPEG Data URL
  * 單張約 20~45 KB，適合同步至 Google Drive 與 Firestore。
  */

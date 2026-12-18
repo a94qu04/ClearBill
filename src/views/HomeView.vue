@@ -2,24 +2,14 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  CalendarDays,
-  Cloud,
-  GripVertical,
   LayoutGrid,
   Plus,
   Sparkles,
 } from 'lucide-vue-next'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import type { Transaction } from '@/schemas/ledgerSchema'
-import MemberAvatar from '@/components/MemberAvatar.vue'
-import MoneyText from '@/components/MoneyText.vue'
+import ProjectCard from '@/components/ProjectCard.vue'
 import TransactionListSection from '@/components/TransactionListSection.vue'
-import {
-  formatProjectDateRange,
-  getOrderedHumanMembersForCard,
-  getProjectCardStyle,
-  hasCustomProjectCardBg,
-} from '@/views/projectCardHelpers'
 
 defineProps<{
   isTouchDevice: boolean
@@ -179,17 +169,9 @@ defineExpose({
           :key="proj.id"
           draggable="true"
           :data-project-id="proj.id"
-          class="relative overflow-hidden rounded-2xl px-3 py-3 text-left shadow-sm transition"
-          :style="getProjectCardStyle(proj)"
+          class="flex rounded-2xl transition"
           :class="[
-            idx >= 2 ? 'hidden md:block' : 'block',
-            hasCustomProjectCardBg(proj)
-              ? store.activeProject?.id === proj.id
-                ? 'text-white ring-2 ring-emerald-400/70'
-                : 'text-white hover:brightness-105'
-              : store.activeProject?.id === proj.id
-                ? 'bg-white text-slate-900 ring-2 ring-emerald-500/60 dark:bg-[#1C1C1E] dark:text-white'
-                : 'bg-white text-slate-800 hover:bg-slate-50/90 dark:bg-[#1C1C1E] dark:text-slate-100 dark:hover:bg-[#2C2C2E]',
+            idx >= 2 ? 'hidden md:flex' : 'flex',
             dragOverProjectId === proj.id
               ? 'ring-2 ring-dashed ring-emerald-500'
               : '',
@@ -200,155 +182,14 @@ defineExpose({
           @drop="onProjectDrop(proj.id, $event)"
           @dragend="onProjectDragEnd"
         >
-          <!-- 封面照片暗色漸層遮罩，確保白色字體清晰可讀 -->
-          <div
-            v-if="proj.cardCoverImage"
-            class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-slate-950/35"
-          />
-          <button
-            type="button"
-            class="relative z-10 flex w-full min-w-0 flex-col gap-1.5 text-left"
+          <ProjectCard
+            :project="proj"
+            :total-expense="store.getProjectTotalExpense(proj.id)"
+            :pool-balance="store.getProjectPoolBalance(proj.id)"
+            :is-active="store.activeProject?.id === proj.id"
+            :show-drag-handle="!isTouchDevice"
             @click="emit('openProject', proj.id)"
-          >
-            <div class="flex w-full items-center justify-between gap-1.5">
-              <span class="flex min-w-0 items-center gap-1">
-                <span
-                  class="shrink-0 cursor-grab active:cursor-grabbing"
-                  :class="
-                    hasCustomProjectCardBg(proj)
-                      ? 'text-white/55'
-                      : 'text-slate-300 dark:text-slate-600'
-                  "
-                  :title="t('home.dragProjectHint')"
-                >
-                  <GripVertical class="h-3.5 w-3.5" />
-                </span>
-                <Cloud
-                  v-if="proj.syncMeta?.mode === 'firestore'"
-                  class="h-3 w-3 shrink-0"
-                  :class="
-                    hasCustomProjectCardBg(proj)
-                      ? 'text-emerald-300'
-                      : 'text-emerald-600 dark:text-emerald-400'
-                  "
-                />
-                <span class="truncate text-xs font-bold">{{ proj.name }}</span>
-              </span>
-              <span
-                class="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"
-                :class="
-                  hasCustomProjectCardBg(proj)
-                    ? 'bg-black/35 text-white/90 backdrop-blur-sm'
-                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                "
-              >
-                {{ proj.baseCurrency }}
-              </span>
-            </div>
-            <div class="flex w-full flex-wrap items-center gap-1.5">
-              <div
-                class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
-                :class="
-                  hasCustomProjectCardBg(proj)
-                    ? 'bg-black/50'
-                    : 'bg-slate-900/75 dark:bg-black/50'
-                "
-              >
-                <span class="shrink-0 font-medium text-white/80">
-                  {{ t('project.spentShort') }}
-                </span>
-                <span class="truncate font-extrabold text-emerald-300">
-                  <MoneyText
-                    :amount="store.getProjectTotalExpense(proj.id)"
-                    :currency="proj.baseCurrency"
-                  />
-                </span>
-              </div>
-              <div
-                v-if="store.getProjectPoolBalance(proj.id) !== 0"
-                class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
-                :class="
-                  hasCustomProjectCardBg(proj)
-                    ? 'bg-black/50'
-                    : 'bg-slate-900/75 dark:bg-black/50'
-                "
-              >
-                <span class="shrink-0 font-medium text-white/80">
-                  {{ t('pool.poolShort') }}
-                </span>
-                <span
-                  class="truncate font-extrabold"
-                  :class="
-                    store.getProjectPoolBalance(proj.id) > 0
-                      ? 'text-rose-300'
-                      : 'text-teal-300'
-                  "
-                >
-                  <MoneyText
-                    :amount="Math.abs(store.getProjectPoolBalance(proj.id))"
-                    :currency="proj.baseCurrency"
-                    :prefix="store.getProjectPoolBalance(proj.id) > 0 ? '-' : ''"
-                  />
-                </span>
-              </div>
-            </div>
-            <div
-              v-if="formatProjectDateRange(proj.startDate, proj.endDate)"
-              class="inline-flex items-center gap-1 truncate text-[10px] font-medium tabular-nums"
-              :class="
-                hasCustomProjectCardBg(proj)
-                  ? 'text-white/80'
-                  : 'text-slate-400 dark:text-slate-500'
-              "
-            >
-              <CalendarDays class="h-2.5 w-2.5 shrink-0" />
-              <span class="truncate">
-                {{ formatProjectDateRange(proj.startDate, proj.endDate) }}
-              </span>
-            </div>
-            <div
-              class="flex w-full items-center justify-between gap-1.5"
-              :title="
-                getOrderedHumanMembersForCard(proj)
-                  .members.map((m) => m.name)
-                  .join('、')
-              "
-            >
-              <div class="flex items-center -space-x-1">
-                <MemberAvatar
-                  v-for="(m, mIdx) in getOrderedHumanMembersForCard(proj).members.slice(0, 4)"
-                  :key="m.id"
-                  :name="m.name"
-                  :color="m.avatarColor"
-                  :text="m.avatarText"
-                  :image="m.avatarImage"
-                  :size="mIdx === 0 ? 'sm' : 'xxs'"
-                  :class="mIdx === 0 ? 'z-10' : ''"
-                  ring
-                />
-                <span
-                  v-if="getOrderedHumanMembersForCard(proj).members.length > 4"
-                  class="inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-slate-200 px-1 text-[8px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-900"
-                >
-                  +{{ getOrderedHumanMembersForCard(proj).members.length - 4 }}
-                </span>
-              </div>
-              <span
-                class="shrink-0 text-[10px] font-medium"
-                :class="
-                  hasCustomProjectCardBg(proj)
-                    ? 'text-white/85'
-                    : 'text-slate-400 dark:text-slate-500'
-                "
-              >
-                {{
-                  t('project.memberCount', {
-                    count: getOrderedHumanMembersForCard(proj).members.length,
-                  })
-                }}
-              </span>
-            </div>
-          </button>
+          />
         </div>
 
         <!-- 專案小卡旁虛線新增專案框（窄版含此卡最多顯示 2 張） -->

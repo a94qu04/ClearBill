@@ -65,14 +65,14 @@
 | core/categoryStats.ts | 110 | 分類消費統計（與 `memberLedger` 口徑一致） | currency、memberLedger | CategoryPieChart、reportImageGenerator |
 | core/quickIntakeParser.ts | 376 | 外部快速入帳文字與參數解析 | splitCalculator | ProjectExpenseModal、App |
 | core/expressionEvaluator.ts | 244 | 安全四則運算求值器 | — | CurrencyAmountInput |
-| core/categoryIcons.ts / currencyCatalog.ts / googleConnectLink.ts / inAppBrowser.ts | 147/60/49/45 | 圖示表、幣別目錄、配對連結與內建瀏覽器偵測 | — | 少數元件／Store |
+| core/categoryIcons.ts / currencyCatalog.ts / googleConnectLink.ts / inAppBrowser.ts | 147/118/49/45 | 圖示表、幣別目錄與國旗對照、配對連結與內建瀏覽器偵測 | — | 少數元件／Store |
 
 ### 2.3.1 Platform（瀏覽器 DOM／Canvas 平台專屬工具）
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
 | platform/download.ts | 36 | 瀏覽器 DOM 文字與二進位檔案下載 | — | useSettleExports、ProjectSettingsTab |
-| platform/imageCompressor.ts | 153 | Canvas 圖片壓縮（收據／頭像／封面轉 Data URL） | — | ProjectExpenseModal、ProjectSettingsTab、SettingsProfileSection、ProjectCreateView |
+| platform/imageCompressor.ts | 206 | Canvas 圖片壓縮與指定裁切框輸出（收據／頭像／封面轉 Data URL） | — | ProjectExpenseModal、ProjectSettingsTab、SettingsProfileSection、ProjectCreateView、CoverImageCropModal、ProjectCardAppearanceEditor |
 | platform/reportImageGenerator.ts | 621 | Canvas 長圖 PNG 報表產製（自動降 DPR） | settleUpEngine、categoryStats、poolFund、txPresentation | useSettleExports（lazy） |
 
 ### 2.4 Schema / DB / Services
@@ -103,10 +103,10 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| views/HomeView.vue | 392 | 首頁專案卡片網格（含所有人放大頭像、日期區段、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、currency、projectCardHelpers、MemberAvatar、TransactionListSection | App |
-| views/ProjectCreateView.vue | 612 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、封面上傳與離頁確認 | ledgerStore、imageCompressor、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、ProjectDateRangeInput | App |
-| views/ProjectView.vue | 441 | 專案工作區：頂部資訊主卡（右上同步膠囊、所有人放大頭像、日期區段）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、currency、projectCardHelpers、MemberAvatar、TransactionListSection、ProjectSettleTab | App |
-| views/projectCardHelpers.ts | 113 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序與時間區段格式化 | — | HomeView、ProjectCreateView、ProjectView |
+| views/HomeView.vue | 243 | 首頁專案卡片網格（`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、ProjectCard、TransactionListSection | App |
+| views/ProjectCreateView.vue | 642 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、封面裁切上傳與離頁確認 | ledgerStore、imageCompressor、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、CurrencyFlag、CoverImageCropModal、ProjectDateRangeInput | App |
+| views/ProjectView.vue | 247 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectSettleTab | App |
+| views/projectCardHelpers.ts | 146 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化與裝置並排預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
 
 ### 2.7 Components
 
@@ -136,8 +136,13 @@
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
 | TransactionListSection.vue | 790 | 交易明細清單與展開詳情卡片 UI | store、currency、useTxFilters、TxFilterBar | HomeView、ProjectView |
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection |
+| ProjectCard.vue | 289 | 首頁專案小卡共用元件（上半封面滿版＋國旗幣別膠囊、下半使用者自訂圖示之累計支出與公費餘額數據列、日期與成員頁尾；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
+| ProjectHeroCard.vue | 401 | 專案內頂部主卡共用元件（依比例延伸小卡樣式：上半封面橫幅＋國旗與同步膠囊、下半並排累計支出與公費餘額數據卡、成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
-| ProjectSettingsTab.vue | 737 | 專案基本資訊（含時間區段）、封面背景（同步首頁小卡樣式預覽）與預設拆帳草稿協調容器 | store、platform/imageCompressor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
+| ProjectSettingsTab.vue | 537 | 專案基本資訊（含時間區段）、外觀預覽協調與預設拆帳草稿協調容器 | store、ProjectCardAppearanceEditor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
+| settings/ProjectCardAppearanceEditor.vue | 328 | 專案外觀編輯器：依目前裝置顯示比例並排預覽首頁小卡與專案內主卡，並整合選色票與封面縮放裁切上傳 | ProjectCard、ProjectHeroCard、CoverImageCropModal、imageCompressor、projectCardHelpers | ProjectSettingsTab |
+| shared/CoverImageCropModal.vue | 416 | 專案封面圖片上傳裁切彈窗（支援拖曳平移、滑桿／滾輪／雙指縮放與 Canvas 壓縮輸出，接入 `useModalLayer`） | useModalLayer、imageCompressor | ProjectCardAppearanceEditor、ProjectCreateView |
+| shared/CurrencyFlag.vue | 304 | 跨平台彩色國旗 SVG／Emoji 元件（對應 ISO 4217 幣別代碼，離線零外部請求） | currencyCatalog | ProjectCard、ProjectHeroCard、ProjectCreateView |
 | settings/ProjectDateRangeInput.vue | 142 | 專案時間區段（開始日、結束日）輸入與日期區間／4 碼年份防呆元件 | ledgerHelpers | ProjectCreateView、ProjectSettingsTab |
 | settings/ProjectDataActionsSection.vue | 126 | 單一專案本地 JSON 備份下載與刪除全部明細操作區 | store、useConfirm、ledgerHelpers、platform/download | ProjectSettingsTab |
 | settings/ProjectMemberManager.vue | 821 | 專案成員新增、行內編輯、身份綁定、刪除與預設拆帳／預設墊付人設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab |

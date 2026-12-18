@@ -111,3 +111,36 @@ export function getProjectCardStyle(
 export function hasCustomProjectCardBg(proj: ProjectCardAppearance): boolean {
   return Boolean(proj.cardCoverImage || proj.cardColor)
 }
+
+/**
+ * 依目前裝置視窗寬度計算「首頁專案小卡」與「專案內頂部主卡」實際呈現寬度（px），
+ * 供設定頁雙狀態並排預覽精準還原當前裝置之真實比例。
+ */
+export function computeDevicePreviewCardWidths(viewportWidth: number): {
+  homeCardWidth: number
+  projectHeroWidth: number
+} {
+  const safeViewport = Math.max(320, Math.round(viewportWidth))
+  if (safeViewport < 768) {
+    // 手機：首頁為 2 欄 (gap 10px)，專案內頁為全寬
+    const contentW = Math.max(280, Math.min(576, safeViewport) - 32)
+    return {
+      homeCardWidth: Math.max(135, Math.round((contentW - 10) / 2)),
+      projectHeroWidth: Math.round(contentW),
+    }
+  }
+  if (safeViewport < 1024) {
+    // 平板：首頁專案區為單欄全寬，專案內頁為全寬
+    const contentW = Math.min(768, safeViewport) - 32
+    return {
+      homeCardWidth: Math.round(contentW),
+      projectHeroWidth: Math.round(contentW),
+    }
+  }
+  // 桌機：首頁專案區為 12 欄中之 5 欄 (gap 20px)，專案內頁為 max-w-5xl 全寬
+  const contentW = Math.min(1024, safeViewport) - 32
+  return {
+    homeCardWidth: Math.round(((contentW - 20) * 5) / 12),
+    projectHeroWidth: Math.round(contentW),
+  }
+}

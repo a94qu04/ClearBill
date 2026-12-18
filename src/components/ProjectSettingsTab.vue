@@ -4,25 +4,13 @@ import { useI18n } from 'vue-i18n'
 import {
   Archive,
   ArchiveRestore,
-  CalendarDays,
-  ChevronDown,
-  Cloud,
-  ImagePlus,
   Trash2,
 } from 'lucide-vue-next'
-import MemberAvatar from '@/components/MemberAvatar.vue'
-import MoneyText from '@/components/MoneyText.vue'
+import ProjectCardAppearanceEditor from '@/components/settings/ProjectCardAppearanceEditor.vue'
 import ProjectDataActionsSection from '@/components/settings/ProjectDataActionsSection.vue'
 import ProjectDateRangeInput from '@/components/settings/ProjectDateRangeInput.vue'
 import ProjectMemberManager from '@/components/settings/ProjectMemberManager.vue'
-import {
-  formatProjectDateRange,
-  getOrderedHumanMembersForCard,
-  getProjectCardStyle,
-  hasCustomProjectCardBg,
-} from '@/views/projectCardHelpers'
-import { compressCoverImageFileToDataUrl } from '@/platform/imageCompressor'
-import { PROJECT_CARD_PALETTE, useLedgerStore } from '@/stores/ledgerStore'
+import { useLedgerStore } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
 import { snapWeightToHalfStep } from '@/core/ledgerHelpers'
 import type { Project, ProjectMember, SplitMode } from '@/schemas/ledgerSchema'
@@ -87,7 +75,6 @@ const editProjectCardColor = ref<string | undefined>(props.project.cardColor)
 const editProjectCardCoverImage = ref<string | undefined>(
   props.project.cardCoverImage,
 )
-const isCardColorPickerOpen = ref(false)
 
 const humanMembersForSplit = computed<
   Array<{ key: string; name: string; color?: string }>
@@ -229,38 +216,21 @@ watch(
   { deep: true },
 )
 
-async function handleProjectCoverUpload(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  try {
-    editProjectCardCoverImage.value = await compressCoverImageFileToDataUrl(file)
-  } catch {
-    emit('toast', t('photo.uploadError'))
-  } finally {
-    input.value = ''
-  }
-}
+const previewDefaultPayers = computed<ProjectMember[]>(() => {
+  const memberById = new Map(props.project.members.map((m) => [m.id, m]))
+  const resolved = editProjectDefaultPayerIds.value
+    .map((id) => memberById.get(id))
+    .filter((m): m is ProjectMember => Boolean(m))
+  if (resolved.length > 0) return resolved
+  const firstHuman =
+    props.project.members.find((m) => !m.isPool) ?? props.project.members[0]
+  return firstHuman ? [firstHuman] : []
+})
 
-const previewCardAppearance = computed(() => ({
-  cardColor: editProjectCardColor.value,
-  cardCoverImage: editProjectCardCoverImage.value,
-}))
-
-const hasCustomPreviewBg = computed(() =>
-  hasCustomProjectCardBg(previewCardAppearance.value),
-)
-
-const previewCardStyle = computed(() =>
-  getProjectCardStyle(previewCardAppearance.value),
-)
-
-const previewDateRangeLabel = computed(() =>
-  formatProjectDateRange(editProjectStartDate.value, editProjectEndDate.value),
-)
-
-const previewOrderedMembers = computed(
-  () => getOrderedHumanMembersForCard(props.project).members,
+const previewPreferPoolPayer = computed(
+  () =>
+    previewDefaultPayers.value.length === 1 &&
+    Boolean(previewDefaultPayers.value[0]?.isPool),
 )
 
 /** 確保下拉選單一律包含專案目前主幣別（即使為非常用共享幣別也不空白） */
@@ -451,225 +421,21 @@ async function handleDeleteProject() {
       class="rounded-2xl bg-white p-4 shadow-sm dark:bg-[#1C1C1E]"
     >
       <form class="space-y-3.5" @submit.prevent="handleSaveProjectSettings">
-        <!-- 專案小卡即時預覽與背景控制（最上方） -->
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-bold text-slate-700 dark:text-slate-200">
-              {{ t('project.cardBgLabel') }}
-            </label>
-            <button
-              v-if="editProjectCardColor || editProjectCardCoverImage"
-              type="button"
-              class="text-[11px] font-semibold text-slate-400 transition hover:text-rose-500"
-              @click="
-                editProjectCardColor = undefined;
-                editProjectCardCoverImage = undefined;
-                isCardColorPickerOpen = false
-              "
-            >
-              {{ t('project.cardBgReset') }}
-            </button>
-          </div>
-
-          <!-- 即時專案小卡預覽（與首頁專案小卡顯示樣式一致） -->
-          <div
-            class="relative flex max-w-[260px] flex-col gap-1.5 overflow-hidden rounded-2xl px-3.5 py-3 text-left shadow-sm ring-1 transition"
-            :style="previewCardStyle"
-            :class="
-              hasCustomPreviewBg
-                ? 'text-white ring-white/15'
-                : 'bg-white text-slate-800 ring-slate-200/80 dark:bg-[#2C2C2E] dark:text-slate-100 dark:ring-white/10'
-            "
-          >
-            <div
-              v-if="editProjectCardCoverImage"
-              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-slate-950/35"
-            />
-            <div class="relative z-10 flex w-full items-center justify-between gap-1.5">
-              <span class="flex min-w-0 items-center gap-1">
-                <Cloud
-                  v-if="project.syncMeta?.mode === 'firestore'"
-                  class="h-3 w-3 shrink-0"
-                  :class="
-                    hasCustomPreviewBg
-                      ? 'text-emerald-300'
-                      : 'text-emerald-600 dark:text-emerald-400'
-                  "
-                />
-                <span class="truncate text-xs font-bold">
-                  {{ editProjectName || project.name }}
-                </span>
-              </span>
-              <span
-                class="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"
-                :class="
-                  hasCustomPreviewBg
-                    ? 'bg-black/35 text-white/90 backdrop-blur-sm'
-                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                "
-              >
-                {{ editProjectCurrency }}
-              </span>
-            </div>
-
-            <div class="relative z-10 flex flex-wrap items-center gap-1.5">
-              <div
-                class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
-                :class="
-                  hasCustomPreviewBg
-                    ? 'bg-black/50'
-                    : 'bg-slate-900/75 dark:bg-black/50'
-                "
-              >
-                <span class="shrink-0 font-medium text-white/80">
-                  {{ t('project.spentShort') }}
-                </span>
-                <span class="truncate font-extrabold text-emerald-300">
-                  <MoneyText
-                    :amount="store.getProjectTotalExpense(project.id)"
-                    :currency="editProjectCurrency"
-                  />
-                </span>
-              </div>
-              <div
-                v-if="store.getProjectPoolBalance(project.id) !== 0"
-                class="inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums text-white backdrop-blur-sm"
-                :class="
-                  hasCustomPreviewBg
-                    ? 'bg-black/50'
-                    : 'bg-slate-900/75 dark:bg-black/50'
-                "
-              >
-                <span class="shrink-0 font-medium text-white/80">
-                  {{ t('pool.poolShort') }}
-                </span>
-                <span
-                  class="truncate font-extrabold"
-                  :class="
-                    store.getProjectPoolBalance(project.id) > 0
-                      ? 'text-rose-300'
-                      : 'text-teal-300'
-                  "
-                >
-                  <MoneyText
-                    :amount="Math.abs(store.getProjectPoolBalance(project.id))"
-                    :currency="editProjectCurrency"
-                    :prefix="store.getProjectPoolBalance(project.id) > 0 ? '-' : ''"
-                  />
-                </span>
-              </div>
-            </div>
-
-            <div
-              v-if="previewDateRangeLabel"
-              class="relative z-10 inline-flex items-center gap-1 truncate text-[10px] font-medium tabular-nums"
-              :class="
-                hasCustomPreviewBg
-                  ? 'text-white/80'
-                  : 'text-slate-400 dark:text-slate-500'
-              "
-            >
-              <CalendarDays class="h-2.5 w-2.5 shrink-0" />
-              <span class="truncate">{{ previewDateRangeLabel }}</span>
-            </div>
-
-            <div class="relative z-10 flex w-full items-center justify-between gap-1.5">
-              <div class="flex items-center -space-x-1">
-                <MemberAvatar
-                  v-for="(m, mIdx) in previewOrderedMembers.slice(0, 4)"
-                  :key="m.id"
-                  :name="m.name"
-                  :color="m.avatarColor"
-                  :text="m.avatarText"
-                  :image="m.avatarImage"
-                  :size="mIdx === 0 ? 'sm' : 'xxs'"
-                  :class="mIdx === 0 ? 'z-10' : ''"
-                  ring
-                />
-                <span
-                  v-if="previewOrderedMembers.length > 4"
-                  class="inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-slate-200 px-1 text-[8px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-900"
-                >
-                  +{{ previewOrderedMembers.length - 4 }}
-                </span>
-              </div>
-              <span
-                class="shrink-0 text-[10px] font-medium"
-                :class="
-                  hasCustomPreviewBg
-                    ? 'text-white/85'
-                    : 'text-slate-400 dark:text-slate-500'
-                "
-              >
-                {{
-                  t('project.memberCount', {
-                    count: previewOrderedMembers.length,
-                  })
-                }}
-              </span>
-            </div>
-          </div>
-
-          <!-- 膠囊按鈕列：選色膠囊 ＋ 上傳封面照膠囊 -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition"
-              :class="
-                isCardColorPickerOpen
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-              "
-              @click="isCardColorPickerOpen = !isCardColorPickerOpen"
-            >
-              <span
-                class="h-3 w-3 rounded-full ring-1 ring-black/15"
-                :style="{ backgroundColor: editProjectCardColor || '#0f172a' }"
-              />
-              <span>{{ t('project.cardBgPickColor') }}</span>
-              <ChevronDown
-                class="h-3 w-3 transition-transform"
-                :class="isCardColorPickerOpen ? 'rotate-180' : ''"
-              />
-            </button>
-
-            <label
-              class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-            >
-              <ImagePlus class="h-3.5 w-3.5" />
-              <span>{{ t('project.cardBgUploadPhoto') }}</span>
-              <input
-                type="file"
-                accept="image/*"
-                class="hidden"
-                @change="handleProjectCoverUpload"
-              />
-            </label>
-          </div>
-
-          <!-- 點擊「選色」膠囊後展開之色票列 -->
-          <div
-            v-if="isCardColorPickerOpen"
-            class="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70"
-          >
-            <button
-              v-for="color in PROJECT_CARD_PALETTE"
-              :key="color"
-              type="button"
-              class="h-6 w-6 rounded-full transition"
-              :style="{ backgroundColor: color }"
-              :class="
-                !editProjectCardCoverImage && editProjectCardColor === color
-                  ? 'scale-110 ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-slate-900'
-                  : 'opacity-80 hover:opacity-100'
-              "
-              @click="
-                editProjectCardColor = color;
-                editProjectCardCoverImage = undefined
-              "
-            />
-          </div>
-        </div>
+        <!-- 專案小卡＋專案內頁 雙狀態依裝置比例並排預覽與背景控制 -->
+        <ProjectCardAppearanceEditor
+          v-model:card-color="editProjectCardColor"
+          v-model:card-cover-image="editProjectCardCoverImage"
+          :project="project"
+          :project-name="editProjectName"
+          :project-currency="editProjectCurrency"
+          :start-date="editProjectStartDate"
+          :end-date="editProjectEndDate"
+          :total-expense="store.getProjectTotalExpense(project.id)"
+          :pool-balance="store.getProjectPoolBalance(project.id)"
+          :prefer-pool-payer="previewPreferPoolPayer"
+          :default-payers="previewDefaultPayers"
+          @toast="emit('toast', $event)"
+        />
 
         <!-- 整合：專案名稱修改 ＋ 記帳幣別 -->
         <div class="grid grid-cols-1 gap-2.5 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-3">

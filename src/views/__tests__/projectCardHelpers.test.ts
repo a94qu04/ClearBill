@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getCurrencyFlagEmoji,
+  getCurrencyRegionCode,
+} from '@/core/currencyCatalog'
+import {
+  computeDevicePreviewCardWidths,
   formatProjectDateRange,
   getOrderedHumanMembersForCard,
   resolveProjectOwnerMemberId,
@@ -58,5 +63,28 @@ describe('projectCardHelpers', () => {
     expect(formatProjectDateRange('2026-05-01', undefined)).toBe('2026/05/01 –')
     expect(formatProjectDateRange(undefined, '2026-05-05')).toBe('– 2026/05/05')
     expect(formatProjectDateRange('', '')).toBe('')
+  })
+
+  it('computeDevicePreviewCardWidths 依手機、平板、桌機視窗寬度回傳真實卡片寬度比例', () => {
+    const mobile = computeDevicePreviewCardWidths(390)
+    expect(mobile.homeCardWidth).toBeLessThan(mobile.projectHeroWidth)
+    expect(mobile.projectHeroWidth / mobile.homeCardWidth).toBeGreaterThan(1.9)
+
+    const tablet = computeDevicePreviewCardWidths(820)
+    expect(tablet.homeCardWidth).toBe(tablet.projectHeroWidth)
+
+    const desktop = computeDevicePreviewCardWidths(1280)
+    expect(desktop.homeCardWidth).toBeLessThan(desktop.projectHeroWidth)
+    expect(desktop.homeCardWidth / desktop.projectHeroWidth).toBeCloseTo(5 / 12, 1)
+  })
+
+  it('currencyCatalog 國旗查詢正確對應常見幣別與未知幣別', () => {
+    expect(getCurrencyRegionCode('krw')).toBe('KR')
+    expect(getCurrencyRegionCode('TWD')).toBe('TW')
+    expect(getCurrencyRegionCode('JPY')).toBe('JP')
+    expect(getCurrencyRegionCode('XXX')).toBeNull()
+    expect(getCurrencyFlagEmoji('KRW')).toBe('🇰🇷')
+    expect(getCurrencyFlagEmoji('TWD')).toBe('🇹🇼')
+    expect(getCurrencyFlagEmoji('XXX')).toBe('')
   })
 })

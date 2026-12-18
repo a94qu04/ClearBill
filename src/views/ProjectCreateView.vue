@@ -7,8 +7,10 @@ import {
   PROJECT_CARD_PALETTE,
   useLedgerStore,
 } from '@/stores/ledgerStore'
-import { compressCoverImageFileToDataUrl } from '@/platform/imageCompressor'
+import { readImageFileAsDataUrl } from '@/platform/imageCompressor'
 import type { SplitMode } from '@/schemas/ledgerSchema'
+import CoverImageCropModal from '@/components/shared/CoverImageCropModal.vue'
+import CurrencyFlag from '@/components/shared/CurrencyFlag.vue'
 import CurrencyQuickAddPicker from '@/components/CurrencyQuickAddPicker.vue'
 import ProjectDateRangeInput from '@/components/settings/ProjectDateRangeInput.vue'
 import ProjectDefaultSplitEditor, {
@@ -40,6 +42,8 @@ const projectStartDate = ref('')
 const projectEndDate = ref('')
 const projectCardColor = ref<string | undefined>(undefined)
 const projectCardCoverImage = ref<string | undefined>(undefined)
+const cropModalOpen = ref(false)
+const cropSourceDataUrl = ref('')
 const projectFormError = ref('')
 const createNewCurrencyOpen = ref(false)
 const createProjectInitialSnapshot = ref('')
@@ -186,12 +190,24 @@ async function handleCoverUpload(event: Event) {
   const file = input.files?.[0]
   if (!file) return
   try {
-    projectCardCoverImage.value = await compressCoverImageFileToDataUrl(file)
+    cropSourceDataUrl.value = await readImageFileAsDataUrl(file)
+    cropModalOpen.value = true
   } catch {
     emit('toast', t('photo.uploadError'))
   } finally {
     input.value = ''
   }
+}
+
+function handleCropConfirm(croppedDataUrl: string) {
+  projectCardCoverImage.value = croppedDataUrl
+  cropModalOpen.value = false
+  cropSourceDataUrl.value = ''
+}
+
+function handleCropCancel() {
+  cropModalOpen.value = false
+  cropSourceDataUrl.value = ''
 }
 
 function copyMembersFromProject(sourceProjectId: string) {
@@ -570,23 +586,30 @@ defineExpose({
 
           <div
             v-if="projectCardColor || projectCardCoverImage"
-            class="relative h-20 overflow-hidden rounded-2xl border border-white/15 px-3.5 py-2.5 text-white shadow-sm"
+            class="relative aspect-[16/9] max-w-[260px] overflow-hidden rounded-2xl border border-teal-400/35 bg-[#101824] text-white shadow-sm"
             :style="
-              getProjectCardStyle({
-                cardColor: projectCardColor,
-                cardCoverImage: projectCardCoverImage,
-              })
+              !projectCardCoverImage
+                ? getProjectCardStyle({
+                    cardColor: projectCardColor,
+                  })
+                : undefined
             "
           >
-            <div
+            <img
               v-if="projectCardCoverImage"
-              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-slate-950/30"
+              :src="projectCardCoverImage"
+              alt=""
+              class="h-full w-full object-cover object-center"
             />
-            <div class="relative z-10 flex h-full flex-col justify-between">
-              <div class="flex items-center justify-between text-xs font-bold">
-                <span class="truncate">{{ projectName || t('project.namePlaceholder') }}</span>
-                <span class="rounded bg-black/35 px-1.5 py-0.5 text-[10px]">
-                  {{ projectCurrency }}
+            <div
+              class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/15 to-[#101824]/85"
+            />
+            <div class="absolute inset-0 z-10 flex flex-col justify-between p-3">
+              <div class="flex items-start justify-between gap-2 text-xs font-extrabold">
+                <span class="truncate drop-shadow-sm">{{ projectName || t('project.namePlaceholder') }}</span>
+                <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900/70 px-2 py-0.5 text-[10px] font-bold ring-1 ring-white/20 backdrop-blur-md">
+                  <CurrencyFlag :currency="projectCurrency" size="xs" />
+                  <span>{{ projectCurrency }}</span>
                 </span>
               </div>
               <div class="text-[11px] font-semibold text-emerald-300">
@@ -594,6 +617,13 @@ defineExpose({
               </div>
             </div>
           </div>
+
+          <CoverImageCropModal
+            :open="cropModalOpen"
+            :image-src="cropSourceDataUrl"
+            @cancel="handleCropCancel"
+            @confirm="handleCropConfirm"
+          />
         </div>
 
         <p v-if="projectFormError" class="text-xs font-medium text-rose-500">
