@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
 > 產出基準：2026-12-01 低 Token 瘦身重構階段 4（精簡開發規範與壓縮常駐地圖；詳細重構歷程見 `REFACTOR_PLAN.md`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 33 個測試檔、242 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 單元測試分布於 `src/core/__tests__/`、`src/platform/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 34 個測試檔、248 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 
 ## 1. 根目錄設定檔與文件
 
@@ -21,7 +21,7 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| src/main.ts | 83 | 建立 App、Pinia、i18n 與主題樣式載入 | App.vue、i18n、ledgerStore、style.css、themes.css | — |
+| src/main.ts | 34 | 建立 App、Pinia、i18n、PWA 更新協調器與持久化儲存申請 | App.vue、i18n、ledgerStore、platform/pwaUpdater、style.css、themes.css | — |
 | src/themes.css | 325 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）與明細收支著色自適應規則 | — | main |
 | src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 710 行） | main、SettingsProfileSection |
 | src/App.vue | 1062 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
@@ -74,6 +74,7 @@
 |---|---|---|---|---|
 | platform/download.ts | 36 | 瀏覽器 DOM 文字與二進位檔案下載 | — | useSettleExports、ProjectSettingsTab |
 | platform/imageCompressor.ts | 206 | Canvas 圖片壓縮與指定裁切框輸出（收據／頭像／封面轉 Data URL） | — | ProjectExpenseModal、ProjectSettingsTab、SettingsProfileSection、ProjectCreateView、CoverImageCropModal、ProjectCardAppearanceEditor |
+| platform/pwaUpdater.ts | 456 | PWA Service Worker 更新協調器（iOS 前景喚醒／`pageshow`／`online`／定時自動檢查、60 秒節流、手動立即檢查更新與表單安全延後重整） | virtual:pwa-register | main、SettingsModal |
 | platform/reportImageGenerator.ts | 621 | Canvas 長圖 PNG 報表產製（自動降 DPR） | settleUpEngine、categoryStats、poolFund、txPresentation | useSettleExports（lazy） |
 
 ### 2.4 Schema / DB / Services
@@ -113,7 +114,7 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| SettingsModal.vue | 270 | 設定側欄容器：四大分頁導覽、頂部四外觀快速切換與 6 個設定子元件串接 | useModalLayer、core/theme、settings/*.vue（6 檔） | App（lazy） |
+| SettingsModal.vue | 308 | 設定側欄容器：四大分頁導覽、頂部四外觀快速切換、可點擊版本號手動檢查更新鈕與 6 個設定子元件串接 | useModalLayer、core/theme、platform/pwaUpdater、settings/*.vue（6 檔） | App（lazy） |
 | settings/SettingsProfileSection.vue | 411 | 個人檔案（頭像壓縮、色票、收款資訊）、四種外觀主題預覽選擇與三語系切換 | store、imageCompressor、i18n、core/theme、MemberAvatar | SettingsModal |
 | settings/SettingsCloudSyncSection.vue | 582 | Google Drive 帳號連結、自動同步開關、Client ID／配對連結與手動同步 | store、googleConnectLink、useClipboardShare | SettingsModal |
 | settings/SettingsRatesSection.vue | 379 | 即時匯率看板、自訂匯率覆寫、預設與常用幣別管理 | store、currencyCatalog | SettingsModal |

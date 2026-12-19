@@ -40,7 +40,14 @@
     "entryTypeColorsTitle": "明細種別のアイコン・配色",
     "entryTypeUpdatedToast": "明細種別のアイコン・配色を更新しました",
     "entryTypeColorsResetToast": "明細の収支カラーを初期値に戻しました",
-    "add": "追加"
+    "add": "追加",
+    "checkUpdateTooltip": "タップして最新バージョンを確認",
+    "checkUpdateAria": "現在のバージョン {version}、タップして更新を確認",
+    "updateFoundToast": "新しいバージョンが見つかりました。更新しています…",
+    "updateUpToDateToast": "最新バージョンです（{version}）",
+    "updateOfflineToast": "オフラインのため更新を確認できません",
+    "updateUnsupportedToast": "この環境では更新チェックを利用できません",
+    "updateFailedToast": "更新の確認に失敗しました。しばらくしてから再試行してください"
   },
   "trash": {
     "title": "最近削除した記録",

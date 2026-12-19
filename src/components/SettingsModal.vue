@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Droplets, Heart, Moon, Sun, X } from 'lucide-vue-next'
+import { Droplets, Heart, Moon, RefreshCw, Sun, X } from 'lucide-vue-next'
 import SettingsBackupSection from '@/components/settings/SettingsBackupSection.vue'
 import SettingsCategoriesSection from '@/components/settings/SettingsCategoriesSection.vue'
 import SettingsCloudSyncSection from '@/components/settings/SettingsCloudSyncSection.vue'
@@ -10,6 +10,7 @@ import SettingsRatesSection from '@/components/settings/SettingsRatesSection.vue
 import SettingsTrashSection from '@/components/settings/SettingsTrashSection.vue'
 import { useModalLayer } from '@/composables/useModalLayer'
 import type { AppTheme } from '@/core/theme'
+import { checkForPwaUpdate } from '@/platform/pwaUpdater'
 
 export type SettingsTab = 'profile' | 'rates' | 'categories' | 'data'
 
@@ -36,6 +37,32 @@ const { t } = useI18n()
 const appVersionLabel = __APP_COMMIT__
   ? `v${__APP_VERSION__} · ${__APP_COMMIT__}`
   : `v${__APP_VERSION__}`
+
+const checkingUpdate = ref(false)
+
+async function handleCheckAppUpdate() {
+  if (checkingUpdate.value) return
+  checkingUpdate.value = true
+  try {
+    const result = await checkForPwaUpdate({ manual: true })
+    if (result === 'updated') {
+      emit('toast', t('settings.updateFoundToast'))
+    } else if (result === 'up-to-date') {
+      emit(
+        'toast',
+        t('settings.updateUpToDateToast', { version: appVersionLabel }),
+      )
+    } else if (result === 'offline') {
+      emit('toast', t('settings.updateOfflineToast'))
+    } else if (result === 'unsupported') {
+      emit('toast', t('settings.updateUnsupportedToast'))
+    } else {
+      emit('toast', t('settings.updateFailedToast'))
+    }
+  } finally {
+    checkingUpdate.value = false
+  }
+}
 
 const dialogRef = ref<HTMLElement | null>(null)
 
@@ -156,11 +183,22 @@ watch(
                   <Droplets class="h-3.5 w-3.5" />
                 </button>
               </div>
-              <span
-                class="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-tight text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+              <button
+                type="button"
+                :disabled="checkingUpdate"
+                :title="t('settings.checkUpdateTooltip')"
+                :aria-label="
+                  t('settings.checkUpdateAria', { version: appVersionLabel })
+                "
+                class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-tight text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                @click="handleCheckAppUpdate"
               >
-                {{ appVersionLabel }}
-              </span>
+                <RefreshCw
+                  class="h-2.5 w-2.5 shrink-0"
+                  :class="{ 'animate-spin': checkingUpdate }"
+                />
+                <span>{{ appVersionLabel }}</span>
+              </button>
               <button
                 type="button"
                 :aria-label="t('settings.close')"

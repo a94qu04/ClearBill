@@ -40,7 +40,14 @@
     "entryTypeColorsTitle": "明細收支 圖案配色",
     "entryTypeUpdatedToast": "已更新明細收支圖案配色",
     "entryTypeColorsResetToast": "已還原明細收支預設配色",
-    "add": "新增"
+    "add": "新增",
+    "checkUpdateTooltip": "點擊檢查新版本",
+    "checkUpdateAria": "目前版本 {version}，點擊檢查新版本",
+    "updateFoundToast": "發現新版本，正在套用更新…",
+    "updateUpToDateToast": "已是最新版本（{version}）",
+    "updateOfflineToast": "目前處於離線狀態，無法檢查更新",
+    "updateUnsupportedToast": "目前環境未啟用離線更新檢查",
+    "updateFailedToast": "檢查更新失敗，請稍後再試"
   },
   "trash": {
     "title": "最近刪除",

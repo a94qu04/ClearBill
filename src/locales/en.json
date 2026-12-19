@@ -40,7 +40,14 @@
     "entryTypeColorsTitle": "Entry Type Icons & Colors",
     "entryTypeUpdatedToast": "Entry type icon & color updated",
     "entryTypeColorsResetToast": "Default entry type colors restored",
-    "add": "Add"
+    "add": "Add",
+    "checkUpdateTooltip": "Tap to check for updates",
+    "checkUpdateAria": "Current version {version}. Tap to check for updates",
+    "updateFoundToast": "New version found, updating…",
+    "updateUpToDateToast": "You're on the latest version ({version})",
+    "updateOfflineToast": "You're offline. Unable to check for updates",
+    "updateUnsupportedToast": "App update check is unavailable in this environment",
+    "updateFailedToast": "Failed to check for updates. Please try again later"
   },
   "trash": {
     "title": "Recently Deleted",
