@@ -987,7 +987,8 @@ async function handleSubmit(continueAdding = false) {
                   :currency-labels="currencyOptionLabels"
                   show-currency-select
                   enable-expression
-                  show-math-toolbar
+                  floating-math-toolbar
+                  floating-math-placement="bottom"
                   show-service-fee-button
                   show-fx-fee-button
                   size="lg"
