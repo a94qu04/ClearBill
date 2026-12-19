@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
 > 產出基準：2026-12-01 低 Token 瘦身重構階段 4（精簡開發規範與壓縮常駐地圖；詳細重構歷程見 `REFACTOR_PLAN.md`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 33 個測試檔、241 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 33 個測試檔、242 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 
 ## 1. 根目錄設定檔與文件
 
@@ -24,20 +24,20 @@
 | src/main.ts | 83 | 建立 App、Pinia、i18n 與主題樣式載入 | App.vue、i18n、ledgerStore、style.css、themes.css | — |
 | src/themes.css | 325 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）與明細收支著色自適應規則 | — | main |
 | src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 710 行） | main、SettingsProfileSection |
-| src/App.vue | 954 | 根殼層：導覽列、Toast 與連刪復原、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
+| src/App.vue | 1062 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
 ### 2.2 Store（依領域拆分，由 `ledgerStore` 門面組合）
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| src/stores/ledgerStore.ts | 607 | 純門面組合 Store（保留對外 132+ API）：核心響應式狀態、專案／結算衍生 Computed 與 9 個領域子模組橋接 | ledgerSchema、settleUpEngine、memberLedger、plainClone、actorIdentityService、9 個子模組 | main、App、13 個元件 |
+| src/stores/ledgerStore.ts | 665 | 純門面組合 Store（保留對外 132+ API）：核心響應式狀態、專案／結算衍生 Computed 與 9 個領域子模組橋接 | ledgerSchema、settleUpEngine、memberLedger、plainClone、actorIdentityService、9 個子模組 | main、App、13 個元件 |
 | src/stores/ledgerCrudActions.ts | 1069 | 專案 CRUD（含時間區段）與排序、成員管理（身份綁定、改名連動與 0 元分攤清理）與拆帳分組動作工廠 | normalVaultDb、ledgerSchema、ledgerHelpers、memberBinding、userPrefsStore | ledgerStore |
 | src/stores/ledgerTxActions.ts | 362 | 交易 CRUD（含 `feeBreakdown` 與拆帳守恆檢查）、還款記錄與上次幣別／拆帳記憶查詢 | normalVaultDb、ledgerSchema、splitInvariant、userPrefsStore | ledgerStore |
 | src/stores/ledgerPersistenceActions.ts | 499 | IndexedDB 啟動遷移與異常隔離、範例旅遊帳本建立、儲存量統計與備份匯出入合併 | normalVaultDb、ledgerSchema、userPrefsSchema、migrationEngine、backupMergeEngine | ledgerStore |
 | src/stores/userPrefsStore.ts | 614 | 使用者偏好、幣別與分類管理、匯率記憶／即時匯率快取、上次拆帳記憶與個人檔案 | ledgerSchema、userPrefsSchema、ledgerHelpers、categoryIcons、exchangeRateService | ledgerStore、ledgerCrudActions、settlementViewStore、realtimeSyncStore |
 | src/stores/settlementViewStore.ts | 178 | 本機裝置結算視角（結帳幣別、匯率模式、自訂匯率分桶與舊欄位一次性遷移） | ledgerSchema、settlementRateResolver、userPrefsStore | ledgerStore |
 | src/stores/googleDriveStore.ts | 358 | Google Drive 跨裝置雙向同步、自動同步排程、dirty 世代追蹤與 OAuth Client ID 管理 | driveDirtyTracker、googleDriveSync | ledgerStore |
-| src/stores/realtimeSyncStore.ts | 819 | Firestore 即時協作監聽、Outbox 排程重試、遠端批次套用、刪除熔斷佇列與共享管理 | normalVaultDb、outboxFlusher、realtimeSyncEngine、firestoreSyncService、userPrefsStore | ledgerStore |
+| src/stores/realtimeSyncStore.ts | 949 | Firestore 即時協作監聽（含斷線重連、權限自癒與遠端通知）、Outbox 排程重試、遠端批次套用、刪除熔斷佇列與共享管理 | normalVaultDb、outboxFlusher、realtimeSyncEngine、firestoreSyncService、userPrefsStore | ledgerStore |
 | src/stores/poolActions.ts | 300 | 公費袋動作工廠（公費成員建立、優先支出切換與批次收款） | normalVaultDb、currency、poolFund | ledgerStore |
 | src/stores/trashActions.ts | 354 | 軟刪除、批次軟刪除、復原（連動專案與孤兒公費袋）、永久刪除與清空回收桶 | normalVaultDb、poolFund | ledgerStore |
 
@@ -55,7 +55,7 @@
 | core/ledgerHelpers.ts | 316 | 離線估算匯率表、服務費加成、幣別排序、日期精簡格式化、4 碼年份限制與檔名清理 | — | ledgerStore、9 個元件 |
 | core/migrationEngine.ts | 304 | v0→v1 遷移、Zod 驗證與 IndexedDB 批次載入遷移／損毀隔離 | ledgerSchema、splitInvariant | ledgerStore、backupMergeEngine、firestoreSyncService |
 | core/backupMergeEngine.ts | 389 | UUID＋updatedAt 無損合併、雲端清理備份封包建立與合併變更 Outbox 收集 | migrationEngine、realtimeSyncEngine、ledgerSchema | ledgerStore、googleDriveSync |
-| core/realtimeSyncEngine.ts | 372 | 邀請連結、雲端 payload 清理、遠端合併保留本機私有欄位與刪除熔斷佇列／核准比對 | ledgerSchema | ledgerStore、firestoreSyncService、backupMergeEngine、ProjectShareModal、App |
+| core/realtimeSyncEngine.ts | 486 | 邀請連結、雲端 payload 清理、遠端合併保留本機私有欄位、遠端通知摘要與刪除熔斷佇列／核准比對 | ledgerSchema | ledgerStore、firestoreSyncService、backupMergeEngine、ProjectShareModal、App |
 | core/outboxFlusher.ts | 148 | 離線 Outbox 推送協調器（並發鎖定、版本條件清除與重排程） | — | ledgerStore |
 | core/driveDirtyTracker.ts | 90 | Google Drive 同步 dirty 世代計數器（防同步期間新寫入遺失） | — | ledgerStore |
 | core/plainClone.ts | 97 | `structuredClone`＋Proxy 解包深拷貝（保留 `undefined` 與原生型別） | — | ledgerStore |
@@ -83,7 +83,7 @@
 | schemas/ledgerSchema.ts | 317 | 帳本核心 Zod Schema（交易、拆帳、專案含時間區段、同步中繼、備份與快速入帳） | zod | 幾乎全部 |
 | schemas/userPrefsSchema.ts | 671 | `localStorage` 與快取之 Zod Schema 與欄位級容錯解析 | zod、ledgerSchema、categoryIcons、settlementRateResolver | ledgerStore、exchangeRateService、googleAuthService、CurrencyAmountInput |
 | db/normalVaultDb.ts | 134 | Dexie v2（projects/transactions/syncOutbox）、寫入前 Zod 驗證與 Outbox 條件刪除 | ledgerSchema | ledgerStore |
-| services/firestoreSyncService.ts | 470 | Firebase 動態載入、發布／加入／推送與 `onSnapshot` 即時監聽 | migrationEngine、realtimeSyncEngine | realtimeSyncStore |
+| services/firestoreSyncService.ts | 533 | Firebase 動態載入、`authStateReady` 匿名會話還原、補授權、發布／加入／推送與 `onSnapshot` 即時監聽 | migrationEngine、realtimeSyncEngine | realtimeSyncStore |
 | services/googleAuthService.ts | 336 | GIS OAuth 授權流程、Client ID 管理與 Token／帳號快取讀寫 | userPrefsSchema | googleDriveSync |
 | services/googleDriveSync.ts | 463 | Google Drive 備份檔上傳下載、同步狀態儲存與雙向同步流程 | googleAuthService、backupMergeEngine | googleDriveStore |
 | services/exchangeRateService.ts | 213 | 每小時即時匯率抓取與本地快取 | userPrefsSchema | userPrefsStore |
@@ -97,7 +97,7 @@
 | composables/useClipboardShare.ts | 220 | 剪貼簿兩段式降級複製與原生 Web Share API 封裝 | App、TransferPlanCard、useSettleExports、ProjectShareModal、SettingsCloudSyncSection |
 | composables/useSettleExports.ts | 327 | 結算頁文字摘要、對帳單、Excel 與 PNG 長圖匯出分享協調 | ProjectSettleTab |
 | composables/useHashRoute.ts | 136 | 外部 Hash 路由解析與分發（`#/connect-google`、`#/join`、`#/quick-add`） | App |
-| composables/usePwaLifecycle.ts | 137 | 四外觀主題同步、觸控／內建瀏覽器偵測、DB 啟動、前景喚醒同步與匯率定時器 | App |
+| composables/usePwaLifecycle.ts | 139 | 四外觀主題同步、觸控／內建瀏覽器偵測、DB 啟動、前景喚醒同步（Firestore＋Google Drive）與匯率定時器 | App |
 | composables/useTxFilters.ts | 376 | 交易明細搜尋、多條件篩選、日期分組與每日／成員小計計算 | TransactionListSection |
 
 ### 2.6 Views（頂層頁面視圖）

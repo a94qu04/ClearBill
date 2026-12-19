@@ -83,6 +83,8 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
 
   function handleVisibilityChange() {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      void store.startAllSharedProjectListeners()
+      void store.flushAllSharedProjectsOutbox()
       void store.tryBackgroundGoogleDriveSync(false)
       void store.refreshExchangeRates(false)
     }

@@ -592,6 +592,13 @@
     "guardApproveButton": "Confirm Intentional Cleanup & Apply Deletes",
     "guardRejectedToast": "Protected {count} entries and restored them to cloud!",
     "guardApprovedToast": "Applied {count} remote deletions",
+    "remoteAddedWithActorNote": "{actor} added \"{note}\" ({amount})",
+    "remoteAddedWithActor": "{actor} added {amount} in \"{project}\"",
+    "remoteAddedWithNote": "New entry \"{note}\" ({amount}) in \"{project}\"",
+    "remoteAddedDefault": "Synced 1 new entry ({amount}) in \"{project}\"",
+    "remoteAddedBatch": "Synced {count} new entries in \"{project}\"",
+    "remoteUpdatedBatch": "Synced {count} updated entries in \"{project}\"",
+    "remoteViewButton": "View",
     "errors": {
       "ERR_FIREBASE_NOT_CONFIGURED": "Firebase sync is not configured yet",
       "ERR_INVALID_FIREBASE_CONFIG": "Invalid Firebase config (requires apiKey, authDomain, projectId, appId)",

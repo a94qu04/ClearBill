@@ -123,6 +123,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     outboxCountByProject,
     pendingDeletionGuard,
     pendingDeletionGuardCount,
+    latestRemoteNotification,
   } = storeToRefs(realtimeSyncStore)
 
   // 帳本核心狀態
@@ -537,6 +538,9 @@ export const useLedgerStore = defineStore('ledger', () => {
     outboxCountByProject,
     pendingDeletionGuard,
     pendingDeletionGuardCount,
+    latestRemoteNotification,
+    clearLatestRemoteNotification:
+      realtimeSyncStore.clearLatestRemoteNotification,
     googleDriveStatus,
     googleDriveAccount,
     googleDriveAutoSync,

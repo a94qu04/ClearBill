@@ -42,6 +42,8 @@ export interface OutboxFlusherDeps {
     status: OutboxFlushStatus,
     syncedAt?: number,
   ) => void
+  /** 推送失敗回報（用於記錄診斷日誌，不中斷離線保護） */
+  onError?: (projectId: string, err: unknown) => void
   /** 排程下一輪 flush（預設使用 queueMicrotask） */
   scheduleNext?: (task: () => void) => void
   /** 單專案連續自動重排程上限（預設 20，防止異常環境無窮迴圈） */
@@ -112,8 +114,9 @@ export function createOutboxFlusher(deps: OutboxFlusherDeps): OutboxFlusher {
         consecutiveRoundsByProject.delete(projectId)
         deps.onStatusChange?.(projectId, 'synced', Date.now())
       }
-    } catch {
+    } catch (err) {
       hadError = true
+      deps.onError?.(projectId, err)
       if (succeeded.length > 0) {
         try {
           await deps.removeIfNotNewer(succeeded)

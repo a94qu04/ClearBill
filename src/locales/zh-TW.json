@@ -592,6 +592,13 @@
     "guardApproveButton": "確認是正常清理，允許套用這批刪除",
     "guardRejectedToast": "已攔截並保護 {count} 筆帳目，正同步還原至雲端！",
     "guardApprovedToast": "已確認並套用 {count} 筆刪除紀錄",
+    "remoteAddedWithActorNote": "{actor} 新增了「{note}」{amount}",
+    "remoteAddedWithActor": "{actor} 在「{project}」新增了 {amount}",
+    "remoteAddedWithNote": "「{project}」新增了「{note}」{amount}",
+    "remoteAddedDefault": "「{project}」同步了 1 筆新帳目（{amount}）",
+    "remoteAddedBatch": "「{project}」同步了 {count} 筆新帳目",
+    "remoteUpdatedBatch": "「{project}」已同步更新 {count} 筆帳目",
+    "remoteViewButton": "查看",
     "errors": {
       "ERR_FIREBASE_NOT_CONFIGURED": "尚未設定 Firebase 連線資訊",
       "ERR_INVALID_FIREBASE_CONFIG": "Firebase 設定格式無效，請確認包含 apiKey、authDomain、projectId 與 appId",

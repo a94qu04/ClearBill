@@ -405,3 +405,82 @@ export function filterApprovableRemoteDeletes(
   if (pendingDeletes.length === 0) return []
   return reconcileRemoteTransactions(localProjectTxs, pendingDeletes).incomingDeletes
 }
+
+export interface RealtimeTxNotificationSummary {
+  /** 單調遞增事件序號（由 Store 層填入，供 UI watch 觸發） */
+  eventId: number
+  projectId: string
+  projectName: string
+  /** 本次遠端增量新增之有效帳目筆數 */
+  addedCount: number
+  /** 本次遠端增量修改之有效帳目筆數 */
+  updatedCount: number
+  /** 代表性最新一筆帳目（優先取最新新增，否則取最新修改） */
+  latestTx: Transaction
+  timestamp: number
+}
+
+export interface DetectRemoteTxNotificationOptions {
+  /** 是否為監聽剛掛載時的首次全量快照（初次同步不應跳出新帳目通知） */
+  isInitialSnapshot: boolean
+  projectId: string
+  projectName: string
+  now?: number
+}
+
+/**
+ * 依據遠端安全套用清單（safeUpserts）與套用前的本地交易清單，
+ * 計算是否應發出「旅伴即時新增／更新帳目」通知摘要。
+ */
+export function detectRemoteTransactionNotifications(
+  localProjectTxs: readonly Transaction[],
+  safeUpserts: readonly Transaction[],
+  options: DetectRemoteTxNotificationOptions,
+): Omit<RealtimeTxNotificationSummary, 'eventId'> | null {
+  if (options.isInitialSnapshot || safeUpserts.length === 0) {
+    return null
+  }
+
+  const localMap = new Map<string, Transaction>()
+  for (const tx of localProjectTxs) {
+    localMap.set(tx.id, tx)
+  }
+
+  const added: Transaction[] = []
+  const updated: Transaction[] = []
+
+  for (const tx of safeUpserts) {
+    if (tx.isDeleted) continue
+    const existing = localMap.get(tx.id)
+    if (!existing || existing.isDeleted) {
+      added.push(tx)
+    } else {
+      updated.push(tx)
+    }
+  }
+
+  if (added.length === 0 && updated.length === 0) {
+    return null
+  }
+
+  const pickLatest = (list: readonly Transaction[]): Transaction => {
+    let best = list[0]
+    for (let i = 1; i < list.length; i += 1) {
+      if (list[i].updatedAt >= best.updatedAt) {
+        best = list[i]
+      }
+    }
+    return best
+  }
+
+  const latestTx = added.length > 0 ? pickLatest(added) : pickLatest(updated)
+
+  return {
+    projectId: options.projectId,
+    projectName: options.projectName,
+    addedCount: added.length,
+    updatedCount: updated.length,
+    latestTx,
+    timestamp: options.now ?? Date.now(),
+  }
+}

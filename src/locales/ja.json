@@ -592,6 +592,13 @@
     "guardApproveButton": "意図した削除として承認し反映する",
     "guardRejectedToast": "{count} 件の記録を保護し、クラウドへ復元送信しました！",
     "guardApprovedToast": "{count} 件の削除を反映しました",
+    "remoteAddedWithActorNote": "{actor}さんが「{note}」（{amount}）を追加しました",
+    "remoteAddedWithActor": "{actor}さんが「{project}」に {amount} を追加しました",
+    "remoteAddedWithNote": "「{project}」に「{note}」（{amount}）が追加されました",
+    "remoteAddedDefault": "「{project}」に新しい記録（{amount}）が同期されました",
+    "remoteAddedBatch": "「{project}」に {count} 件の新しい記録が同期されました",
+    "remoteUpdatedBatch": "「{project}」の {count} 件の記録が更新されました",
+    "remoteViewButton": "表示",
     "errors": {
       "ERR_FIREBASE_NOT_CONFIGURED": "Firebase 同期が未設定です",
       "ERR_INVALID_FIREBASE_CONFIG": "Firebase 設定が無効です（apiKey / authDomain / projectId / appId が必要）",

@@ -28,6 +28,7 @@ import { useLedgerStore } from '@/stores/ledgerStore'
 import { useClipboardShare } from '@/composables/useClipboardShare'
 import { useHashRoute } from '@/composables/useHashRoute'
 import { usePwaLifecycle } from '@/composables/usePwaLifecycle'
+import { formatCurrencyAmount } from '@/core/currency'
 import type { ParsedQuickIntakeResult } from '@/core/quickIntakeParser'
 import type {
   ShareInviteParams,
@@ -70,7 +71,7 @@ const SyncDeletionGuardModal = defineAsyncComponent(
 
 type ActiveView = 'home' | 'project_create' | 'project_workspace'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const store = useLedgerStore()
 const { copyText } = useClipboardShare()
 
@@ -96,6 +97,7 @@ const projectViewRef = ref<InstanceType<typeof ProjectView> | null>(null)
 // Toast 與即時刪除復原狀態（支援 6 秒內連刪多筆全部一鍵復原，不再覆蓋遺失）
 const toastMessage = ref('')
 const undoDeletedTxIds = ref<string[]>([])
+const toastJumpProjectId = ref<string | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 let undoClearTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -114,8 +116,13 @@ const settleInitialToId = ref('')
 const settleSuggestedAmount = ref<number | null>(null)
 const settleCurrency = ref<string | null>(null)
 
-function showToast(message: string, undoTxId: string | null = null) {
+function showToast(
+  message: string,
+  undoTxId: string | null = null,
+  jumpProjectId: string | null = null,
+) {
   toastMessage.value = message
+  toastJumpProjectId.value = undoTxId ? null : jumpProjectId
   if (undoTxId) {
     if (!undoDeletedTxIds.value.includes(undoTxId)) {
       undoDeletedTxIds.value = [...undoDeletedTxIds.value, undoTxId]
@@ -130,10 +137,93 @@ function showToast(message: string, undoTxId: string | null = null) {
   toastTimer = setTimeout(
     () => {
       toastMessage.value = ''
+      toastJumpProjectId.value = null
     },
-    undoDeletedTxIds.value.length > 0 ? 6000 : 2800,
+    undoDeletedTxIds.value.length > 0 ? 6000 : jumpProjectId ? 4500 : 2800,
   )
 }
+
+function handleToastJumpToProject() {
+  const targetId = toastJumpProjectId.value
+  if (!targetId) return
+  toastMessage.value = ''
+  toastJumpProjectId.value = null
+  openProjectWorkspace(targetId)
+}
+
+watch(
+  () => store.latestRemoteNotification,
+  (notif) => {
+    if (!notif) return
+    const { projectId, projectName, addedCount, updatedCount, latestTx } = notif
+    const amountText = formatCurrencyAmount(
+      latestTx.amount,
+      latestTx.currency,
+      locale.value,
+    )
+    const actor = latestTx.lastEditedBy?.trim()
+    const note = latestTx.note?.trim()
+
+    let message = ''
+    if (addedCount > 1) {
+      message = t('share.remoteAddedBatch', {
+        project: projectName,
+        count: addedCount,
+      })
+    } else if (addedCount === 1) {
+      if (actor && note) {
+        message = t('share.remoteAddedWithActorNote', {
+          actor,
+          note,
+          amount: amountText,
+        })
+      } else if (actor) {
+        message = t('share.remoteAddedWithActor', {
+          actor,
+          project: projectName,
+          amount: amountText,
+        })
+      } else if (note) {
+        message = t('share.remoteAddedWithNote', {
+          project: projectName,
+          note,
+          amount: amountText,
+        })
+      } else {
+        message = t('share.remoteAddedDefault', {
+          project: projectName,
+          amount: amountText,
+        })
+      }
+    } else if (updatedCount > 0) {
+      message = t('share.remoteUpdatedBatch', {
+        project: projectName,
+        count: updatedCount,
+      })
+    }
+
+    if (message) {
+      const isViewingSameProject =
+        activeView.value === 'project_workspace' &&
+        store.activeProjectId === projectId
+      showToast(message, null, isViewingSameProject ? null : projectId)
+
+      if (
+        typeof document !== 'undefined' &&
+        document.hidden &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      ) {
+        try {
+          new Notification(projectName, { body: message })
+        } catch {
+          // 忽略瀏覽器受限環境
+        }
+      }
+    }
+    store.clearLatestRemoteNotification()
+  },
+)
 
 function openSettingsModal(tab: SettingsTab = 'profile') {
   settingsInitialTab.value = tab
@@ -745,6 +835,14 @@ onBeforeUnmount(() => {
                 ? `${t('trash.restore')} (${undoDeletedTxIds.length})`
                 : t('trash.restore')
             }}</span>
+          </button>
+          <button
+            v-else-if="toastJumpProjectId"
+            type="button"
+            class="inline-flex shrink-0 items-center rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-bold text-slate-950 transition hover:bg-emerald-400"
+            @click="handleToastJumpToProject"
+          >
+            {{ t('share.remoteViewButton') }}
           </button>
         </div>
       </Transition>

@@ -25,14 +25,17 @@ import {
 } from '@/core/memberBinding'
 import {
   dequeuePendingDeletionGuard,
+  detectRemoteTransactionNotifications,
   enqueuePendingDeletionGuard,
   filterApprovableRemoteDeletes,
   mergeRemoteProjectPreservingLocalFields,
   reconcileRemoteTransactions,
   type PendingDeletionGuardEntry,
+  type RealtimeTxNotificationSummary,
 } from '@/core/realtimeSyncEngine'
 import {
   clearCustomFirebaseConfig,
+  ensureSharedProjectMembershipOnFirestore,
   FirestoreSyncError,
   getCustomFirebaseConfig,
   hasBuiltInFirebaseConfig,
@@ -80,7 +83,23 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
   const pendingDeletionGuardCount = computed<number>(
     () => pendingDeletionGuardQueue.value.length,
   )
+  const latestRemoteNotification = ref<RealtimeTxNotificationSummary | null>(null)
+  let remoteNotificationSeq = 0
   const activeRealtimeUnsubscribers = new Map<string, () => void>()
+  const listenerRetryTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  const reauthAttemptedProjects = new Set<string>()
+
+  function clearLatestRemoteNotification(): void {
+    latestRemoteNotification.value = null
+  }
+
+  function clearListenerRetryTimer(projectId: string): void {
+    const timer = listenerRetryTimers.get(projectId)
+    if (timer) {
+      clearTimeout(timer)
+      listenerRetryTimers.delete(projectId)
+    }
+  }
 
   let ledgerCtx: RealtimeSyncLedgerContext | null = null
 
@@ -154,19 +173,40 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
         return undefined
       }
       const syncImages = proj.syncMeta.syncReceiptImages !== false
-      if (item.entityType === 'project') {
-        const latestProj = ctx.projects.value.find((p) => p.id === projectId)
-        if (!latestProj) return undefined
-        await pushProjectUpdateToFirestore(shareId, latestProj)
-        return latestProj.updatedAt
+      const accessKey = proj.syncMeta.accessKey
+      const executePush = async (): Promise<number | undefined> => {
+        if (item.entityType === 'project') {
+          const latestProj = ctx.projects.value.find((p) => p.id === projectId)
+          if (!latestProj) return undefined
+          await pushProjectUpdateToFirestore(shareId, latestProj)
+          return latestProj.updatedAt
+        }
+        const latestTx = ctx.transactions.value.find(
+          (t) => t.id === item.entityId,
+        )
+        if (!latestTx) return undefined
+        await pushTransactionToFirestore(shareId, latestTx, syncImages)
+        return latestTx.updatedAt
       }
-      const latestTx = ctx.transactions.value.find((t) => t.id === item.entityId)
-      if (!latestTx) return undefined
-      await pushTransactionToFirestore(shareId, latestTx, syncImages)
-      return latestTx.updatedAt
+      try {
+        return await executePush()
+      } catch (err) {
+        if (
+          err instanceof FirestoreSyncError &&
+          err.code === 'ERR_PERMISSION_DENIED' &&
+          accessKey
+        ) {
+          await ensureSharedProjectMembershipOnFirestore(shareId, accessKey)
+          return await executePush()
+        }
+        throw err
+      }
     },
     removeIfNotNewer: (entries) => removeSyncOutboxIfNotNewer(entries),
     onCountsChanged: () => refreshOutboxCounts(),
+    onError: (projectId, err) => {
+      console.warn('[ClearBill Sync] Outbox 推送失敗', projectId, err)
+    },
     onStatusChange: (projectId, status, syncedAt) => {
       syncStatusByProject.value = {
         ...syncStatusByProject.value,
@@ -270,6 +310,7 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
   async function handleRemoteTransactionsBatch(
     localProjectId: string,
     remoteTxs: Transaction[],
+    options: { isInitialSnapshot?: boolean } = {},
   ): Promise<void> {
     const ctx = requireContext()
     const localProj = ctx.projects.value.find((p) => p.id === localProjectId)
@@ -279,10 +320,26 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
       (tx) => tx.projectId === localProjectId,
     )
     const reconciled = reconcileRemoteTransactions(localProjectTxs, remoteTxs)
+    const notification = detectRemoteTransactionNotifications(
+      localProjectTxs,
+      reconciled.safeUpserts,
+      {
+        isInitialSnapshot: options.isInitialSnapshot ?? false,
+        projectId: localProjectId,
+        projectName: localProj.name,
+      },
+    )
 
     // 先安全套用遠端的新增與一般修改
     if (reconciled.safeUpserts.length > 0) {
       await applyRemoteTransactionsList(localProjectId, reconciled.safeUpserts)
+    }
+
+    if (notification) {
+      latestRemoteNotification.value = {
+        eventId: ++remoteNotificationSeq,
+        ...notification,
+      }
     }
 
     // 異常大量刪除熔斷器：達門檻時自動攔截並依 projectId 排入待決佇列，要求使用者確認
@@ -377,6 +434,8 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
   }
 
   function unsubscribeProjectRealtime(projectId: string): void {
+    clearListenerRetryTimer(projectId)
+    reauthAttemptedProjects.delete(projectId)
     const unsub = activeRealtimeUnsubscribers.get(projectId)
     if (unsub) {
       unsub()
@@ -395,6 +454,7 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
       (p) => p.id === projectId && !p.isDeleted,
     )
     const shareId = proj?.syncMeta?.shareId
+    const accessKey = proj?.syncMeta?.accessKey
     if (!proj || proj.syncMeta?.mode !== 'firestore' || !shareId) return
     if (!isFirebaseConfigured()) {
       syncStatusByProject.value = {
@@ -403,6 +463,7 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
       }
       return
     }
+    clearListenerRetryTimer(projectId)
     if (activeRealtimeUnsubscribers.has(projectId)) return
 
     syncStatusByProject.value = {
@@ -410,35 +471,97 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
       [projectId]: 'connecting',
     }
 
+    let failedBeforeAttach = false
+
     try {
       const unsub = await subscribeSharedProject(shareId, {
+        onConnected: () => {
+          reauthAttemptedProjects.delete(projectId)
+          syncStatusByProject.value = {
+            ...syncStatusByProject.value,
+            [projectId]: 'synced',
+          }
+          lastSyncedAtByProject.value = {
+            ...lastSyncedAtByProject.value,
+            [projectId]: Date.now(),
+          }
+        },
         onProjectChange: (remoteProj) => {
           void applyRemoteProjectUpdate(projectId, remoteProj)
         },
-        onTransactionsBatch: (remoteTxs) => {
-          void handleRemoteTransactionsBatch(projectId, remoteTxs)
+        onTransactionsBatch: (remoteTxs, meta) => {
+          void handleRemoteTransactionsBatch(projectId, remoteTxs, meta)
         },
-        onError: () => {
+        onError: (err) => {
+          console.warn(
+            '[ClearBill Sync] 即時監聽中斷',
+            projectId,
+            err.code,
+            err.message,
+          )
+          failedBeforeAttach = true
+          // Firestore onSnapshot 發生錯誤後該監聽器會自動終止，必須清除 Map 才能允許後續重連
+          const currentUnsub = activeRealtimeUnsubscribers.get(projectId)
+          if (currentUnsub) {
+            activeRealtimeUnsubscribers.delete(projectId)
+            try {
+              currentUnsub()
+            } catch {
+              // 忽略重複取消
+            }
+          }
+          const isOffline =
+            typeof navigator !== 'undefined' && navigator.onLine === false
           syncStatusByProject.value = {
             ...syncStatusByProject.value,
-            [projectId]:
-              typeof navigator !== 'undefined' && navigator.onLine === false
-                ? 'offline'
-                : 'error',
+            [projectId]: isOffline ? 'offline' : 'error',
+          }
+
+          if (
+            err.code === 'ERR_PERMISSION_DENIED' &&
+            accessKey &&
+            !reauthAttemptedProjects.has(projectId)
+          ) {
+            reauthAttemptedProjects.add(projectId)
+            void ensureSharedProjectMembershipOnFirestore(shareId, accessKey)
+              .then(() => {
+                void startProjectRealtimeListener(projectId)
+                void flushProjectOutbox(projectId)
+              })
+              .catch((reauthErr) => {
+                console.warn(
+                  '[ClearBill Sync] 自動補授權失敗',
+                  projectId,
+                  reauthErr,
+                )
+              })
+            return
+          }
+
+          if (!isOffline && err.code !== 'ERR_PERMISSION_DENIED') {
+            clearListenerRetryTimer(projectId)
+            listenerRetryTimers.set(
+              projectId,
+              setTimeout(() => {
+                listenerRetryTimers.delete(projectId)
+                void startProjectRealtimeListener(projectId)
+              }, 5000),
+            )
           }
         },
       })
+      if (failedBeforeAttach) {
+        try {
+          unsub()
+        } catch {
+          // 忽略
+        }
+        return
+      }
       activeRealtimeUnsubscribers.set(projectId, unsub)
-      syncStatusByProject.value = {
-        ...syncStatusByProject.value,
-        [projectId]: 'synced',
-      }
-      lastSyncedAtByProject.value = {
-        ...lastSyncedAtByProject.value,
-        [projectId]: Date.now(),
-      }
       void flushProjectOutbox(projectId)
-    } catch {
+    } catch (err) {
+      console.warn('[ClearBill Sync] 啟動監聽失敗', projectId, err)
       syncStatusByProject.value = {
         ...syncStatusByProject.value,
         [projectId]:
@@ -462,6 +585,11 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
   }
 
   function stopAllSharedProjectListeners(): void {
+    for (const timer of listenerRetryTimers.values()) {
+      clearTimeout(timer)
+    }
+    listenerRetryTimers.clear()
+    reauthAttemptedProjects.clear()
     for (const unsub of activeRealtimeUnsubscribers.values()) {
       unsub()
     }
@@ -788,6 +916,8 @@ export const useRealtimeSyncStore = defineStore('realtimeSync', () => {
     outboxCountByProject,
     pendingDeletionGuard,
     pendingDeletionGuardCount,
+    latestRemoteNotification,
+    clearLatestRemoteNotification,
     bindLedgerContext,
     refreshOutboxCounts,
     isProjectRealtimeSynced,

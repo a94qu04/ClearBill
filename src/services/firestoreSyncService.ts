@@ -150,6 +150,7 @@ export function clearCustomFirebaseConfig(): void {
 
 // ==================== 動態懶載入 Firebase SDK 實例管理 ====================
 let cachedConfigFingerprint = ''
+let authSignInPromise: Promise<string> | null = null
 let cachedModulesPromise: Promise<{
   appModule: typeof import('firebase/app')
   authModule: typeof import('firebase/auth')
@@ -202,15 +203,26 @@ async function getFirebaseContext() {
   const auth = authModule.getAuth(app)
   const db = firestoreModule.getFirestore(app)
 
+  // 必須等待 Firebase Auth 從本機持久化儲存還原既有匿名會話，避免重開 App 時誤簽新 UID 導致失去 memberUids 權限
+  if (typeof auth.authStateReady === 'function') {
+    await auth.authStateReady()
+  }
+
   let uid = auth.currentUser?.uid
   if (!uid) {
-    try {
-      const cred = await authModule.signInAnonymously(auth)
-      uid = cred.user.uid
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : ''
-      throw new FirestoreSyncError('ERR_AUTH_FAILED', msg)
+    if (!authSignInPromise) {
+      authSignInPromise = authModule
+        .signInAnonymously(auth)
+        .then((cred) => cred.user.uid)
+        .catch((err) => {
+          const msg = err instanceof Error ? err.message : ''
+          throw new FirestoreSyncError('ERR_AUTH_FAILED', msg)
+        })
+        .finally(() => {
+          authSignInPromise = null
+        })
     }
+    uid = await authSignInPromise
   }
 
   return { app, auth, db, uid, firestoreModule }
@@ -414,9 +426,40 @@ export async function pushTransactionToFirestore(
   }
 }
 
+/**
+ * 透過本地保留的 accessKey 重新將目前匿名 UID 補入 shared_projects/{shareId}.memberUids
+ * （用於匿名會話因瀏覽器清快取或舊版競態遺失後的自動自癒重連）
+ */
+export async function ensureSharedProjectMembershipOnFirestore(
+  shareId: string,
+  accessKey: string,
+): Promise<void> {
+  try {
+    const { db, uid, firestoreModule } = await getFirebaseContext()
+    const { arrayUnion, doc, getDoc, updateDoc } = firestoreModule
+    const projectRef = doc(db, 'shared_projects', shareId)
+    try {
+      const snap = await getDoc(projectRef)
+      if (snap.exists()) return
+    } catch {
+      // 目前 UID 尚無讀取權限，以 accessKey 補加入 memberUids
+    }
+    await updateDoc(projectRef, {
+      memberUids: arrayUnion(uid),
+      lastJoinProof: `${uid}:${accessKey}`,
+    })
+  } catch (err) {
+    throw mapFirebaseError(err)
+  }
+}
+
 export interface SharedProjectSubscriptionCallbacks {
   onProjectChange: (remoteProject: Project) => void
-  onTransactionsBatch: (remoteTransactions: Transaction[]) => void
+  onTransactionsBatch: (
+    remoteTransactions: Transaction[],
+    meta: { isInitialSnapshot: boolean },
+  ) => void
+  onConnected?: () => void
   onError: (err: FirestoreSyncError) => void
 }
 
@@ -431,10 +474,13 @@ export async function subscribeSharedProject(
     const { db, firestoreModule } = await getFirebaseContext()
     const { collection, doc, onSnapshot } = firestoreModule
 
+    let isFirstTxSnapshot = true
+
     const projectRef = doc(db, 'shared_projects', shareId)
     const unsubProject = onSnapshot(
       projectRef,
       (snap) => {
+        callbacks.onConnected?.()
         if (!snap.exists()) return
         try {
           const data = snap.data() as { project?: unknown }
@@ -442,8 +488,8 @@ export async function subscribeSharedProject(
             const validated = migrateProject(data.project)
             callbacks.onProjectChange(validated)
           }
-        } catch {
-          // 忽略非法遠端結構
+        } catch (err) {
+          console.warn('[ClearBill Sync] 略過非法遠端專案快照', shareId, err)
         }
       },
       (err) => callbacks.onError(mapFirebaseError(err)),
@@ -453,17 +499,25 @@ export async function subscribeSharedProject(
     const unsubTxs = onSnapshot(
       txColRef,
       (querySnap) => {
+        const isInitialSnapshot = isFirstTxSnapshot
+        isFirstTxSnapshot = false
+        callbacks.onConnected?.()
+
         const remoteTxs: Transaction[] = []
         querySnap.docChanges().forEach((change) => {
           if (change.type === 'removed') return
           try {
             remoteTxs.push(migrateTransaction(change.doc.data()))
-          } catch {
-            // 忽略未通過 Zod 安檢之資料
+          } catch (err) {
+            console.warn(
+              '[ClearBill Sync] 略過未通過驗證之遠端交易',
+              change.doc.id,
+              err,
+            )
           }
         })
         if (remoteTxs.length > 0) {
-          callbacks.onTransactionsBatch(remoteTxs)
+          callbacks.onTransactionsBatch(remoteTxs, { isInitialSnapshot })
         }
       },
       (err) => callbacks.onError(mapFirebaseError(err)),

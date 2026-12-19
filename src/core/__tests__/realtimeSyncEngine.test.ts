@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildShareInviteUrl,
   dequeuePendingDeletionGuard,
+  detectRemoteTransactionNotifications,
   enqueuePendingDeletionGuard,
   filterApprovableRemoteDeletes,
   generateSecureToken,
@@ -317,5 +318,80 @@ describe('realtimeSyncEngine - 邀請連結、熔斷器與雲端序列化', () =
         ],
       ),
     ).toBe('bob')
+  })
+
+  it('detectRemoteTransactionNotifications：初次快照靜音、遠端增量新增與修改正確回傳摘要、略過軟刪除', () => {
+    const existingTx = makeTx('1', { amount: 500, updatedAt: 1000 })
+    const remoteNew1 = makeTx('2', {
+      amount: 1200,
+      note: '一蘭拉麵',
+      lastEditedBy: '小明',
+      updatedAt: 2000,
+    })
+    const remoteNew2 = makeTx('3', {
+      amount: 800,
+      note: '晴空塔門票',
+      lastEditedBy: '小華',
+      updatedAt: 2500,
+    })
+    const remoteDeleted = makeTx('4', {
+      amount: 300,
+      isDeleted: true,
+      updatedAt: 2600,
+    })
+
+    // 1. 初次掛載快照不發通知
+    expect(
+      detectRemoteTransactionNotifications([existingTx], [remoteNew1], {
+        isInitialSnapshot: true,
+        projectId: 'proj_1',
+        projectName: '東京旅',
+      }),
+    ).toBeNull()
+
+    // 2. 遠端增量新增多筆並夾帶一筆軟刪除 tombstone：應忽略軟刪除並以最新新增為代表
+    const addedSummary = detectRemoteTransactionNotifications(
+      [existingTx],
+      [remoteNew1, remoteNew2, remoteDeleted],
+      {
+        isInitialSnapshot: false,
+        projectId: 'proj_1',
+        projectName: '東京旅',
+        now: 3000,
+      },
+    )
+    expect(addedSummary).not.toBeNull()
+    expect(addedSummary?.addedCount).toBe(2)
+    expect(addedSummary?.updatedCount).toBe(0)
+    expect(addedSummary?.latestTx.id).toBe(remoteNew2.id)
+    expect(addedSummary?.timestamp).toBe(3000)
+
+    // 3. 遠端增量修改既有交易
+    const remoteUpdated = makeTx('1', {
+      amount: 650,
+      note: '修正金額',
+      updatedAt: 4000,
+    })
+    const updatedSummary = detectRemoteTransactionNotifications(
+      [existingTx],
+      [remoteUpdated],
+      {
+        isInitialSnapshot: false,
+        projectId: 'proj_1',
+        projectName: '東京旅',
+      },
+    )
+    expect(updatedSummary?.addedCount).toBe(0)
+    expect(updatedSummary?.updatedCount).toBe(1)
+    expect(updatedSummary?.latestTx.id).toBe(existingTx.id)
+
+    // 4. 僅有軟刪除紀錄不發新增／更新通知
+    expect(
+      detectRemoteTransactionNotifications([existingTx], [remoteDeleted], {
+        isInitialSnapshot: false,
+        projectId: 'proj_1',
+        projectName: '東京旅',
+      }),
+    ).toBeNull()
   })
 })
