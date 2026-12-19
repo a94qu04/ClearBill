@@ -12,6 +12,8 @@
     "appearance": "外観テーマ",
     "themeLight": "ライト",
     "themeDark": "ダーク",
+    "themeCute": "かわいい",
+    "themeGlass": "Liquid Glass",
     "language": "表示言語",
     "enabledCurrenciesTitle": "使用中の通貨",
     "defaultCurrencyHint": "タップで既定通貨に設定。既定以外は × で削除できます。",

@@ -1,8 +1,16 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   detectInAppBrowser,
   shouldShowIosPwaInstallPrompt,
 } from '@/core/inAppBrowser'
+import {
+  getThemeMetaColor,
+  isDarkTheme,
+  normalizeAppTheme,
+  resolveInitialTheme,
+  THEME_STORAGE_KEY,
+  type AppTheme,
+} from '@/core/theme'
 import { useLedgerStore } from '@/stores/ledgerStore'
 
 export interface UsePwaLifecycleOptions {
@@ -17,7 +25,8 @@ export interface UsePwaLifecycleOptions {
 export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
   const store = useLedgerStore()
 
-  const isDark = ref(false)
+  const theme = ref<AppTheme>('light')
+  const isDark = computed(() => isDarkTheme(theme.value))
   const isTouchDevice = ref(false)
   const inAppBrowser = ref(detectInAppBrowser())
   const inAppBannerDismissed = ref(false)
@@ -26,31 +35,35 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
 
   let hourlyRatesTimer: ReturnType<typeof setInterval> | null = null
 
-  function syncThemeToDom(dark: boolean) {
+  function syncThemeToDom(nextTheme: AppTheme) {
     if (typeof document === 'undefined') return
-    document.documentElement.classList.toggle('dark', dark)
+    document.documentElement.dataset.theme = nextTheme
+    document.documentElement.classList.toggle('dark', isDarkTheme(nextTheme))
     const themeMeta = document.querySelector('meta[name="theme-color"]')
     if (themeMeta) {
-      themeMeta.setAttribute('content', dark ? '#000000' : '#F2F2F7')
+      themeMeta.setAttribute('content', getThemeMetaColor(nextTheme))
     }
   }
 
   function initTheme() {
     if (typeof window === 'undefined') return
-    const saved = window.localStorage.getItem('clearbill_theme')
-    if (saved === 'dark' || saved === 'light') {
-      isDark.value = saved === 'dark'
-    } else {
-      isDark.value = document.documentElement.classList.contains('dark')
-    }
-    syncThemeToDom(isDark.value)
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    const domTheme = normalizeAppTheme(document.documentElement.dataset.theme)
+    const prefersDark =
+      window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+    theme.value =
+      normalizeAppTheme(saved) ??
+      domTheme ??
+      resolveInitialTheme(saved, prefersDark)
+    syncThemeToDom(theme.value)
   }
 
-  function setTheme(dark: boolean) {
-    isDark.value = dark
-    syncThemeToDom(dark)
+  function setTheme(nextTheme: AppTheme) {
+    const normalized = normalizeAppTheme(nextTheme) ?? 'light'
+    theme.value = normalized
+    syncThemeToDom(normalized)
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem('clearbill_theme', dark ? 'dark' : 'light')
+      window.localStorage.setItem(THEME_STORAGE_KEY, normalized)
     }
   }
 
@@ -112,6 +125,7 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
   })
 
   return {
+    theme,
     isDark,
     setTheme,
     isTouchDevice,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Moon, Sun, X } from 'lucide-vue-next'
+import { Droplets, Heart, Moon, Sun, X } from 'lucide-vue-next'
 import SettingsBackupSection from '@/components/settings/SettingsBackupSection.vue'
 import SettingsCategoriesSection from '@/components/settings/SettingsCategoriesSection.vue'
 import SettingsCloudSyncSection from '@/components/settings/SettingsCloudSyncSection.vue'
@@ -9,12 +9,13 @@ import SettingsProfileSection from '@/components/settings/SettingsProfileSection
 import SettingsRatesSection from '@/components/settings/SettingsRatesSection.vue'
 import SettingsTrashSection from '@/components/settings/SettingsTrashSection.vue'
 import { useModalLayer } from '@/composables/useModalLayer'
+import type { AppTheme } from '@/core/theme'
 
 export type SettingsTab = 'profile' | 'rates' | 'categories' | 'data'
 
 interface Props {
   open: boolean
-  isDark: boolean
+  theme: AppTheme
   initialTab?: SettingsTab
 }
 
@@ -24,7 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'setTheme', dark: boolean): void
+  (e: 'setTheme', theme: AppTheme): void
   (e: 'toast', message: string): void
   (e: 'restored', projectId?: string): void
   (e: 'selectProject', projectId: string): void
@@ -76,9 +77,9 @@ watch(
         @click.self="emit('close')"
       >
         <aside
-          class="safe-top flex h-full w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          class="app-drawer safe-top flex h-full w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         >
-          <!-- 標題列（與標題同排提供深淺色圖示切換、版本號與關閉鈕） -->
+          <!-- 標題列（與標題同排提供四外觀快速圖示切換、版本號與關閉鈕） -->
           <div
             class="flex items-center justify-between gap-2 border-b border-slate-200 px-5 py-4 dark:border-slate-800"
           >
@@ -88,7 +89,7 @@ watch(
               {{ t('settings.title') }}
             </h2>
             <div class="flex shrink-0 items-center gap-1.5">
-              <!-- 外觀主題純圖示切換 -->
+              <!-- 外觀主題純圖示快速切換（淺色 / 深色 / 可愛風 / Liquid Glass） -->
               <div
                 role="group"
                 :aria-label="t('settings.appearance')"
@@ -98,14 +99,14 @@ watch(
                   type="button"
                   :aria-label="t('settings.themeLight')"
                   :title="t('settings.themeLight')"
-                  :aria-pressed="!isDark"
+                  :aria-pressed="theme === 'light'"
                   class="inline-flex h-6 w-6 items-center justify-center rounded-full transition"
                   :class="
-                    !isDark
+                    theme === 'light'
                       ? 'bg-white text-amber-500 shadow-xs'
                       : 'text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                   "
-                  @click="emit('setTheme', false)"
+                  @click="emit('setTheme', 'light')"
                 >
                   <Sun class="h-3.5 w-3.5" />
                 </button>
@@ -113,16 +114,46 @@ watch(
                   type="button"
                   :aria-label="t('settings.themeDark')"
                   :title="t('settings.themeDark')"
-                  :aria-pressed="isDark"
+                  :aria-pressed="theme === 'dark'"
                   class="inline-flex h-6 w-6 items-center justify-center rounded-full transition"
                   :class="
-                    isDark
+                    theme === 'dark'
                       ? 'bg-slate-700 text-emerald-400 shadow-xs'
                       : 'text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                   "
-                  @click="emit('setTheme', true)"
+                  @click="emit('setTheme', 'dark')"
                 >
                   <Moon class="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  :aria-label="t('settings.themeCute')"
+                  :title="t('settings.themeCute')"
+                  :aria-pressed="theme === 'cute'"
+                  class="inline-flex h-6 w-6 items-center justify-center rounded-full transition"
+                  :class="
+                    theme === 'cute'
+                      ? 'bg-[#FFE4EC] text-rose-500 shadow-xs'
+                      : 'text-slate-400 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-300'
+                  "
+                  @click="emit('setTheme', 'cute')"
+                >
+                  <Heart class="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  :aria-label="t('settings.themeGlass')"
+                  :title="t('settings.themeGlass')"
+                  :aria-pressed="theme === 'glass'"
+                  class="inline-flex h-6 w-6 items-center justify-center rounded-full transition"
+                  :class="
+                    theme === 'glass'
+                      ? 'bg-sky-100 text-sky-600 shadow-xs'
+                      : 'text-slate-400 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-300'
+                  "
+                  @click="emit('setTheme', 'glass')"
+                >
+                  <Droplets class="h-3.5 w-3.5" />
                 </button>
               </div>
               <span
@@ -197,9 +228,11 @@ watch(
 
           <!-- 分頁內容區 -->
           <div class="safe-sheet-pb flex-1 overflow-y-auto px-5 pt-5">
-            <!-- 分頁 1：個人（我的成員檔案 ＋ Google 雲端同步 ＋ 介面語言） -->
+            <!-- 分頁 1：個人（我的成員檔案 ＋ Google 雲端同步 ＋ 外觀主題 ＋ 介面語言） -->
             <SettingsProfileSection
               v-if="activeTab === 'profile'"
+              :theme="theme"
+              @set-theme="emit('setTheme', $event)"
               @toast="emit('toast', $event)"
             >
               <template #after-profile>

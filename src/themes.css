@@ -1,0 +1,325 @@
+/* ==================== 四種外觀主題系統（Light / Dark / Cute / Liquid Glass） ==================== */
+
+/* -------------------- 1. 淺色模式（預設） -------------------- */
+.tx-entry-item {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 150ms ease;
+}
+
+.tx-entry-item[data-tx-neutral='false'] {
+  border-color: color-mix(in srgb, var(--tx-tint) 32%, rgba(15, 23, 42, 0.08));
+}
+
+.tx-entry-card {
+  background-color: #ffffff;
+}
+
+.tx-entry-card[data-tx-neutral='false'] {
+  background-color: color-mix(in srgb, var(--tx-tint) 14%, #ffffff);
+}
+
+.tx-entry-badge {
+  background-color: color-mix(in srgb, var(--tx-tint) 16%, #ffffff);
+  color: color-mix(in srgb, var(--tx-tint) 76%, #0f172a);
+}
+
+/* -------------------- 2. 深色模式（高對比、收支著色絕不泛白） -------------------- */
+html.dark .tx-entry-item {
+  background-color: #171a24;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+html.dark .tx-entry-item[data-tx-neutral='false'] {
+  border-color: color-mix(in srgb, var(--tx-tint) 46%, rgba(255, 255, 255, 0.1));
+}
+
+html.dark .tx-entry-card {
+  background-color: #171a24;
+}
+
+html.dark .tx-entry-card[data-tx-neutral='false'] {
+  background-color: color-mix(in srgb, var(--tx-tint) 22%, #171a24);
+}
+
+html.dark .tx-entry-badge {
+  background-color: color-mix(in srgb, var(--tx-tint) 28%, #0f172a);
+  color: color-mix(in srgb, var(--tx-tint) 42%, #ffffff);
+}
+
+/* -------------------- 3. 可愛風（奶油暖紙、粉彩貼紙卡片、圓潤立體陰影） -------------------- */
+html[data-theme='cute'],
+html[data-theme='cute'] body,
+html[data-theme='cute'] .app-shell {
+  background-color: #fdf6e9;
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(255, 214, 224, 0.34), transparent 34%),
+    radial-gradient(circle at 88% 12%, rgba(213, 236, 255, 0.36), transparent 32%),
+    radial-gradient(circle at 84% 84%, rgba(208, 245, 227, 0.34), transparent 36%);
+  background-attachment: fixed;
+  color: #4a3728;
+}
+
+html[data-theme='cute'] .app-header {
+  background-color: rgba(255, 251, 242, 0.92);
+  border-bottom: 1.5px solid #ecdcc7;
+  box-shadow: 0 3px 12px -6px rgba(138, 102, 68, 0.16);
+}
+
+html[data-theme='cute'] .app-header h1 {
+  color: #4a3728;
+}
+
+html[data-theme='cute'] .project-card,
+html[data-theme='cute'] .project-hero-card {
+  border-radius: 1.35rem;
+  border-width: 1.5px;
+  border-color: #e9d5be;
+  background-color: #fffdf7;
+  color: #4a3728;
+  box-shadow:
+    0 4px 0 rgba(176, 138, 102, 0.18),
+    0 10px 20px -12px rgba(138, 102, 68, 0.22);
+}
+
+html[data-theme='cute'] .project-card-body {
+  background-color: #fffdf7;
+}
+
+html[data-theme='cute'] .project-card-stat {
+  border-radius: 0.95rem;
+  border-color: #f0e1ce;
+  background-color: #fff7eb;
+}
+
+html[data-theme='cute'] .home-add-project-card {
+  border-radius: 1.35rem;
+  border-color: #d8c1a8;
+  background-color: rgba(255, 253, 248, 0.72);
+  color: #7c604b;
+}
+
+html[data-theme='cute'] .home-add-project-card:hover {
+  border-color: #79cfa9;
+  background-color: rgba(217, 245, 229, 0.55);
+  color: #2a6b4c;
+}
+
+/* 可愛風明細卡片：中性支出自動借用分類色做粉彩著色，自訂收支色則忠實以收支色粉彩化 */
+html[data-theme='cute'] .tx-entry-item {
+  border-radius: 1.25rem;
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--tx-cat-tint, #e8c5b0) 42%, #e8d5c4);
+  background-color: #fffdf8;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--tx-cat-tint, #e8c5b0) 22%, rgba(168, 135, 104, 0.16));
+}
+
+html[data-theme='cute'] .tx-entry-item[data-tx-neutral='false'] {
+  border-color: color-mix(in srgb, var(--tx-tint) 48%, #e8d5c4);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--tx-tint) 24%, rgba(168, 135, 104, 0.18));
+}
+
+html[data-theme='cute'] .tx-entry-card {
+  background-color: color-mix(in srgb, var(--tx-cat-tint, #f9d5c8) 17%, #fffdf8);
+}
+
+html[data-theme='cute'] .tx-entry-card[data-tx-neutral='false'] {
+  background-color: color-mix(in srgb, var(--tx-tint) 20%, #fffdf8);
+}
+
+html[data-theme='cute'] .tx-entry-title,
+html[data-theme='cute'] .tx-entry-amount {
+  color: #4a3728;
+}
+
+html[data-theme='cute'] .tx-entry-card[data-tx-type='refund'] .tx-entry-amount {
+  color: #1f7a5c;
+}
+
+html[data-theme='cute'] .tx-entry-sub {
+  color: #7e6553;
+}
+
+html[data-theme='cute'] .tx-entry-badge {
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--tx-tint) 24%, #fffdf8);
+  color: color-mix(in srgb, var(--tx-tint) 76%, #3b281b);
+  border: 1px solid color-mix(in srgb, var(--tx-tint) 34%, transparent);
+}
+
+html[data-theme='cute'] .tx-project-pill {
+  background-color: color-mix(in srgb, var(--tx-cat-tint, #9e7b66) 64%, #7a5c47);
+  color: #fffdf8;
+}
+
+html[data-theme='cute'] .tx-entry-card[data-tx-neutral='false'] .tx-project-pill {
+  background-color: color-mix(in srgb, var(--tx-tint) 62%, #7a5c47);
+}
+
+html[data-theme='cute'] .tx-show-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1.5px solid #9ad9b6;
+  background-color: #d9f5e5;
+  color: #2a6b4c;
+  padding: 0.42rem 1.25rem;
+  text-decoration: none;
+  box-shadow: 0 2.5px 0 rgba(98, 174, 132, 0.28);
+}
+
+html[data-theme='cute'] .tx-show-all-btn:hover {
+  background-color: #c7efda;
+  text-decoration: none;
+}
+
+html[data-theme='cute'] .app-fab {
+  background: linear-gradient(145deg, #a2ecd0 0%, #6ed4ac 100%);
+  color: #1f5c43;
+  border: 2px solid #fffdf8;
+  box-shadow:
+    0 5px 0 rgba(78, 168, 131, 0.34),
+    0 12px 24px -6px rgba(78, 168, 131, 0.42);
+}
+
+html[data-theme='cute'] .app-drawer {
+  background-color: #fffdf8;
+  border-left: 1.5px solid #ebd9c4;
+}
+
+/* -------------------- 4. Liquid Glass（液態玻璃、極光霧底、高通透折射高光） -------------------- */
+html[data-theme='glass'],
+html[data-theme='glass'] body,
+html[data-theme='glass'] .app-shell {
+  background-color: #dce8f7;
+  background-image:
+    radial-gradient(ellipse 68% 58% at 10% 8%, rgba(125, 211, 252, 0.62), transparent 62%),
+    radial-gradient(ellipse 64% 56% at 92% 14%, rgba(196, 181, 253, 0.58), transparent 60%),
+    radial-gradient(ellipse 62% 54% at 80% 88%, rgba(110, 231, 183, 0.52), transparent 62%),
+    radial-gradient(ellipse 58% 50% at 16% 86%, rgba(147, 197, 253, 0.48), transparent 62%),
+    linear-gradient(155deg, #edf4fc 0%, #e1eaf8 50%, #e7f4f1 100%);
+  background-attachment: fixed;
+  color: #0f172a;
+}
+
+html[data-theme='glass'] .app-header {
+  background: rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 24px -14px rgba(30, 58, 138, 0.16);
+}
+
+html[data-theme='glass'] .project-card,
+html[data-theme='glass'] .project-hero-card {
+  background: rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    0 14px 34px -14px rgba(30, 58, 138, 0.2);
+}
+
+html[data-theme='glass'] .project-card-body {
+  background: rgba(255, 255, 255, 0.38);
+}
+
+html[data-theme='glass'] .project-card-stat {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme='glass'] .home-add-project-card {
+  background: rgba(255, 255, 255, 0.36);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.82);
+  color: #334155;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+html[data-theme='glass'] .home-add-project-card:hover {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(14, 165, 233, 0.65);
+  color: #0369a1;
+}
+
+/* Liquid Glass 明細卡片：清透毛玻璃 ＋ 鏡面高光 ＋ 忠實呈現自訂收支著色 */
+html[data-theme='glass'] .tx-entry-item {
+  background: rgba(255, 255, 255, 0.52);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 10px 26px -14px rgba(30, 58, 138, 0.18);
+}
+
+html[data-theme='glass'] .tx-entry-item[data-tx-neutral='false'] {
+  border-color: color-mix(in srgb, var(--tx-tint) 36%, rgba(255, 255, 255, 0.84));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 10px 26px -12px color-mix(in srgb, var(--tx-tint) 30%, rgba(30, 58, 138, 0.16));
+}
+
+html[data-theme='glass'] .tx-entry-card {
+  background-color: transparent;
+}
+
+html[data-theme='glass'] .tx-entry-card[data-tx-neutral='false'] {
+  background-color: color-mix(in srgb, var(--tx-tint) 16%, rgba(255, 255, 255, 0.32));
+}
+
+html[data-theme='glass'] .tx-entry-badge {
+  background-color: color-mix(in srgb, var(--tx-tint) 18%, rgba(255, 255, 255, 0.72));
+  color: color-mix(in srgb, var(--tx-tint) 78%, #0f172a);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+html[data-theme='glass'] .tx-show-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 0.4rem 1.2rem;
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  color: #0f766e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 16px -8px rgba(30, 58, 138, 0.18);
+}
+
+html[data-theme='glass'] .app-fab {
+  background: linear-gradient(
+    145deg,
+    rgba(16, 185, 129, 0.86) 0%,
+    rgba(14, 165, 233, 0.84) 100%
+  );
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  color: #ffffff;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    0 14px 30px -8px rgba(14, 165, 233, 0.45);
+}
+
+html[data-theme='glass'] .app-drawer {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border-left: 1px solid rgba(255, 255, 255, 0.8);
+}

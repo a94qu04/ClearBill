@@ -236,7 +236,7 @@ defineExpose({
           type="button"
           :aria-label="t('project.fabAdd')"
           :title="t('project.fabAdd')"
-          class="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xl transition hover:scale-105 active:scale-95 dark:bg-emerald-500 dark:text-slate-950"
+          class="app-fab pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xl transition hover:scale-105 active:scale-95 dark:bg-emerald-500 dark:text-slate-950"
           @click="emit('openAddExpense')"
         >
           <Plus class="h-6 w-6" />

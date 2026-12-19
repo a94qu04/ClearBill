@@ -516,7 +516,7 @@ const hashRoute = useHashRoute({
 })
 
 const {
-  isDark,
+  theme,
   setTheme,
   isTouchDevice,
   inAppBrowser,
@@ -582,11 +582,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="safe-bottom-page min-h-screen bg-[#F2F2F7] text-slate-900 transition-colors duration-200 dark:bg-black dark:text-slate-100"
+    class="app-shell safe-bottom-page min-h-screen bg-[#F2F2F7] text-slate-900 transition-colors duration-200 dark:bg-[#090B10] dark:text-slate-100"
   >
     <!-- Apple 極簡毛玻璃頂部導覽列（支援 iOS Safe Area、工作區不重複顯示專案標題） -->
     <header
-      class="safe-top sticky top-0 z-30 border-b border-black/[0.06] bg-[#F2F2F7]/85 backdrop-blur-xl transition-colors dark:border-white/10 dark:bg-black/85"
+      class="app-header safe-top sticky top-0 z-30 border-b border-black/[0.06] bg-[#F2F2F7]/85 backdrop-blur-xl transition-colors dark:border-white/10 dark:bg-[#090B10]/85"
     >
       <div class="mx-auto flex h-13 max-w-xl items-center justify-between gap-2 px-4 py-2 md:max-w-3xl lg:max-w-5xl">
         <div class="flex min-w-0 items-center gap-2">
@@ -856,7 +856,7 @@ onBeforeUnmount(() => {
     <!-- 側邊設定抽屜（一般／分類／幣別／Google 雲端跨裝置同步＋本地備份／復原與清空） -->
     <SettingsModal
       :open="settingsOpen"
-      :is-dark="isDark"
+      :theme="theme"
       :initial-tab="settingsInitialTab"
       @close="settingsOpen = false"
       @set-theme="setTheme"

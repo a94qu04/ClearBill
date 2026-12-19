@@ -12,6 +12,8 @@
     "appearance": "Appearance",
     "themeLight": "Light",
     "themeDark": "Dark",
+    "themeCute": "Cute",
+    "themeGlass": "Liquid Glass",
     "language": "Language",
     "enabledCurrenciesTitle": "Active Currencies",
     "defaultCurrencyHint": "Tap a currency to set as default. Non-default ones can be removed with ×.",

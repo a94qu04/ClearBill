@@ -21,15 +21,33 @@
           var prefersDark =
             window.matchMedia &&
             window.matchMedia('(prefers-color-scheme: dark)').matches
-          if (saved === 'dark' || (!saved && prefersDark)) {
-            document.documentElement.classList.add('dark')
+          var theme =
+            saved === 'light' ||
+            saved === 'dark' ||
+            saved === 'cute' ||
+            saved === 'glass'
+              ? saved
+              : prefersDark
+                ? 'dark'
+                : 'light'
+          document.documentElement.dataset.theme = theme
+          document.documentElement.classList.toggle('dark', theme === 'dark')
+          var metaColors = {
+            light: '#F2F2F7',
+            dark: '#090B10',
+            cute: '#FDF6E9',
+            glass: '#DCE8F7',
+          }
+          var themeMeta = document.querySelector('meta[name="theme-color"]')
+          if (themeMeta && metaColors[theme]) {
+            themeMeta.setAttribute('content', metaColors[theme])
           }
         } catch (e) {}
       })()
     </script>
   </head>
   <body
-    class="bg-[#F2F2F7] text-slate-900 antialiased transition-colors duration-200 selection:bg-emerald-200 selection:text-emerald-950 dark:bg-black dark:text-slate-100 dark:selection:bg-emerald-800 dark:selection:text-emerald-50"
+    class="bg-[#F2F2F7] text-slate-900 antialiased transition-colors duration-200 selection:bg-emerald-200 selection:text-emerald-950 dark:bg-[#090B10] dark:text-slate-100 dark:selection:bg-emerald-800 dark:selection:text-emerald-50"
   >
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>

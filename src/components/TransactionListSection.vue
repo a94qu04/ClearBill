@@ -16,6 +16,7 @@ import {
 import { useTxFilters } from '@/composables/useTxFilters'
 import { resolveEntryTypeIconComponent } from '@/core/categoryIcons'
 import { formatCurrencyAmount } from '@/core/currency'
+import { isLightHexColor, isNeutralWhiteTint } from '@/core/theme'
 import type { ProjectMember, Transaction } from '@/schemas/ledgerSchema'
 import CategoryIconBadge from '@/components/CategoryIconBadge.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
@@ -181,18 +182,19 @@ function getTxCardTintColor(tx: Transaction): string {
 
 function getTxEntryRowStyle(tx: Transaction): Record<string, string> {
   const color = getTxCardTintColor(tx)
+  const categoryColor = getCategoryColor(tx.categoryKey)
   return {
     '--tx-tint': color,
-    '--tx-tint-fallback': `${color}38`,
+    '--tx-cat-tint': categoryColor,
   }
 }
 
-function getTxEntryBadgeStyle(tx: Transaction): Record<string, string> {
-  const color = getTxEntryTypeColor(tx)
-  return {
-    color,
-    backgroundColor: `${color}1F`,
-  }
+function isTxTintNeutral(tx: Transaction): boolean {
+  return isNeutralWhiteTint(getTxEntryTypeColor(tx))
+}
+
+function isTxEntryIconLight(tx: Transaction): boolean {
+  return isLightHexColor(getTxEntryTypeColor(tx))
 }
 
 function getSplitIndicatorMembers(
@@ -400,7 +402,10 @@ defineExpose({
           <li
             v-for="tx in group.items"
             :key="tx.id"
-            class="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-[#1C1C1E]"
+            class="tx-entry-item overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-[#1C1C1E]"
+            :data-tx-neutral="isTxTintNeutral(tx) ? 'true' : 'false'"
+            :data-tx-type="resolveTxEntryType(tx)"
+            :style="getTxEntryRowStyle(tx)"
           >
             <SwipeableTxRow
               @edit="emit('edit', tx)"
@@ -409,6 +414,8 @@ defineExpose({
               <!-- 收合狀態極簡交易列（點擊展開詳情；分類／收支配色套用於獨立卡片底色） -->
               <div
                 class="tx-entry-card cursor-pointer px-2.5 py-2.5 transition hover:brightness-[0.98] active:brightness-95"
+                :data-tx-neutral="isTxTintNeutral(tx) ? 'true' : 'false'"
+                :data-tx-type="resolveTxEntryType(tx)"
                 :style="getTxEntryRowStyle(tx)"
                 @click="toggleExpandTx(tx.id)"
               >
@@ -440,7 +447,12 @@ defineExpose({
                     </button>
                     <span
                       v-else-if="isNonExpenseTx(tx)"
-                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-xs"
+                      :class="
+                        isTxEntryIconLight(tx)
+                          ? 'text-slate-800 ring-1 ring-slate-300/80'
+                          : 'text-white'
+                      "
                       :style="{ backgroundColor: getTxEntryTypeColor(tx) }"
                     >
                       <component
@@ -465,36 +477,33 @@ defineExpose({
                       <div class="flex items-center gap-1.5">
                         <span
                           v-if="tx.type === 'refund'"
-                          class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
-                          :style="getTxEntryBadgeStyle(tx)"
+                          class="tx-entry-badge shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
                         >
                           {{ t('project.refundBadge') }}
                         </span>
                         <span
                           v-else-if="isPoolDepositTx(tx)"
-                          class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
-                          :style="getTxEntryBadgeStyle(tx)"
+                          class="tx-entry-badge shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
                         >
                           {{ t('pool.badgeLabel') }}
                         </span>
                         <span
                           v-else-if="tx.type === 'transfer'"
-                          class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
-                          :style="getTxEntryBadgeStyle(tx)"
+                          class="tx-entry-badge shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
                         >
                           {{ t('home.settlementBadge') }}
                         </span>
-                        <span class="truncate text-[14px] font-semibold text-slate-900">
+                        <span class="tx-entry-title truncate text-[14px] font-semibold text-slate-900 dark:text-slate-100">
                           {{ tx.note || getCategoryLabel(tx.categoryKey) }}
                         </span>
                       </div>
 
                       <!-- 清爽副標（手機版允許自然折行，確保所屬專案與墊付者名稱完整可讀） -->
-                      <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
+                      <div class="tx-entry-sub mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300/90">
                         <button
                           v-if="context === 'home' && tx.projectId && store.getProjectById(tx.projectId)"
                           type="button"
-                          class="inline-block max-w-[100px] shrink-0 truncate rounded-full bg-slate-900/65 px-2 py-0.5 text-[10px] font-semibold leading-tight text-white transition hover:bg-slate-900/80 sm:max-w-[132px]"
+                          class="tx-project-pill inline-block max-w-[100px] shrink-0 truncate rounded-full bg-slate-900/70 px-2 py-0.5 text-[10px] font-semibold leading-tight text-white transition hover:bg-slate-900/85 dark:bg-white/15 dark:text-slate-100 dark:hover:bg-white/25 sm:max-w-[132px]"
                           @click.stop="emit('openProject', tx.projectId)"
                         >
                           {{ store.getProjectById(tx.projectId)?.name }}
@@ -606,11 +615,11 @@ defineExpose({
                   <div class="flex shrink-0 items-center gap-2">
                     <div class="flex flex-col items-end">
                       <span
-                        class="text-[15px] font-bold tabular-nums leading-tight"
+                        class="tx-entry-amount text-[15px] font-bold tabular-nums leading-tight"
                         :class="
                           tx.type === 'refund'
-                            ? 'text-emerald-700 dark:text-slate-900'
-                            : 'text-slate-900'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-slate-900 dark:text-white'
                         "
                       >
                         <MoneyText
@@ -648,8 +657,8 @@ defineExpose({
                       </div>
                     </div>
                     <ChevronDown
-                      class="h-3.5 w-3.5 text-slate-400/75 transition-transform"
-                      :class="expandedTxId === tx.id ? 'rotate-180 text-emerald-600' : ''"
+                      class="h-3.5 w-3.5 text-slate-400/80 transition-transform dark:text-slate-400"
+                      :class="expandedTxId === tx.id ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''"
                     />
                   </div>
                 </div>
@@ -840,7 +849,7 @@ defineExpose({
     >
       <button
         type="button"
-        class="text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+        class="tx-show-all-btn text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
         @click="showAll = !showAll"
       >
         {{
@@ -852,10 +861,3 @@ defineExpose({
     </div>
   </section>
 </template>
-
-<style scoped>
-.tx-entry-card {
-  background-color: var(--tx-tint-fallback);
-  background-color: color-mix(in srgb, var(--tx-tint) 26%, #ffffff);
-}
-</style>

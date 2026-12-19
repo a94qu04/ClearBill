@@ -12,6 +12,8 @@
     "appearance": "外觀主題",
     "themeLight": "淺色模式",
     "themeDark": "深色模式",
+    "themeCute": "可愛風",
+    "themeGlass": "Liquid Glass",
     "language": "介面語言",
     "enabledCurrenciesTitle": "已啟用的常用幣別",
     "defaultCurrencyHint": "點擊幣別設為預設；非預設幣別皆可按 × 刪除。",

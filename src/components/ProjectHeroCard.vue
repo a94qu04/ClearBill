@@ -137,15 +137,15 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
 
 <template>
   <section
-    class="overflow-hidden rounded-2xl border border-teal-400/30 bg-[#101824] text-white shadow-sm sm:rounded-3xl"
+    class="project-hero-card overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-sm dark:border-white/10 dark:bg-[#141B26] dark:text-white sm:rounded-3xl"
     :class="preview ? 'pointer-events-none select-none' : ''"
   >
     <!-- 上半部：專案封面橫幅區（圖片填滿，依比例呈現） -->
     <div
-      class="relative min-h-[84px] w-full overflow-hidden sm:min-h-[104px]"
+      class="project-card-cover relative min-h-[84px] w-full overflow-hidden sm:min-h-[104px]"
       :class="
         !displayCoverImage && !displayCardColor
-          ? 'bg-gradient-to-br from-slate-700 via-teal-900/90 to-slate-900'
+          ? 'bg-gradient-to-br from-teal-500 via-emerald-600 to-cyan-700 dark:from-slate-700 dark:via-teal-900/90 dark:to-slate-900'
           : ''
       "
       :style="headerBgStyle"
@@ -157,7 +157,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
         class="absolute inset-0 h-full w-full object-cover object-center"
       />
       <div
-        class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/20 to-[#101824]/90"
+        class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/50 via-slate-950/15 to-slate-950/55 dark:from-slate-950/60 dark:via-slate-950/20 dark:to-[#141B26]/90"
       />
 
       <div class="relative z-10 flex items-start justify-between gap-2.5 px-4 py-3 sm:px-5 sm:py-3.5">
@@ -233,24 +233,28 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
     </div>
 
     <!-- 下半部：累計支出與公費餘額並排數據卡 ＋ 頁尾成員與操作列 -->
-    <div class="space-y-2.5 bg-[#101824] px-3.5 py-3 sm:px-5 sm:py-3.5">
+    <div class="project-card-body space-y-2.5 bg-white px-3.5 py-3 dark:bg-[#141B26] sm:px-5 sm:py-3.5">
       <div class="grid grid-cols-2 gap-2 sm:gap-3">
         <!-- 累計支出數據卡 -->
         <div
-          class="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 sm:px-3.5 sm:py-2.5"
+          class="project-card-stat flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 dark:border-white/10 dark:bg-white/[0.06] sm:px-3.5 sm:py-2.5"
         >
           <span
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm ring-1 ring-white/15 sm:h-9 sm:w-9"
-            :class="isLightHex(expenseColor) ? 'text-slate-800' : 'text-white'"
+            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm sm:h-9 sm:w-9"
+            :class="
+              isLightHex(expenseColor)
+                ? 'text-slate-800 ring-1 ring-slate-300/80 dark:ring-white/20'
+                : 'text-white ring-1 ring-black/5 dark:ring-white/15'
+            "
             :style="{ backgroundColor: expenseColor }"
           >
             <component :is="expenseIconComponent" class="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
           </span>
           <div class="min-w-0 flex-1">
-            <div class="truncate text-[11px] font-medium text-slate-300/90">
+            <div class="truncate text-[11px] font-medium text-slate-500 dark:text-slate-300/90">
               {{ t('project.totalSpent') }}
             </div>
-            <div class="truncate text-right text-sm font-extrabold tabular-nums text-emerald-300 sm:text-lg">
+            <div class="truncate text-right text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300 sm:text-lg">
               <MoneyText :amount="totalExpense" :currency="displayCurrency" />
             </div>
           </div>
@@ -259,28 +263,32 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
         <!-- 公費餘額數據卡（可點擊開啟批次收公費） -->
         <button
           type="button"
-          class="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-left transition hover:border-white/25 hover:bg-white/[0.1] active:scale-[0.99] sm:px-3.5 sm:py-2.5"
+          class="project-card-stat flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 text-left transition hover:border-slate-300 hover:bg-slate-100/90 active:scale-[0.99] dark:border-white/10 dark:bg-white/[0.06] dark:hover:border-white/25 dark:hover:bg-white/[0.1] sm:px-3.5 sm:py-2.5"
           @click="!preview && emit('openPoolCollect')"
         >
           <span
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm ring-1 ring-white/15 sm:h-9 sm:w-9"
-            :class="isLightHex(poolColor) ? 'text-slate-800' : 'text-white'"
+            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm sm:h-9 sm:w-9"
+            :class="
+              isLightHex(poolColor)
+                ? 'text-slate-800 ring-1 ring-slate-300/80 dark:ring-white/20'
+                : 'text-white ring-1 ring-black/5 dark:ring-white/15'
+            "
             :style="{ backgroundColor: poolColor }"
           >
             <component :is="poolIconComponent" class="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
           </span>
           <div class="min-w-0 flex-1">
-            <div class="truncate text-[11px] font-medium text-slate-300/90">
+            <div class="truncate text-[11px] font-medium text-slate-500 dark:text-slate-300/90">
               {{ t('pool.balanceShort') }}
             </div>
             <div
               class="truncate text-right text-sm font-extrabold tabular-nums sm:text-lg"
               :class="
                 poolBalance > 0
-                  ? 'text-rose-300'
+                  ? 'text-rose-600 dark:text-rose-300'
                   : poolBalance < 0
-                    ? 'text-amber-300'
-                    : 'text-slate-300'
+                    ? 'text-amber-600 dark:text-amber-300'
+                    : 'text-slate-600 dark:text-slate-300'
               "
             >
               <MoneyText
@@ -294,11 +302,11 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
       </div>
 
       <!-- 頁尾：成員圓圈列 ＋ 優先墊付切換 ＋ 成員與設定（⋯） -->
-      <div class="flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+      <div class="flex items-center justify-between gap-2 border-t border-slate-200/80 pt-2 dark:border-white/10">
         <button
           type="button"
           :title="orderedMembers.map((m) => m.name).join('、')"
-          class="inline-flex min-w-0 items-center gap-1.5 rounded-full text-[11px] font-medium text-emerald-300 transition hover:opacity-90"
+          class="inline-flex min-w-0 items-center gap-1.5 rounded-full text-[11px] font-medium text-emerald-700 transition hover:opacity-90 dark:text-emerald-300"
           @click="!preview && emit('openSettings')"
         >
           <span class="inline-flex items-center -space-x-1">
@@ -315,7 +323,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
             />
             <span
               v-if="orderedMembers.length > 6"
-              class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
+              class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-200 px-1 text-[9px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-100 dark:ring-slate-900"
             >
               +{{ orderedMembers.length - 6 }}
             </span>
@@ -334,14 +342,14 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
             class="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition active:scale-95"
             :class="
               preferPoolPayer
-                ? 'bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/50 hover:bg-emerald-500/35'
-                : 'bg-white/10 text-slate-200 ring-1 ring-white/20 hover:bg-white/20'
+                ? 'bg-emerald-500/15 text-emerald-800 ring-1 ring-emerald-500/40 hover:bg-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-200 dark:ring-emerald-400/50 dark:hover:bg-emerald-500/35'
+                : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-200/80 dark:bg-white/10 dark:text-slate-200 dark:ring-white/20 dark:hover:bg-white/20'
             "
             @click="!preview && emit('togglePreferPoolPayer')"
           >
             <Check
               v-if="preferPoolPayer"
-              class="h-3 w-3 shrink-0 text-emerald-300"
+              class="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-300"
             />
             <span
               v-else-if="defaultPayers.length > 0"
@@ -350,7 +358,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
               <template v-for="payer in defaultPayers.slice(0, 3)" :key="payer.id">
                 <span
                   v-if="payer.isPool"
-                  class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-slate-900"
+                  class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-white dark:ring-slate-900"
                 >
                   <Wallet class="h-2.5 w-2.5" />
                 </span>
@@ -366,7 +374,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
               </template>
               <span
                 v-if="defaultPayers.length > 3"
-                class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[9px] font-bold text-slate-100 ring-1 ring-slate-900"
+                class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-200 px-1 text-[9px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-100 dark:ring-slate-900"
               >
                 +{{ defaultPayers.length - 3 }}
               </span>
@@ -389,7 +397,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
             type="button"
             :aria-label="t('project.tabSettings')"
             :title="t('project.tabSettings')"
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 active:scale-95"
+            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900 active:scale-95 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20"
             @click="!preview && emit('openSettings')"
           >
             <MoreHorizontal class="h-4 w-4" />

@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
 > 產出基準：2026-12-01 低 Token 瘦身重構階段 4（精簡開發規範與壓縮常駐地圖；詳細重構歷程見 `REFACTOR_PLAN.md`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 32 個測試檔、234 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 單元測試分布於 `src/core/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 33 個測試檔、241 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 
 ## 1. 根目錄設定檔與文件
 
@@ -21,7 +21,8 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| src/main.ts | 43 | 建立 App、Pinia、i18n | App.vue、i18n、ledgerStore | — |
+| src/main.ts | 83 | 建立 App、Pinia、i18n 與主題樣式載入 | App.vue、i18n、ledgerStore、style.css、themes.css | — |
+| src/themes.css | 325 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）與明細收支著色自適應規則 | — | main |
 | src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 710 行） | main、SettingsProfileSection |
 | src/App.vue | 954 | 根殼層：導覽列、Toast 與連刪復原、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
@@ -65,7 +66,7 @@
 | core/categoryStats.ts | 110 | 分類消費統計（與 `memberLedger` 口徑一致） | currency、memberLedger | CategoryPieChart、reportImageGenerator |
 | core/quickIntakeParser.ts | 376 | 外部快速入帳文字與參數解析 | splitCalculator | ProjectExpenseModal、App |
 | core/expressionEvaluator.ts | 244 | 安全四則運算求值器 | — | CurrencyAmountInput |
-| core/categoryIcons.ts / currencyCatalog.ts / googleConnectLink.ts / inAppBrowser.ts | 147/118/49/45 | 圖示表、幣別目錄與國旗對照、配對連結與內建瀏覽器偵測 | — | 少數元件／Store |
+| core/categoryIcons.ts / currencyCatalog.ts / googleConnectLink.ts / inAppBrowser.ts / theme.ts | 147/118/49/45/88 | 圖示表、幣別目錄與國旗對照、配對連結、內建瀏覽器偵測與四主題／色碼亮度分析工具 | — | 少數元件／Store／Composable |
 
 ### 2.3.1 Platform（瀏覽器 DOM／Canvas 平台專屬工具）
 
@@ -96,7 +97,7 @@
 | composables/useClipboardShare.ts | 220 | 剪貼簿兩段式降級複製與原生 Web Share API 封裝 | App、TransferPlanCard、useSettleExports、ProjectShareModal、SettingsCloudSyncSection |
 | composables/useSettleExports.ts | 327 | 結算頁文字摘要、對帳單、Excel 與 PNG 長圖匯出分享協調 | ProjectSettleTab |
 | composables/useHashRoute.ts | 136 | 外部 Hash 路由解析與分發（`#/connect-google`、`#/join`、`#/quick-add`） | App |
-| composables/usePwaLifecycle.ts | 116 | 主題同步、觸控／內建瀏覽器偵測、DB 啟動、前景喚醒同步與匯率定時器 | App |
+| composables/usePwaLifecycle.ts | 137 | 四外觀主題同步、觸控／內建瀏覽器偵測、DB 啟動、前景喚醒同步與匯率定時器 | App |
 | composables/useTxFilters.ts | 376 | 交易明細搜尋、多條件篩選、日期分組與每日／成員小計計算 | TransactionListSection |
 
 ### 2.6 Views（頂層頁面視圖）
@@ -112,8 +113,8 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| SettingsModal.vue | 202 | 設定側欄容器：四大分頁導覽與 6 個設定子元件串接 | useModalLayer、settings/*.vue（6 檔） | App（lazy） |
-| settings/SettingsProfileSection.vue | 286 | 個人檔案（頭像壓縮、色票、收款資訊）、深淺色外觀與三語系切換 | store、imageCompressor、i18n、MemberAvatar | SettingsModal |
+| SettingsModal.vue | 270 | 設定側欄容器：四大分頁導覽、頂部四外觀快速切換與 6 個設定子元件串接 | useModalLayer、core/theme、settings/*.vue（6 檔） | App（lazy） |
+| settings/SettingsProfileSection.vue | 411 | 個人檔案（頭像壓縮、色票、收款資訊）、四種外觀主題預覽選擇與三語系切換 | store、imageCompressor、i18n、core/theme、MemberAvatar | SettingsModal |
 | settings/SettingsCloudSyncSection.vue | 582 | Google Drive 帳號連結、自動同步開關、Client ID／配對連結與手動同步 | store、googleConnectLink、useClipboardShare | SettingsModal |
 | settings/SettingsRatesSection.vue | 379 | 即時匯率看板、自訂匯率覆寫、預設與常用幣別管理 | store、currencyCatalog | SettingsModal |
 | settings/SettingsCategoriesSection.vue | 706 | 明細收支圖案配色自訂（底色／圖案與 V／X）、分類圖案配色群組（新增、行內編輯、刪除與還原預設） | store、categoryIcons、CategoryIconBadge | SettingsModal |
@@ -134,7 +135,7 @@
 | split/MultiPayerEditor.vue | 224 | 單人／多人墊付切換、快選膠囊與多人墊付金額輸入 | currency、CurrencyAmountInput、MemberAvatar | QuickSplitPanel |
 | split/SplitGroupToolbar.vue | 172 | 大團快選與常用拆帳子群組儲存／套用／刪除列 | — | QuickSplitPanel |
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
-| TransactionListSection.vue | 790 | 交易明細清單與展開詳情卡片 UI | store、currency、useTxFilters、TxFilterBar | HomeView、ProjectView |
+| TransactionListSection.vue | 863 | 交易明細清單與展開詳情卡片 UI（支援四主題與自訂收支配色對比自適應） | store、currency、core/theme、useTxFilters、TxFilterBar | HomeView、ProjectView |
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection |
 | ProjectCard.vue | 289 | 首頁專案小卡共用元件（上半封面滿版＋國旗幣別膠囊、下半使用者自訂圖示之累計支出與公費餘額數據列、日期與成員頁尾；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
 | ProjectHeroCard.vue | 401 | 專案內頂部主卡共用元件（依比例延伸小卡樣式：上半封面橫幅＋國旗與同步膠囊、下半並排累計支出與公費餘額數據卡、成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
