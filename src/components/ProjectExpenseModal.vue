@@ -975,46 +975,45 @@ async function handleSubmit(continueAdding = false) {
             class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
             @submit.prevent="handleSubmit(false)"
           >
-            <!-- 分組 1：金額英雄卡 ＋ 單行可展開匯率 -->
-            <div class="space-y-2.5 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1C1C1E]">
-              <CurrencyAmountInput
-                v-model="amount"
-                v-model:fee-breakdown="feeBreakdown"
-                :currency="currency"
-                :max-decimals="getCurrencyDecimals(currency)"
-                :currencies="currencyOptions"
-                :currency-labels="currencyOptionLabels"
-                show-currency-select
-                enable-expression
-                show-math-toolbar
-                show-service-fee-button
-                show-fx-fee-button
-                size="lg"
-                :autofocus="!editingTx"
-                placeholder="0"
-                @update:currency="handleUserCurrencyChange"
-              />
-
-              <ExpenseExchangeRatePanel
-                v-if="needsExchangeRate"
-                v-model:exchange-rate="exchangeRate"
-                v-model:expanded="ratePanelExpanded"
-                :currency="currency"
-                :base-currency="project.baseCurrency"
-                :amount="amount"
-                :exchange-rate-source="exchangeRateSource"
-                :quick-rate-presets="quickRatePresets"
-                :current-live-rate-value="currentLiveRateValue"
-                :formatted-rate-fetched-time="formattedRateFetchedTime"
-                :is-fetching-live-rate="isFetchingLiveRate"
-                @apply-live-rate="handleApplyLiveRate"
-                @apply-quick-preset="handleApplyQuickRatePreset"
-                @save-quick-preset="handleSaveQuickRatePreset"
-              />
-            </div>
-
-            <!-- 分組 2：單行橫滑分類膠囊（上） ＋ 項目名稱與相機圖示（下） -->
+            <!-- 分組 1：金額（含匯率）＋ 單行橫滑分類膠囊 ＋ 項目名稱與相機圖示 -->
             <div class="divide-y divide-slate-100 rounded-2xl bg-white shadow-sm dark:divide-white/10 dark:bg-[#1C1C1E]">
+              <div class="space-y-2.5 p-3.5">
+                <CurrencyAmountInput
+                  v-model="amount"
+                  v-model:fee-breakdown="feeBreakdown"
+                  :currency="currency"
+                  :max-decimals="getCurrencyDecimals(currency)"
+                  :currencies="currencyOptions"
+                  :currency-labels="currencyOptionLabels"
+                  show-currency-select
+                  enable-expression
+                  show-math-toolbar
+                  show-service-fee-button
+                  show-fx-fee-button
+                  size="lg"
+                  :autofocus="!editingTx"
+                  placeholder="0"
+                  @update:currency="handleUserCurrencyChange"
+                />
+
+                <ExpenseExchangeRatePanel
+                  v-if="needsExchangeRate"
+                  v-model:exchange-rate="exchangeRate"
+                  v-model:expanded="ratePanelExpanded"
+                  :currency="currency"
+                  :base-currency="project.baseCurrency"
+                  :amount="amount"
+                  :exchange-rate-source="exchangeRateSource"
+                  :quick-rate-presets="quickRatePresets"
+                  :current-live-rate-value="currentLiveRateValue"
+                  :formatted-rate-fetched-time="formattedRateFetchedTime"
+                  :is-fetching-live-rate="isFetchingLiveRate"
+                  @apply-live-rate="handleApplyLiveRate"
+                  @apply-quick-preset="handleApplyQuickRatePreset"
+                  @save-quick-preset="handleSaveQuickRatePreset"
+                />
+              </div>
+
               <ExpenseCategoryPicker
                 ref="categoryPickerRef"
                 v-model="categoryKey"
@@ -1022,7 +1021,7 @@ async function handleSubmit(continueAdding = false) {
                 @add-category="handleInlineAddCategory"
               />
 
-              <div class="flex items-center gap-2 px-3.5 py-1.5">
+              <div class="flex items-center gap-2 px-3.5 py-2.5">
                 <input
                   v-model="note"
                   type="text"
@@ -1031,7 +1030,7 @@ async function handleSubmit(continueAdding = false) {
                       ? t('project.refundTitlePlaceholder')
                       : t('project.expenseTitlePlaceholder')
                   "
-                  class="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none dark:text-white dark:placeholder-slate-500"
+                  class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 dark:focus:bg-slate-950"
                 />
                 <button
                   type="button"

@@ -249,6 +249,9 @@ function appendOperator(op: '+' | '-' | '×' | '÷') {
   emitModelValue(evaluated)
   const el = inputElRef.value
   if (el) {
+    if (el.value !== replaced) {
+      el.value = replaced
+    }
     el.focus()
     try {
       el.setSelectionRange(replaced.length, replaced.length)
@@ -275,21 +278,21 @@ const sizeClasses = computed(() => {
   if (props.size === 'lg') {
     return {
       wrapper: 'rounded-2xl',
-      select: 'min-w-[78px] max-w-[116px] sm:max-w-[144px] py-3 pl-2.5 pr-1.5 text-xs font-bold',
-      input: 'px-3.5 py-3 text-xl font-bold',
+      select: 'min-w-[78px] max-w-[116px] sm:max-w-[144px] py-2 pl-2.5 pr-1.5 text-xs font-bold',
+      input: 'px-3.5 py-2 text-xl font-bold',
     }
   }
   if (props.size === 'sm') {
     return {
       wrapper: 'rounded-lg',
-      select: 'min-w-[76px] max-w-[128px] py-1.5 pl-2 pr-1 text-[11px] font-bold',
-      input: 'px-2.5 py-1.5 text-sm font-medium',
+      select: 'min-w-[76px] max-w-[128px] py-1 pl-2 pr-1 text-[11px] font-bold',
+      input: 'px-2.5 py-1 text-sm font-medium',
     }
   }
   return {
     wrapper: 'rounded-xl',
-    select: 'min-w-[82px] max-w-[136px] py-2.5 pl-2 pr-1.5 text-xs font-bold',
-    input: 'px-3 py-2.5 text-base font-bold',
+    select: 'min-w-[82px] max-w-[136px] py-2 pl-2 pr-1.5 text-xs font-bold',
+    input: 'px-3 py-2 text-base font-bold',
   }
 })
 </script>
@@ -304,7 +307,6 @@ const sizeClasses = computed(() => {
       "
       class="absolute bottom-full right-0 z-30 mb-1.5 flex w-max max-w-[calc(100vw-2rem)] items-center gap-1 rounded-xl border border-slate-200 bg-white/95 p-1 shadow-lg backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95"
       @mousedown.prevent
-      @touchstart.prevent
     >
       <button
         v-for="op in (['+', '-', '×', '÷'] as const)"
@@ -312,7 +314,7 @@ const sizeClasses = computed(() => {
         type="button"
         class="inline-flex h-8 min-w-[34px] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         @mousedown.prevent
-        @touchstart.prevent
+        @touchstart.prevent.stop="appendOperator(op)"
         @click="appendOperator(op)"
       >
         {{ op }}
@@ -322,7 +324,7 @@ const sizeClasses = computed(() => {
         type="button"
         class="inline-flex h-8 min-w-[34px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950"
         @mousedown.prevent
-        @touchstart.prevent
+        @touchstart.prevent.stop="commitExpressionIfValid"
         @click="commitExpressionIfValid"
       >
         =
@@ -398,6 +400,7 @@ const sizeClasses = computed(() => {
             type="button"
             class="inline-flex h-9 min-w-[36px] items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-sm font-bold text-slate-700 shadow-xs transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @mousedown.prevent
+            @touchstart.prevent.stop="appendOperator(op)"
             @click="appendOperator(op)"
           >
             {{ op }}
@@ -407,6 +410,7 @@ const sizeClasses = computed(() => {
             type="button"
             class="inline-flex h-9 min-w-[36px] items-center justify-center rounded-lg bg-emerald-600 px-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950"
             @mousedown.prevent
+            @touchstart.prevent.stop="commitExpressionIfValid"
             @click="commitExpressionIfValid"
           >
             =
