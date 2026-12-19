@@ -26,6 +26,7 @@ import {
   snapWeightToHalfStep,
   stepWeightToHalfStep,
 } from '@/core/ledgerHelpers'
+import { isPoolMember, sortMembersWithPoolLast } from '@/core/poolFund'
 import type { Project, ProjectMember, SplitMode } from '@/schemas/ledgerSchema'
 
 interface Props {
@@ -64,6 +65,10 @@ const isMemberColorPickerOpen = ref(false)
 
 const hasBoundAnyMember = computed(() =>
   props.project.members.some((m) => store.isProjectMemberBoundByMe(m)),
+)
+
+const displayedMembers = computed(() =>
+  sortMembersWithPoolLast(props.project.members),
 )
 
 function toggleMemberMenu(memberId: string) {
@@ -400,18 +405,23 @@ async function handleRemoveMember(member: ProjectMember) {
 
     <ul class="divide-y divide-slate-100 dark:divide-white/10">
       <li
-        v-for="member in project.members"
+        v-for="member in displayedMembers"
         :key="member.id"
         class="relative py-2.5"
         :class="openMemberMenuId === member.id ? 'z-30' : 'z-0'"
       >
         <div
           v-if="editingMemberId === member.id"
-          class="space-y-2.5 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"
+          class="space-y-2.5 rounded-xl p-3"
+          :class="
+            isPoolMember(member)
+              ? 'border border-teal-200/90 bg-teal-50/80 dark:border-teal-500/30 dark:bg-teal-950/40'
+              : 'bg-slate-50 dark:bg-slate-800/70'
+          "
         >
           <div class="flex items-center gap-2.5">
             <span
-              v-if="member.isPool"
+              v-if="isPoolMember(member)"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white"
             >
               <Wallet class="h-4 w-4" />
@@ -562,11 +572,18 @@ async function handleRemoveMember(member: ProjectMember) {
           @edit="startEditMember(member)"
           @delete="handleRemoveMember(member)"
         >
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2"
+          :class="
+            isPoolMember(member)
+              ? 'rounded-xl border border-teal-200/90 bg-teal-50/80 px-2.5 py-2 dark:border-teal-500/30 dark:bg-teal-950/35'
+              : ''
+          "
+        >
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2.5">
               <span
-                v-if="member.isPool"
+                v-if="isPoolMember(member)"
                 class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white"
               >
                 <Wallet class="h-4 w-4" />
@@ -581,7 +598,14 @@ async function handleRemoveMember(member: ProjectMember) {
               />
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                  <span class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">
+                  <span
+                    class="truncate text-sm"
+                    :class="
+                      isPoolMember(member)
+                        ? 'font-semibold text-teal-900 dark:text-teal-200'
+                        : 'font-medium text-slate-800 dark:text-slate-100'
+                    "
+                  >
                     {{ member.name }}
                   </span>
                   <!-- 綁定狀態／操作按鈕（非公費袋成員，置於成員名字後方） -->
@@ -628,7 +652,7 @@ async function handleRemoveMember(member: ProjectMember) {
                     <span>{{ t('memberBinding.bindButton') }}</span>
                   </button>
                   <span
-                    v-if="member.isPool"
+                    v-if="isPoolMember(member)"
                     class="shrink-0 rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold text-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
                   >
                     {{ t('pool.badgeLabel') }}

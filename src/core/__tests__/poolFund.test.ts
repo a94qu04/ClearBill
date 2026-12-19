@@ -12,6 +12,7 @@ import {
   isPoolMemberId,
   isPoolMemberIdInProject,
   partitionPoolAndHumanBalances,
+  sortMembersWithPoolLast,
 } from '@/core/poolFund'
 
 function makeProject(members: Project['members']): Project {
@@ -108,6 +109,29 @@ describe('core/poolFund - 公費成員判定與餘額分區', () => {
       'pool_orphan',
     ])
     expect(partitioned.humanBalances.map((b) => b.memberId)).toEqual(['m1', 'm2'])
+  })
+
+  it('sortMembersWithPoolLast 會將公費袋排在最後，並保留真人與公費各自原始順序', () => {
+    const members: Project['members'] = [
+      { id: 'pool_1', name: '日幣公費袋', isPool: true },
+      { id: 'm1', name: '小明' },
+      { id: 'custom_pool', name: '備用公費', isPool: true },
+      { id: 'm2', name: '小華' },
+      { id: 'pool_legacy', name: '舊公費' },
+      { id: 'm3', name: '小美' },
+    ]
+
+    const sorted = sortMembersWithPoolLast(members)
+    expect(sorted.map((m) => m.id)).toEqual([
+      'm1',
+      'm2',
+      'm3',
+      'pool_1',
+      'custom_pool',
+      'pool_legacy',
+    ])
+    // 不可變：不修改原陣列順序
+    expect(members[0].id).toBe('pool_1')
   })
 })
 

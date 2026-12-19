@@ -32,6 +32,22 @@ export function isPoolMember(
   return Boolean(member.isPool || isPoolMemberId(member.id))
 }
 
+/** 將成員清單排序為「真人成員在前、公費袋成員在後」，且各自保留原始相對順序 */
+export function sortMembersWithPoolLast<
+  T extends Pick<ProjectMember, 'id' | 'isPool'>,
+>(members: ReadonlyArray<T>): T[] {
+  const humans: T[] = []
+  const pools: T[] = []
+  for (const member of members) {
+    if (isPoolMember(member)) {
+      pools.push(member)
+    } else {
+      humans.push(member)
+    }
+  }
+  return [...humans, ...pools]
+}
+
 /** 判斷指定 memberId 在專案中是否屬於公費袋 */
 export function isPoolMemberIdInProject(
   memberId: string | null | undefined,
