@@ -592,8 +592,22 @@ async function handleRemoveMember(member: ProjectMember) {
                     class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-semibold text-amber-900 transition hover:bg-amber-200 dark:bg-amber-400/25 dark:text-amber-200 dark:hover:bg-amber-400/35"
                     @click="handleUnbindMember(member)"
                   >
-                    <Lock class="h-3 w-3" />
+                    <LockOpen class="h-3 w-3" />
                     <span>{{ t('memberBinding.boundByMeBadge') }}</span>
+                  </button>
+                  <button
+                    v-else-if="
+                      !member.isPool &&
+                      store.isProjectMemberBoundByOther(member) &&
+                      store.canUnbindProjectMember(project, member)
+                    "
+                    type="button"
+                    :title="t('memberBinding.unbindButton')"
+                    class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-semibold text-amber-900 transition hover:bg-amber-200 dark:bg-amber-400/25 dark:text-amber-200 dark:hover:bg-amber-400/35"
+                    @click="handleUnbindMember(member)"
+                  >
+                    <LockOpen class="h-3 w-3" />
+                    <span>{{ t('memberBinding.boundByOtherBadge') }}</span>
                   </button>
                   <span
                     v-else-if="!member.isPool && store.isProjectMemberBoundByOther(member)"

@@ -82,6 +82,15 @@ describe('memberBinding 成員綁定、鎖定與修改權限保護', () => {
     expect(canActorUnbindMember(members[0], actorASameGoogleOtherDevice)).toBe(true)
   })
 
+  it('專案建立者可解除專案內任一已綁定成員，對未綁定成員則回傳 false', () => {
+    const members = makeMembers()
+    expect(canActorUnbindMember(members[0], actorB, { isProjectOwner: true })).toBe(false)
+
+    members[0].boundBy = createMemberBinding(actorA, 1000)
+    expect(canActorUnbindMember(members[0], actorB, { isProjectOwner: false })).toBe(false)
+    expect(canActorUnbindMember(members[0], actorB, { isProjectOwner: true })).toBe(true)
+  })
+
   it('公費袋不可被綁定', () => {
     const members = makeMembers()
     expect(canActorBindMember(members, 'pool_1', actorA)).toEqual({

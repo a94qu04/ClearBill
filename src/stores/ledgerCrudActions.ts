@@ -652,8 +652,21 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
     })
   }
 
+  function isCurrentProjectOwner(project: Project): boolean {
+    return !project.syncMeta || project.syncMeta.role === 'owner'
+  }
+
   function canEditProjectMember(member: ProjectMember): boolean {
     return canActorEditMemberProfile(member, ctx.currentActorIdentity.value)
+  }
+
+  function canUnbindProjectMember(
+    project: Project,
+    member: ProjectMember,
+  ): boolean {
+    return canActorUnbindMember(member, ctx.currentActorIdentity.value, {
+      isProjectOwner: isCurrentProjectOwner(project),
+    })
   }
 
   function isProjectMemberBoundByMe(member: ProjectMember): boolean {
@@ -750,7 +763,11 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
     const target = existing.members.find((m) => m.id === memberId)
     if (!target || !target.boundBy) return { ok: false, reason: 'not_found' }
     const actor = await ctx.ensureCurrentActorIdentity()
-    if (!canActorUnbindMember(target, actor)) {
+    if (
+      !canActorUnbindMember(target, actor, {
+        isProjectOwner: isCurrentProjectOwner(existing),
+      })
+    ) {
       return { ok: false, reason: 'not_owner' }
     }
 
@@ -1057,7 +1074,9 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
     addProjectMember,
     updateProjectMember,
     isMemberUsedInProjectTransactions,
+    isCurrentProjectOwner,
     canEditProjectMember,
+    canUnbindProjectMember,
     isProjectMemberBoundByMe,
     isProjectMemberBoundByOther,
     bindProjectMember,

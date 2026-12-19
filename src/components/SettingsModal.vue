@@ -34,9 +34,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const appVersionLabel = __APP_COMMIT__
-  ? `v${__APP_VERSION__} · ${__APP_COMMIT__}`
-  : `v${__APP_VERSION__}`
+const appVersionShort = `v${__APP_VERSION__}`
+const appCommitShort = __APP_COMMIT__ || ''
+const appVersionLabel = appCommitShort
+  ? `${appVersionShort} · ${appCommitShort}`
+  : appVersionShort
 
 const checkingUpdate = ref(false)
 
@@ -190,14 +192,24 @@ watch(
                 :aria-label="
                   t('settings.checkUpdateAria', { version: appVersionLabel })
                 "
-                class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-tight text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                class="inline-flex h-7 items-center gap-1 rounded-xl bg-slate-100 px-2 font-mono font-semibold text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
                 @click="handleCheckAppUpdate"
               >
                 <RefreshCw
                   class="h-2.5 w-2.5 shrink-0"
                   :class="{ 'animate-spin': checkingUpdate }"
                 />
-                <span>{{ appVersionLabel }}</span>
+                <span class="flex flex-col items-start justify-center leading-none">
+                  <span class="text-[9px] leading-[11px] tracking-tight">
+                    {{ appVersionShort }}
+                  </span>
+                  <span
+                    v-if="appCommitShort"
+                    class="text-[8px] leading-[10px] tracking-tight opacity-75"
+                  >
+                    {{ appCommitShort }}
+                  </span>
+                </span>
               </button>
               <button
                 type="button"

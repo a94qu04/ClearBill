@@ -121,11 +121,18 @@ export function canActorBindMember(
   return { ok: true }
 }
 
-/** 檢查操作者是否可解除指定成員之綁定（僅綁定者本人可解除） */
+/**
+ * 檢查操作者是否可解除指定成員之綁定：
+ * - 綁定者本人可解除
+ * - 或專案建立者（owner）可解除專案內任一已綁定成員
+ */
 export function canActorUnbindMember(
   member: Pick<ProjectMember, 'boundBy'>,
   actor: CurrentActorIdentity,
+  options?: { isProjectOwner?: boolean },
 ): boolean {
+  if (!member.boundBy) return false
+  if (options?.isProjectOwner) return true
   return isMemberBoundByActor(member, actor)
 }
 

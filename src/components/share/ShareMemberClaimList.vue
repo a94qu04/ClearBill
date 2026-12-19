@@ -214,14 +214,22 @@ async function handleUnbindMyMember(memberId: string) {
               ring
             />
             <span>{{ m.name }}</span>
-            <Lock v-if="m.boundBy" class="h-3 w-3 shrink-0" />
+            <Lock
+              v-if="m.boundBy && !store.canUnbindProjectMember(project, m)"
+              class="h-3 w-3 shrink-0"
+            />
           </button>
           <button
-            v-if="store.isProjectMemberBoundByMe(m)"
+            v-if="store.canUnbindProjectMember(project, m)"
             type="button"
             :title="t('memberBinding.unbindButton')"
             :aria-label="t('memberBinding.unbindButton')"
-            class="border-l border-white/25 px-2 py-1 text-[10px] font-bold hover:bg-black/10 dark:border-slate-950/20"
+            class="border-l px-2 py-1 text-[10px] font-bold transition hover:bg-black/10"
+            :class="
+              store.isProjectMemberBoundByMe(m)
+                ? 'border-white/25 dark:border-slate-950/20'
+                : 'border-slate-300/70 text-slate-600 hover:text-slate-900 dark:border-slate-700/80 dark:text-slate-300 dark:hover:text-white'
+            "
             @click.stop="handleUnbindMyMember(m.id)"
           >
             <LockOpen class="h-3 w-3" />
