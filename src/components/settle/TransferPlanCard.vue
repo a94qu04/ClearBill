@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Coins, Copy, Wallet } from 'lucide-vue-next'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
+import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
+import type { SegmentedTabOption } from '@/components/ui/SegmentedTabs.vue'
 import type { Project } from '@/schemas/ledgerSchema'
 import type { SettlementTransfer } from '@/core/settleUpEngine'
 import { isPoolMemberId } from '@/core/poolFund'
@@ -43,6 +48,13 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 const { copyText } = useClipboardShare()
+
+const planModeOptions = computed<SegmentedTabOption<'min_transfers' | 'hub'>[]>(
+  () => [
+    { value: 'min_transfers', label: t('settle.planModeMin') },
+    { value: 'hub', label: t('settle.planModeHub') },
+  ],
+)
 
 function fmtNum(amount: number, currency: string): string {
   return formatCurrencyNumber(amount, currency, locale.value)
@@ -87,7 +99,7 @@ async function copyPaymentInfo(memberId: string) {
 </script>
 
 <template>
-  <section class="space-y-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-[#1C1C1E]">
+  <section class="space-y-3 rounded-2xl bg-[var(--surface-card)] p-4 shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
         <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
@@ -100,10 +112,10 @@ async function copyPaymentInfo(memberId: string) {
       <button
         v-if="!hasPoolBalances"
         type="button"
-        class="inline-flex items-center gap-1 rounded-full bg-teal-500/12 px-2.5 py-1 text-[11px] font-semibold text-teal-700 transition hover:bg-teal-500/20 dark:bg-teal-400/15 dark:text-teal-300"
+        class="touch-hit-expand inline-flex min-h-[32px] items-center gap-1 rounded-full bg-teal-500/12 px-3 py-1 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 dark:bg-teal-400/15 dark:text-teal-300"
         @click="emit('openPoolCollect')"
       >
-        <Wallet class="h-3 w-3" />
+        <Wallet class="h-3.5 w-3.5" />
         <span>{{ t('pool.collectButtonShort') }}</span>
       </button>
     </div>
@@ -111,59 +123,36 @@ async function copyPaymentInfo(memberId: string) {
     <!-- 結算模式切換列：最少轉帳 / 集中收付 ＋ 只看我濾鏡 -->
     <div v-if="effectiveTransfers.length > 0" class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex rounded-xl bg-black/[0.06] p-0.5 text-[11px] font-semibold dark:bg-[#2C2C2E]">
-          <button
-            type="button"
-            class="rounded-lg px-2.5 py-1 transition"
-            :class="
-              transferPlanMode === 'min_transfers'
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-[#3A3A3C] dark:text-white'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-            "
-            @click="emit('update:transferPlanMode', 'min_transfers')"
-          >
-            {{ t('settle.planModeMin') }}
-          </button>
-          <button
-            type="button"
-            class="rounded-lg px-2.5 py-1 transition"
-            :class="
-              transferPlanMode === 'hub'
-                ? 'bg-white text-emerald-700 shadow-sm dark:bg-[#3A3A3C] dark:text-emerald-400'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-            "
-            @click="emit('update:transferPlanMode', 'hub')"
-          >
-            {{ t('settle.planModeHub') }}
-          </button>
-        </div>
+        <SegmentedTabs
+          :model-value="transferPlanMode"
+          :options="planModeOptions"
+          size="sm"
+          :full-width="false"
+          @update:model-value="emit('update:transferPlanMode', $event)"
+        />
 
-        <button
+        <FilterChip
           v-if="myMemberId"
-          type="button"
-          class="rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
-          :class="
-            onlyMyTransfers
-              ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
-              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
-          "
+          :selected="onlyMyTransfers"
+          tone="primary"
+          size="sm"
           @click="emit('update:onlyMyTransfers', !onlyMyTransfers)"
         >
           {{ t('settle.onlyMyTransfersButton') }}
-        </button>
+        </FilterChip>
       </div>
 
       <!-- 集中收付模式窗口選擇 -->
       <div
         v-if="transferPlanMode === 'hub'"
-        class="flex items-center justify-between gap-2 rounded-xl bg-slate-100/80 px-3 py-1.5 text-[11px] dark:bg-[#2C2C2E]"
+        class="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-elevated)] px-3 py-2 text-xs"
       >
         <span class="shrink-0 font-medium text-slate-500 dark:text-slate-400">
           {{ t('settle.hubMemberLabel') }}
         </span>
         <select
           :value="resolvedHubMemberId"
-          class="min-w-0 max-w-[180px] rounded-lg bg-white px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none dark:bg-[#1C1C1E] dark:text-white"
+          class="min-w-0 max-w-[180px] rounded-xl border border-slate-200/80 bg-[var(--surface-card)] px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:border-white/12 dark:text-white"
           @change="
             emit('update:hubMemberId', ($event.target as HTMLSelectElement).value)
           "
@@ -184,7 +173,7 @@ async function copyPaymentInfo(memberId: string) {
 
     <p
       v-else-if="visibleTransfers.length === 0"
-      class="rounded-xl bg-slate-100/80 px-3.5 py-3 text-xs font-medium text-slate-500 dark:bg-[#2C2C2E] dark:text-slate-400"
+      class="rounded-xl bg-[var(--surface-elevated)] px-3.5 py-3 text-xs font-medium text-slate-500 dark:text-slate-400"
     >
       {{ t('settle.noMyTransfers') }}
     </p>
@@ -234,16 +223,17 @@ async function copyPaymentInfo(memberId: string) {
           <button
             v-if="getMemberPaymentInfo(transfer.toMemberId)"
             type="button"
-            class="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-medium text-slate-600 transition hover:text-emerald-600 dark:bg-[#2C2C2E] dark:text-slate-300"
+            class="touch-hit-expand mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-slate-600 transition-colors hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:text-slate-300"
             @click="copyPaymentInfo(transfer.toMemberId)"
           >
-            <Copy class="h-2.5 w-2.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <Copy class="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span class="truncate">{{ getMemberPaymentInfo(transfer.toMemberId) }}</span>
           </button>
         </div>
-        <button
-          type="button"
-          class="shrink-0 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950"
+        <BaseButton
+          variant="primary"
+          size="sm"
+          class="shrink-0"
           @click="
             emit('recordPayment', {
               fromMemberId: transfer.fromMemberId,
@@ -254,7 +244,7 @@ async function copyPaymentInfo(memberId: string) {
           "
         >
           {{ t('settle.recordButton') }}
-        </button>
+        </BaseButton>
       </li>
     </ul>
   </section>

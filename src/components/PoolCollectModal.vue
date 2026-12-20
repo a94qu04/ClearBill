@@ -20,6 +20,7 @@ import type { EntryMode } from '@/components/EntryModeSelector.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import ModalProjectDateHeader from '@/components/shared/ModalProjectDateHeader.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 
 interface Props {
   open: boolean
@@ -480,14 +481,15 @@ async function handleSubmit() {
           </div>
 
           <!-- 分組 3：繳交成員多選區 -->
-          <div class="space-y-2.5 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1C1C1E]">
+          <div class="space-y-2.5 rounded-2xl bg-[var(--surface-card)] p-3.5 shadow-sm">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {{ t('pool.contributorsLabel') }} ({{ selectedContributorIds.length }}/{{ eligibleContributors.length }})
               </span>
-              <button
-                type="button"
-                class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                class="shrink-0 whitespace-nowrap"
                 @click="handleToggleSelectAllContributors"
               >
                 {{
@@ -495,7 +497,7 @@ async function handleSubmit() {
                     ? t('split.quickSelectNone')
                     : t('split.quickSelectAll')
                 }}
-              </button>
+              </BaseButton>
             </div>
 
             <div class="flex flex-wrap gap-1.5">
@@ -503,11 +505,12 @@ async function handleSubmit() {
                 v-for="m in eligibleContributors"
                 :key="m.id"
                 type="button"
-                class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition"
+                :aria-pressed="selectedContributorIds.includes(m.id)"
+                class="touch-hit-expand inline-flex min-h-[32px] max-w-full min-w-0 items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
                 :class="
                   selectedContributorIds.includes(m.id)
                     ? 'bg-teal-600 text-white shadow-sm dark:bg-teal-500 dark:text-slate-950'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#2C2C2E] dark:text-slate-300'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 dark:bg-[var(--surface-elevated)] dark:text-slate-300 dark:hover:bg-[var(--surface-subtle)]'
                 "
                 @click="toggleContributor(m.id)"
               >
@@ -530,7 +533,7 @@ async function handleSubmit() {
           </div>
 
           <!-- 分組 4：備註 -->
-          <div class="rounded-2xl bg-white px-3.5 py-2 shadow-sm dark:bg-[#1C1C1E]">
+          <div class="rounded-2xl bg-[var(--surface-card)] px-3.5 py-2 shadow-sm">
             <input
               v-model="note"
               type="text"
@@ -563,26 +566,30 @@ async function handleSubmit() {
             </strong>
           </div>
           <div class="flex items-center gap-2">
-            <button
+            <BaseButton
               type="submit"
               form="pool-collect-form"
-              :disabled="isSubmitting || totalCollectedPreview <= 0"
-              class="flex-1 rounded-2xl bg-teal-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:opacity-40 dark:bg-teal-500 dark:text-slate-950"
+              variant="primary"
+              size="lg"
+              :loading="isSubmitting"
+              :disabled="totalCollectedPreview <= 0"
+              class="flex-1"
             >
               {{ t('pool.confirmButton') }}
-            </button>
-            <button
+            </BaseButton>
+            <BaseButton
               v-if="editingTx"
-              type="button"
+              variant="danger-soft"
+              size="lg"
               :disabled="isSubmitting"
               :aria-label="t('home.deleteTx')"
               :title="t('home.deleteTx')"
-              class="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-rose-50 px-3.5 py-3 text-xs font-bold text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-950"
+              class="shrink-0 px-3.5 text-xs"
               @click="handleDeleteEditingTx"
             >
               <Trash2 class="h-4 w-4" />
               <span>{{ t('home.deleteTx') }}</span>
-            </button>
+            </BaseButton>
           </div>
         </div>
       </div>

@@ -14,6 +14,10 @@ import type { SettlementRateSource } from '@/core/settlementRateResolver'
 import { formatCurrencyNumber } from '@/core/currency'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import MemberAvatar from '@/components/MemberAvatar.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
+import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
+import type { SegmentedTabOption } from '@/components/ui/SegmentedTabs.vue'
 
 interface Props {
   project: Project
@@ -369,11 +373,19 @@ async function handleRefreshRatesInSettle() {
     emit('toast', t('project.liveRateUnavailableToast'))
   }
 }
+
+const rateModeOptions = computed<
+  SegmentedTabOption<'per_tx' | 'live' | 'custom'>[]
+>(() => [
+  { value: 'per_tx', label: t('rates.modePerTx') },
+  { value: 'live', label: t('rates.modeLive') },
+  { value: 'custom', label: t('rates.modeCustom') },
+])
 </script>
 
 <template>
   <section
-    class="space-y-2.5 rounded-2xl bg-white px-3.5 py-3 shadow-sm dark:bg-[#1C1C1E] sm:p-4"
+    class="space-y-2.5 rounded-2xl bg-[var(--surface-card)] px-3.5 py-3 shadow-sm sm:p-4"
   >
     <!-- 頂端整合標題與控制列：消費結構統計 ＋ 結帳幣別／換算基準 Tooltip／匯率模式 ＋ 一鍵分享 -->
     <div class="relative flex flex-wrap items-center justify-between gap-2">
@@ -394,7 +406,7 @@ async function handleRefreshRatesInSettle() {
             type="button"
             :aria-label="t('rates.currencyGuideToggle')"
             :aria-expanded="isCurrencyGuideVisible"
-            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200/80 hover:text-slate-700 dark:bg-[#2C2C2E] dark:text-slate-400 dark:hover:bg-white/15 dark:hover:text-slate-100"
+            class="touch-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface-elevated)] text-slate-500 transition-colors hover:bg-[var(--surface-subtle)] hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:text-slate-400 dark:hover:text-slate-100"
             :class="isCurrencyGuideVisible ? 'ring-1 ring-emerald-500/40 text-emerald-600 dark:text-emerald-400' : ''"
             @click.stop="currencyGuidePinned = !currencyGuidePinned"
             @focus="currencyGuideHovered = true"
@@ -407,7 +419,7 @@ async function handleRefreshRatesInSettle() {
           <div
             v-if="isCurrencyGuideVisible"
             role="tooltip"
-            class="absolute inset-x-0 top-full z-30 mt-2 space-y-2 rounded-xl border border-slate-200/90 bg-white p-3 text-left text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[#2C2C2E] dark:text-slate-200 sm:left-auto sm:right-0 sm:w-72"
+            class="absolute inset-x-0 top-full z-30 mt-2 space-y-2 rounded-xl border border-slate-200/90 bg-[var(--surface-card)] p-3 text-left text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[var(--surface-elevated)] dark:text-slate-200 sm:left-auto sm:right-0 sm:w-72"
           >
             <div class="space-y-0.5">
               <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
@@ -438,28 +450,29 @@ async function handleRefreshRatesInSettle() {
           </div>
         </div>
 
-        <button
+        <FilterChip
           v-if="foreignCurrenciesInProject.length > 0"
-          type="button"
-          class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-200/80 dark:bg-[#2C2C2E] dark:text-slate-300 dark:hover:bg-white/15"
-          :class="rateSettingsExpanded ? 'ring-1 ring-emerald-500/40 text-emerald-700 dark:text-emerald-300' : ''"
+          :selected="rateSettingsExpanded"
+          tone="accent"
+          size="sm"
           @click="rateSettingsExpanded = !rateSettingsExpanded"
         >
           <span>{{ currentRateModeLabel }}</span>
           <ChevronDown
-            class="h-3 w-3 shrink-0 transition-transform"
+            class="h-3.5 w-3.5 shrink-0 transition-transform"
             :class="rateSettingsExpanded ? 'rotate-180' : ''"
           />
-        </button>
+        </FilterChip>
 
-        <button
-          type="button"
-          class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-2.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 sm:px-3"
+        <BaseButton
+          variant="primary"
+          size="sm"
+          class="shrink-0"
           @click="emit('openShareSheet')"
         >
-          <Share2 class="h-3 w-3" />
+          <Share2 class="h-3.5 w-3.5" />
           <span>{{ t('share.button') }}</span>
-        </button>
+        </BaseButton>
       </div>
     </div>
 
@@ -553,53 +566,23 @@ async function handleRefreshRatesInSettle() {
       class="space-y-2.5 border-t border-slate-100 pt-3 dark:border-white/10"
     >
       <div class="flex items-center justify-between gap-2">
-        <div class="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-black/[0.06] p-1 text-[11px] font-semibold dark:bg-[#2C2C2E]">
-          <button
-            type="button"
-            class="rounded-lg py-1.5 transition"
-            :class="
-              currentRateMode === 'per_tx'
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-[#3A3A3C] dark:text-white'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-            "
-            @click="handleSelectSettleRateMode('per_tx')"
-          >
-            {{ t('rates.modePerTx') }}
-          </button>
-          <button
-            type="button"
-            class="rounded-lg py-1.5 transition"
-            :class="
-              currentRateMode === 'live'
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-[#3A3A3C] dark:text-white'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-            "
-            @click="handleSelectSettleRateMode('live')"
-          >
-            {{ t('rates.modeLive') }}
-          </button>
-          <button
-            type="button"
-            class="rounded-lg py-1.5 transition"
-            :class="
-              currentRateMode === 'custom'
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-[#3A3A3C] dark:text-white'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-            "
-            @click="handleSelectSettleRateMode('custom')"
-          >
-            {{ t('rates.modeCustom') }}
-          </button>
-        </div>
+        <SegmentedTabs
+          :model-value="currentRateMode"
+          :options="rateModeOptions"
+          size="sm"
+          class="flex-1"
+          @update:model-value="handleSelectSettleRateMode"
+        />
 
-        <button
-          type="button"
+        <BaseButton
+          variant="secondary"
+          size="sm"
           :disabled="store.isRefreshingLiveRates"
-          class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-[#2C2C2E] dark:text-slate-300"
+          class="shrink-0"
           @click="handleRefreshRatesInSettle"
         >
           <RefreshCw
-            class="h-3 w-3"
+            class="h-3.5 w-3.5"
             :class="store.isRefreshingLiveRates ? 'animate-spin' : ''"
           />
           <span class="hidden sm:inline">
@@ -609,7 +592,7 @@ async function handleRefreshRatesInSettle() {
                 : t('rates.refreshNow')
             }}
           </span>
-        </button>
+        </BaseButton>
       </div>
 
       <!-- 記帳時匯率模式 -->
@@ -703,7 +686,7 @@ async function handleRefreshRatesInSettle() {
         <div
           v-for="cur in foreignCurrenciesInProject"
           :key="cur"
-          class="flex flex-wrap items-center gap-2 rounded-xl bg-slate-100/80 px-3 py-2 text-xs dark:bg-[#2C2C2E]"
+          class="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--surface-elevated)] px-3 py-2 text-xs"
         >
           <span class="shrink-0 font-semibold text-slate-600 dark:text-slate-300">
             1 {{ cur }} =
@@ -715,7 +698,7 @@ async function handleRefreshRatesInSettle() {
             min="0"
             inputmode="decimal"
             :placeholder="t('rates.needInputShort')"
-            class="min-w-[84px] flex-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-[#1C1C1E] dark:text-white"
+            class="min-h-[36px] min-w-[84px] flex-1 rounded-xl border border-slate-200/80 bg-[var(--surface-card)] px-2.5 py-1 text-xs font-bold tabular-nums text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-white/12 dark:text-white"
             @keyup.enter="handleSaveCustomSettleRates"
           />
           <span class="shrink-0 text-[11px] font-semibold text-slate-500">
@@ -731,21 +714,23 @@ async function handleRefreshRatesInSettle() {
               })
             }}
           </span>
-          <button
-            type="button"
-            class="shrink-0 rounded-lg bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 shadow-sm transition hover:text-emerald-600 dark:bg-[#1C1C1E] dark:text-slate-300"
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            class="shrink-0"
             @click="handleFillLiveToCustomSettleRate(cur)"
           >
             {{ t('rates.useLiveShort') }}
-          </button>
+          </BaseButton>
         </div>
-        <button
-          type="button"
-          class="w-full rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950"
+        <BaseButton
+          variant="primary"
+          size="md"
+          block
           @click="handleSaveCustomSettleRates"
         >
           {{ t('rates.applySettleCustomButton') }}
-        </button>
+        </BaseButton>
       </div>
     </div>
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Loader2, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { RefreshCw, Trash2 } from 'lucide-vue-next'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
 import { useBeforeUnloadGuard, useModalLayer } from '@/composables/useModalLayer'
@@ -679,7 +680,7 @@ async function handleDeleteEditingTx() {
           </div>
 
           <!-- 分組 3：備註 -->
-          <div class="rounded-2xl bg-white px-3.5 py-2 shadow-sm dark:bg-[#1C1C1E]">
+          <div class="rounded-2xl bg-[var(--surface-card)] px-3.5 py-2 shadow-sm">
             <input
               v-model="note"
               type="text"
@@ -703,13 +704,14 @@ async function handleDeleteEditingTx() {
           class="safe-sticky-pb shrink-0 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95"
         >
           <div class="flex items-center gap-2">
-            <button
+            <BaseButton
               type="submit"
               form="settlement-payment-form"
-              :disabled="isSubmitting"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950"
+              variant="primary"
+              size="lg"
+              :loading="isSubmitting"
+              class="flex-1"
             >
-              <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
               <span>
                 {{
                   editingTx
@@ -717,19 +719,20 @@ async function handleDeleteEditingTx() {
                     : t('settle.savePayment')
                 }}
               </span>
-            </button>
-            <button
+            </BaseButton>
+            <BaseButton
               v-if="editingTx"
-              type="button"
+              variant="danger-soft"
+              size="lg"
               :disabled="isSubmitting"
               :aria-label="t('home.deleteTx')"
               :title="t('home.deleteTx')"
-              class="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-rose-50 px-3.5 py-3 text-xs font-bold text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-950"
+              class="shrink-0 px-3.5 text-xs"
               @click="handleDeleteEditingTx"
             >
               <Trash2 class="h-4 w-4" />
               <span>{{ t('home.deleteTx') }}</span>
-            </button>
+            </BaseButton>
           </div>
         </div>
       </div>

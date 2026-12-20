@@ -123,9 +123,9 @@
 | settings/SettingsBackupSection.vue | 152 | 本機儲存量統計、完整／輕量 JSON 備份匯出與合併匯入 | store、ledgerHelpers | SettingsModal |
 | settings/SettingsTrashSection.vue | 396 | 已封存專案管理與最近刪除回收桶（復原、永久刪除、清空） | store、currency、useConfirm、MemberAvatar | SettingsModal |
 | ProjectSettleTab.vue | 505 | 結算頁容器：結算視角、餘額分區、個人對帳明細、還款紀錄與 6 個子元件協調 | store、settleUpEngine、memberLedger、poolFund、txPresentation、useSettleExports、settle/*.vue、CategoryPieChart | ProjectView |
-| settle/SettleRatePanel.vue | 551 | 頂部總支出、結帳幣別切換與三模式結算匯率抽屜 | store、currency | ProjectSettleTab |
-| settle/TransferPlanCard.vue | 259 | 待還款轉帳方案（最少轉帳／集中收付切換、「只看我」、收款複製與記還款） | currency、poolFund、useClipboardShare | ProjectSettleTab |
-| settle/MemberBalanceList.vue | 187 | 成員淨額卡片網格、排序切換與對帳展開插槽 | currency、poolFund、MemberAvatar | ProjectSettleTab |
+| settle/SettleRatePanel.vue | 740 | 頂部總支出、結帳幣別切換與三模式結算匯率抽屜 | store、currency、ui/BaseButton、ui/FilterChip、ui/SegmentedTabs | ProjectSettleTab |
+| settle/TransferPlanCard.vue | 251 | 待還款轉帳方案（最少轉帳／集中收付切換、「只看我」、收款複製與記還款） | currency、poolFund、useClipboardShare、ui/BaseButton、ui/FilterChip、ui/SegmentedTabs | ProjectSettleTab |
+| settle/MemberBalanceList.vue | 212 | 成員淨額卡片網格、排序切換與對帳展開插槽 | currency、poolFund、MemberAvatar、ui/FilterChip | ProjectSettleTab |
 | settle/MemberStatementPanel.vue | 180 | 單一成員個人對帳明細展開面板與對帳單複製 | currency、poolFund、MemberAvatar | ProjectSettleTab |
 | settle/PoolSummaryCard.vue | 143 | 公費袋餘額卡片、批次收公費入口與最近批次撤銷確認 | currency、poolFund、useConfirm | ProjectSettleTab |
 | settle/SettleShareSheet.vue | 138 | Action Sheet 分享與匯出選單（文字、PNG 長圖、Excel） | useModalLayer | ProjectSettleTab |
@@ -155,13 +155,13 @@
 | shared/ModalProjectDateHeader.vue | 186 | 三大記帳／結算彈窗共用頂部標頭（日期膠囊與 4 碼年份限制、標題與首頁專案切換） | ledgerHelpers、EntryModeSelector | ProjectExpenseModal、SettlementPaymentModal、PoolCollectModal |
 | ProjectShareModal.vue | 519 | 共享彈窗容器、Firebase 設定、啟用共享、連線狀態與停止同步 | store、useConfirm、useModalLayer、MemberAvatar、ShareMemberClaimList | App（lazy） |
 | share/ShareMemberClaimList.vue | 233 | 邀請連結複製／分享／輪替與本機成員認領／解除綁定清單 | store、useConfirm、useClipboardShare、realtimeSyncEngine、MemberAvatar | ProjectShareModal |
-| SettlementPaymentModal.vue | 664 | 記錄／編輯還款與跨幣別換算 | store、currency、ledgerHelpers、ModalProjectDateHeader | App |
-| PoolCollectModal.vue | 590 | 公費袋批次收款 | store、ledgerHelpers、ModalProjectDateHeader | App（lazy） |
+| SettlementPaymentModal.vue | 741 | 記錄／編輯還款與跨幣別換算 | store、currency、ledgerHelpers、ModalProjectDateHeader、ui/BaseButton | App |
+| PoolCollectModal.vue | 598 | 公費袋批次收款 | store、ledgerHelpers、ModalProjectDateHeader、ui/BaseButton | App（lazy） |
 | PhotoLightboxModal.vue | 501 | 收據圖片燈箱檢視 | useModalLayer | App（lazy） |
 | JoinSharedProjectModal.vue | 366 | 加入共享專案 | store | App（lazy） |
 | AllProjectsModal.vue | 329 | 全部專案清單 | store | App（lazy） |
 | CategoryPieChart.vue | 307 | 分類圓餅圖 | categoryStats、store | ProjectSettleTab |
-| ui/BaseButton / FilterChip / SegmentedTabs / BaseSwitch / BaseInput | 108/73/72/55/99 | 統一設計規範基礎互動元件（零 Store 依賴；內建 `rounded-xl`、`focus-visible:ring`、停用態與手機 44px 隱形觸控擴展） | lucide-vue-next | ConfirmDialog、SyncDeletionGuardModal、ProjectView、SettingsModal、TxFilterBar、ExpenseCategoryPicker、ProjectExpenseModal、QuickSplitPanel（分批推廣中） |
+| ui/BaseButton / FilterChip / SegmentedTabs / BaseSwitch / BaseInput | 108/73/72/55/99 | 統一設計規範基礎互動元件（零 Store 依賴；內建 `rounded-xl`、`focus-visible:ring`、停用態與手機 44px 隱形觸控擴展） | lucide-vue-next | ConfirmDialog、SyncDeletionGuardModal、ProjectView、SettingsModal、TxFilterBar、ExpenseCategoryPicker、ProjectExpenseModal、QuickSplitPanel、SettleRatePanel、TransferPlanCard、MemberBalanceList、SettlementPaymentModal、PoolCollectModal（分批推廣中） |
 | SwipeableTxRow / SyncDeletionGuardModal / CurrencyQuickAddPicker / ConfirmDialog / CategoryIconBadge / MemberAvatar | 297/156/122/84/67/59 | 小型通用 UI 元件 | — | 各視圖與彈窗 |
 
 ## 3. 核心業務資料流

@@ -6,6 +6,7 @@ import type { MemberNetBalance } from '@/core/settleUpEngine'
 import { isPoolMemberId } from '@/core/poolFund'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
 
 export interface MemberBalanceRow {
   balance: MemberNetBalance
@@ -49,15 +50,16 @@ function getMemberColor(memberId: string): string {
 </script>
 
 <template>
-  <section class="rounded-2xl bg-white p-4 shadow-sm dark:bg-[#1C1C1E]">
+  <section class="rounded-2xl bg-[var(--surface-card)] p-4 shadow-sm">
     <div class="mb-3 flex items-center justify-between gap-2">
       <h3 class="text-sm font-bold text-slate-900 dark:text-white">
         {{ t('settle.balancesTitle') }}
       </h3>
-      <button
+      <FilterChip
         v-if="memberBalanceRows.length >= 5"
-        type="button"
-        class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:text-emerald-600 dark:bg-[#2C2C2E] dark:text-slate-300"
+        :selected="memberSortMode === 'net_desc'"
+        tone="accent"
+        size="sm"
         @click="
           emit(
             'update:memberSortMode',
@@ -65,13 +67,13 @@ function getMemberColor(memberId: string): string {
           )
         "
       >
-        <ArrowUpDown class="h-3 w-3" />
+        <ArrowUpDown class="h-3.5 w-3.5" />
         <span>{{
           memberSortMode === 'project'
             ? t('settle.sortByMemberOrder')
             : t('settle.sortByNetAmount')
         }}</span>
-      </button>
+      </FilterChip>
     </div>
 
     <!-- 整合：公費餘額置於最上面一格 -->
@@ -86,11 +88,11 @@ function getMemberColor(memberId: string): string {
       >
         <button
           type="button"
-          class="overflow-hidden rounded-2xl p-3 text-left transition active:scale-[0.99]"
+          class="overflow-hidden rounded-2xl p-3 text-left transition-colors duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
           :class="
             selectedMemberDetailId === bal.memberId
               ? 'bg-emerald-500/10 ring-2 ring-emerald-500/60 dark:bg-emerald-500/15'
-              : 'bg-[#F2F2F7]/75 hover:bg-[#F2F2F7] dark:bg-[#2C2C2E]/70 dark:hover:bg-[#2C2C2E]'
+              : 'bg-[var(--surface-elevated)]/80 hover:bg-[var(--surface-elevated)]'
           "
           @click="emit('toggleMemberDetail', bal.memberId)"
         >
