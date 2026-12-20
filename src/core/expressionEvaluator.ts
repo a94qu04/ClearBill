@@ -245,5 +245,8 @@ export function evaluateAmountExpression(
   const safeDecimals = Math.max(0, Math.min(4, Math.floor(decimals)))
   const factor = 10 ** safeDecimals
   const rounded = Math.round(rawResult * factor) / factor
+  if (!Number.isFinite(rounded) || rounded > 1e15) {
+    return null
+  }
   return Object.is(rounded, -0) ? 0 : rounded
 }

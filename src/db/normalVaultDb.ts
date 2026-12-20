@@ -54,6 +54,24 @@ export async function saveTransactionToNormalVault(
   return validated
 }
 
+/**
+ * 在單一 IndexedDB 讀寫交易中原子提交 projects 與 transactions 的多筆寫入，
+ * 任一步驟失敗（含 QuotaExceededError）時自動回滾避免本機資料庫半殘。
+ */
+export async function runNormalVaultWriteTransaction<T>(
+  work: () => Promise<T>,
+): Promise<T> {
+  if (typeof normalVaultDb.transaction === 'function') {
+    return normalVaultDb.transaction(
+      'rw',
+      normalVaultDb.projects,
+      normalVaultDb.transactions,
+      work,
+    )
+  }
+  return work()
+}
+
 export interface SyncOutboxRemoveEntry {
   key: string
   /** 本次推送實際送出的版本時間戳；僅當目前 Outbox 內 updatedAt <= pushedUpdatedAt 才刪除 */

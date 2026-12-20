@@ -150,12 +150,39 @@ export function matchesDateQuery(isoDate: string, rawQuery: string): boolean {
 
 /** 清理檔名中的不安全字元（供匯出 JSON / CSV 使用） */
 export function sanitizeExportFilename(name: string): string {
-  const cleaned = name
-    .trim()
-    .replace(/[\\/:*?"<>|]/g, '_')
-    .replace(/\s+/g, '-')
-    .slice(0, 48)
+  const cleaned = truncateUtf16Safely(
+    name
+      .trim()
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\s+/g, '-'),
+    48,
+  )
   return cleaned || 'clearbill-project'
+}
+
+/**
+ * 依字形叢集（Grapheme Cluster）安全截斷字串，確保結果 UTF-16 長度不超過 maxCodeUnits，
+ * 避免將複合 Emoji（如 👨‍👩‍👧‍👦）或代理對（Surrogate Pair）從中間劈斷產生破圖亂碼。
+ */
+export function truncateUtf16Safely(text: string, maxCodeUnits: number): string {
+  if (!text || maxCodeUnits <= 0) return ''
+  if (text.length <= maxCodeUnits) return text
+  const graphemes = splitGraphemes(text)
+  let out = ''
+  for (const g of graphemes) {
+    if (out.length + g.length > maxCodeUnits) break
+    out += g
+  }
+  return out
+}
+
+/**
+ * 匯率精準度正規化：極小匯率（< 0.01，如 VND→USD）採 6 位有效數字避免 .toFixed(6) 歸零，
+ * 一般匯率則保留至小數點後 6 位。
+ */
+export function roundExchangeRatePrecision(raw: number): number {
+  if (!Number.isFinite(raw) || raw <= 0) return Number.NaN
+  return raw < 0.01 ? Number(raw.toPrecision(6)) : Number(raw.toFixed(6))
 }
 
 /**
@@ -197,7 +224,10 @@ export function normalizeAvatarText(raw?: string | null): string | undefined {
   if (!raw) return undefined
   const trimmed = raw.trim()
   if (!trimmed) return undefined
-  const normalized = splitGraphemes(trimmed).slice(0, 2).join('').slice(0, 16)
+  const normalized = truncateUtf16Safely(
+    splitGraphemes(trimmed).slice(0, 2).join(''),
+    16,
+  )
   return normalized || undefined
 }
 

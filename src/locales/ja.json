@@ -35,6 +35,8 @@
     "categoryAddedToast": "カテゴリを追加しました",
     "categoryUpdatedToast": "カテゴリを更新しました",
     "categoryDeletedToast": "カテゴリを削除しました",
+    "deleteCategoryConfirm": "カテゴリ「{name}」を削除しますか？",
+    "deleteCategoryInUseConfirm": "カテゴリ「{name}」は {count} 件の記録で使用中です。削除すると「その他」として表示されます。続行しますか？",
     "categoryMinOneError": "カテゴリは最低1件必要です。",
     "categoriesResetToast": "既定カテゴリを復元しました",
     "categoryColorLabel": "背景色",

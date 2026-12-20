@@ -438,7 +438,11 @@ function applyMemberSelection(targetIds: Set<string>) {
   for (const m of props.members) {
     const st = memberStateMap[m.id]
     if (!st) continue
-    st.isIncludedInRemainder = targetIds.has(m.id)
+    const included = targetIds.has(m.id)
+    st.isIncludedInRemainder = included
+    if (!included) {
+      st.customAmount = null
+    }
   }
 }
 

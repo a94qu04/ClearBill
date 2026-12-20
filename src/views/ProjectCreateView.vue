@@ -17,6 +17,7 @@ import ProjectDefaultSplitEditor, {
   type DefaultSplitMemberItem,
 } from '@/components/ProjectDefaultSplitEditor.vue'
 import { askConfirm } from '@/composables/useConfirm'
+import { useBeforeUnloadGuard } from '@/composables/useModalLayer'
 import {
   getHumanMembers,
   getProjectCardStyle,
@@ -170,6 +171,8 @@ const isDirty = computed(() => {
   return captureSnapshot() !== createProjectInitialSnapshot.value
 })
 
+useBeforeUnloadGuard(isDirty)
+
 async function confirmLeaveIfDirty(): Promise<boolean> {
   if (!isDirty.value) return true
   return askConfirm({
@@ -314,7 +317,7 @@ async function handleCreateProject() {
   if (projectDefaultSplitMode.value === 'weight') {
     const weights = members.map((_, idx) => {
       const val = Number(defaultWeightsMap.value[String(idx)] ?? 0)
-      return Number.isFinite(val) && val >= 0 ? val : 0
+      return Number.isFinite(val) && val >= 0 ? Math.min(1_000_000, val) : 0
     })
     const totalW = weights.reduce((acc, w) => acc + w, 0)
     if (totalW <= 0) {
@@ -383,6 +386,7 @@ defineExpose({
           <input
             v-model="projectName"
             type="text"
+            maxlength="100"
             autofocus
             :placeholder="t('project.namePlaceholder')"
             class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
@@ -523,6 +527,7 @@ defineExpose({
               <input
                 v-model="newProjectMemberInput"
                 type="text"
+                maxlength="50"
                 :placeholder="t('project.memberChipPlaceholder')"
                 class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 @keydown="handleMemberInputKeydown"

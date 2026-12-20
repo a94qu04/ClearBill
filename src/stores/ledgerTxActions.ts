@@ -234,12 +234,16 @@ export function createLedgerTxActions(ctx: LedgerTxActionsContext) {
     assertSplitInvariant(tx)
     const saved = await saveTransactionToNormalVault(tx)
     ctx.transactions.value = [saved, ...ctx.transactions.value]
-    await ctx.enqueueAndFlushProjectChange(
-      saved.projectId,
-      'transaction',
-      saved.id,
-      saved.updatedAt,
-    )
+    try {
+      await ctx.enqueueAndFlushProjectChange(
+        saved.projectId,
+        'transaction',
+        saved.id,
+        saved.updatedAt,
+      )
+    } catch (err) {
+      console.warn('[ClearBill] 交易已儲存至本機，但寫入即時同步佇列失敗', err)
+    }
     ctx.markGoogleDriveDirty()
     return saved
   }
@@ -340,12 +344,16 @@ export function createLedgerTxActions(ctx: LedgerTxActionsContext) {
     ctx.transactions.value = ctx.transactions.value.map((tx) =>
       tx.id === id ? saved : tx,
     )
-    await ctx.enqueueAndFlushProjectChange(
-      saved.projectId,
-      'transaction',
-      saved.id,
-      saved.updatedAt,
-    )
+    try {
+      await ctx.enqueueAndFlushProjectChange(
+        saved.projectId,
+        'transaction',
+        saved.id,
+        saved.updatedAt,
+      )
+    } catch (err) {
+      console.warn('[ClearBill] 交易修改已儲存至本機，但寫入即時同步佇列失敗', err)
+    }
     ctx.markGoogleDriveDirty()
     return saved
   }

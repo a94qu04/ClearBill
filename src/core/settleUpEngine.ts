@@ -1,5 +1,6 @@
 import { CurrencyCodeSchema, type Transaction } from '@/schemas/ledgerSchema'
 import { fromMinorUnits, toMinorUnits } from '@/core/currency'
+import { roundExchangeRatePrecision } from '@/core/ledgerHelpers'
 import { computeTxLedgerBreakdown } from '@/core/memberLedger'
 import { validateSplitInvariant } from '@/core/splitInvariant'
 
@@ -226,7 +227,9 @@ export function applySettlementRatesToTransactions(
       if (validBaseToTarget !== null) {
         const originalToBase =
           txCur === projBase ? 1 : tx.exchangeRateToBase > 0 ? tx.exchangeRateToBase : 1
-        const convertedRate = Number((originalToBase * validBaseToTarget).toFixed(6))
+        const convertedRate = roundExchangeRatePrecision(
+          originalToBase * validBaseToTarget,
+        )
         if (Number.isFinite(convertedRate) && convertedRate > 0) {
           return {
             ...tx,

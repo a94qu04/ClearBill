@@ -10,7 +10,7 @@ import {
 } from 'lucide-vue-next'
 import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
-import { useModalLayer } from '@/composables/useModalLayer'
+import { useBeforeUnloadGuard, useModalLayer } from '@/composables/useModalLayer'
 import {
   formatCurrencyAmount,
   fromMinorUnits,
@@ -423,7 +423,10 @@ const isDirty = computed(() => {
   return false
 })
 
+useBeforeUnloadGuard(isDirty)
+
 async function requestClose() {
+  if (isSubmitting.value) return
   if (isDirty.value) {
     const confirmed = await askConfirm({
       title: t('project.discardChangesTitle'),
@@ -680,6 +683,7 @@ function applyProjectSwitchPreservingDraft() {
   )
   exchangeRate.value = resolved.rate
   exchangeRateSource.value = resolved.source
+  ratePanelExpanded.value = resolved.source === 'missing'
   splitDraftPreview.value = null
   splitPreset.value = cloneSplitConfig(
     store.getProjectLastSplitConfig(props.project.id) ?? undefined,
@@ -734,10 +738,20 @@ useModalLayer(
   dialogRef,
 )
 
-function handleEntryModeSelect(mode: EntryMode) {
+async function handleEntryModeSelect(mode: EntryMode) {
   if (mode === 'expense' || mode === 'refund') {
     txType.value = mode
     return
+  }
+  if (isSubmitting.value) return
+  if (isDirty.value) {
+    const confirmed = await askConfirm({
+      title: t('project.discardChangesTitle'),
+      message: t('project.discardChangesMessage'),
+      confirmText: t('project.discardButton'),
+      tone: 'danger',
+    })
+    if (!confirmed) return
   }
   emit('switchEntryMode', mode)
 }
@@ -832,7 +846,10 @@ async function handleSubmit(continueAdding = false) {
   }
 
   const rate = needsExchangeRate.value ? (exchangeRate.value ?? 0) : 1
-  if (needsExchangeRate.value && rate <= 0) {
+  if (
+    needsExchangeRate.value &&
+    (!Number.isFinite(rate) || rate <= 0 || rate > 1e9)
+  ) {
     showValidationError(t('validation.exchangeRateRequired'))
     return
   }
@@ -886,11 +903,11 @@ async function handleSubmit(continueAdding = false) {
       }
     }
 
-    store.rememberLastExpenseProject(props.project.id)
-    store.rememberProjectLastCurrency(props.project.id, currency.value)
-    store.rememberProjectLastSplitConfig(props.project.id, splitConfig.value)
+    store.rememberLastExpenseProject(currentProject.id)
+    store.rememberProjectLastCurrency(currentProject.id, currency.value)
+    store.rememberProjectLastSplitConfig(currentProject.id, splitConfig.value)
     if (needsExchangeRate.value && rate > 0) {
-      store.rememberExchangeRate(currency.value, props.project.baseCurrency, rate)
+      store.rememberExchangeRate(currency.value, currentProject.baseCurrency, rate)
     }
     if (props.editingTx) {
       await store.updateTransaction(props.editingTx.id, payload)
@@ -909,7 +926,7 @@ async function handleSubmit(continueAdding = false) {
       receiptImages.value = []
       splitDraftPreview.value = null
       splitPreset.value = cloneSplitConfig(
-        store.getProjectLastSplitConfig(props.project.id) ?? undefined,
+        store.getProjectLastSplitConfig(currentProject.id) ?? undefined,
       )
       formSessionId += 1
       snapshotReady.value = false
@@ -951,7 +968,7 @@ async function handleSubmit(continueAdding = false) {
         @click.self="requestClose"
       >
         <div
-          class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-[#0D0D0F] sm:rounded-3xl"
+          class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-[#0D0D0F] sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl"
         >
           <ModalProjectDateHeader
             v-model:date="date"
@@ -1026,6 +1043,7 @@ async function handleSubmit(continueAdding = false) {
                 <input
                   v-model="note"
                   type="text"
+                  maxlength="1000"
                   :placeholder="
                     txType === 'refund'
                       ? t('project.refundTitlePlaceholder')
@@ -1209,13 +1227,13 @@ async function handleSubmit(continueAdding = false) {
 
           <!-- Sticky 固定底部儲存按鈕列 -->
           <div
-            class="safe-sticky-pb shrink-0 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95 sm:pb-3"
+            class="safe-sticky-pb shrink-0 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95"
           >
             <div class="flex items-center gap-2">
               <button
                 v-if="!editingTx"
                 type="button"
-                :disabled="isSubmitting"
+                :disabled="isSubmitting || isCompressingImages"
                 class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-slate-100 px-3.5 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#2C2C2E] dark:text-slate-200"
                 :class="!splitValid || (amount ?? 0) <= 0 ? 'opacity-65' : ''"
                 @click="handleSubmit(true)"
@@ -1226,7 +1244,7 @@ async function handleSubmit(continueAdding = false) {
               <button
                 type="submit"
                 form="project-expense-form"
-                :disabled="isSubmitting"
+                :disabled="isSubmitting || isCompressingImages"
                 class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950"
                 :class="!splitValid || (amount ?? 0) <= 0 ? 'opacity-70' : ''"
               >

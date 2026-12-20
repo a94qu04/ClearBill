@@ -879,12 +879,33 @@ describe('applySettlementRatesToTransactions - 結算匯率套用與無效匯率
     expect(settle.totalProjectExpense).toBe(3100) // 1000 + 2100
   })
 
-  it('跨幣換算後匯率因極小值四捨五入歸 0 時，亦視為無效匯率並標記或拋錯', () => {
+  it('跨幣換算遇極小匯率應保留有效位數不誤歸 0，僅於真實下溢為 0 時視為無效並標記或拋錯', () => {
     const tinyTx = createExpenseTx({
       id: '50000000-0000-4000-8000-000000000030',
       amount: 1000,
       currency: 'VND',
-      exchangeRateToBase: 0.0001,
+      exchangeRateToBase: 0.00125,
+      splitConfig: {
+        payerId: 'alice',
+        mode: 'equal',
+        shares: [{ memberId: 'alice', finalAmount: 1000 }],
+      },
+    })
+
+    const preserved = applySettlementRatesToTransactions(
+      [tinyTx],
+      'USD',
+      undefined,
+      'TWD',
+      0.031,
+    )
+    expect(preserved[0].exchangeRateToBase).toBeCloseTo(0.00003875, 10)
+
+    const underflowTx = createExpenseTx({
+      id: '50000000-0000-4000-8000-000000000031',
+      amount: 1000,
+      currency: 'VND',
+      exchangeRateToBase: 1e-200,
       splitConfig: {
         payerId: 'alice',
         mode: 'equal',
@@ -893,14 +914,14 @@ describe('applySettlementRatesToTransactions - 結算匯率套用與無效匯率
     })
 
     const missing: MissingSettlementRateInfo[] = []
-    applySettlementRatesToTransactions([tinyTx], 'USD', undefined, 'TWD', 0.0001, {
+    applySettlementRatesToTransactions([underflowTx], 'USD', undefined, 'TWD', 1e-200, {
       onMissingRate: (info) => missing.push(info),
     })
     expect(missing).toHaveLength(1)
     expect(missing[0].sourceCurrency).toBe('VND')
 
     expect(() =>
-      applySettlementRatesToTransactions([tinyTx], 'USD', undefined, 'TWD', 0.0001, {
+      applySettlementRatesToTransactions([underflowTx], 'USD', undefined, 'TWD', 1e-200, {
         strict: true,
       }),
     ).toThrow(/ERR_SETTLEMENT_RATE_INVALID/)

@@ -524,22 +524,31 @@ function openPoolCollectModal() {
 }
 
 async function handleDeleteTransaction(id: string) {
-  await store.softDeleteTransaction(id)
-  showToast(t('trash.deletedUndoToast'), id)
+  try {
+    await store.softDeleteTransaction(id)
+    showToast(t('trash.deletedUndoToast'), id)
+  } catch {
+    showToast(t('home.saveFailed'))
+  }
 }
 
 async function handleDeleteTransactionsBatch(ids: string[]) {
-  const deletedIds = await store.softDeleteTransactionsBatch(ids)
-  if (deletedIds.length === 0) return
-  undoDeletedTxIds.value = Array.from(
-    new Set([...undoDeletedTxIds.value, ...deletedIds]),
-  )
-  toastMessage.value = t('pool.batchUndoneToast', { count: deletedIds.length })
-  if (toastTimer) clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => {
-    toastMessage.value = ''
-    undoDeletedTxIds.value = []
-  }, 6000)
+  try {
+    const deletedIds = await store.softDeleteTransactionsBatch(ids)
+    if (deletedIds.length === 0) return
+    if (undoClearTimer) clearTimeout(undoClearTimer)
+    undoDeletedTxIds.value = Array.from(
+      new Set([...undoDeletedTxIds.value, ...deletedIds]),
+    )
+    toastMessage.value = t('pool.batchUndoneToast', { count: deletedIds.length })
+    if (toastTimer) clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => {
+      toastMessage.value = ''
+      undoDeletedTxIds.value = []
+    }, 6000)
+  } catch {
+    showToast(t('home.saveFailed'))
+  }
 }
 
 async function handleUndoDelete() {
@@ -548,12 +557,17 @@ async function handleUndoDelete() {
   undoDeletedTxIds.value = []
   let restoredCount = 0
   let lastProjectId: string | undefined
-  for (const id of targetIds) {
-    const res = await store.restoreTransaction(id)
-    if (res.ok) {
-      restoredCount += 1
-      if (res.projectId) lastProjectId = res.projectId
+  try {
+    for (const id of targetIds) {
+      const res = await store.restoreTransaction(id)
+      if (res.ok) {
+        restoredCount += 1
+        if (res.projectId) lastProjectId = res.projectId
+      }
     }
+  } catch {
+    showToast(t('home.saveFailed'))
+    return
   }
   if (restoredCount > 0) {
     if (lastProjectId) {
@@ -653,8 +667,53 @@ watch(activeView, (nextView, prevView) => {
   }
 })
 
-function handleBrowserPopState() {
+async function handleBrowserPopState() {
+  // 若目前有開啟中的彈窗，優先關閉彈窗並補回歷史狀態，避免背景切回首頁卻殘留懸浮彈窗
+  const hasAnyOpenModal =
+    previewPhotos.value.length > 0 ||
+    projExpenseSheetOpen.value ||
+    settleSheetOpen.value ||
+    poolCollectModalOpen.value ||
+    projectSettingsModalOpen.value ||
+    shareModalOpen.value ||
+    settingsOpen.value ||
+    allProjectsSheetOpen.value ||
+    Boolean(pendingJoinInvite.value)
+  if (hasAnyOpenModal) {
+    if (previewPhotos.value.length > 0) closePhotoLightbox()
+    else if (projExpenseSheetOpen.value) projExpenseSheetOpen.value = false
+    else if (settleSheetOpen.value) settleSheetOpen.value = false
+    else if (poolCollectModalOpen.value) poolCollectModalOpen.value = false
+    else if (projectSettingsModalOpen.value) projectSettingsModalOpen.value = false
+    else if (shareModalOpen.value) shareModalOpen.value = false
+    else if (settingsOpen.value) settingsOpen.value = false
+    else if (allProjectsSheetOpen.value) allProjectsSheetOpen.value = false
+    else if (pendingJoinInvite.value) pendingJoinInvite.value = null
+    if (activeView.value !== 'home' && typeof window !== 'undefined') {
+      try {
+        window.history.pushState({ clearbillView: activeView.value }, '')
+      } catch {
+        // 忽略受限環境
+      }
+    }
+    return
+  }
+
   if (activeView.value === 'home') return
+  if (activeView.value === 'project_create') {
+    const canLeave =
+      (await projectCreateViewRef.value?.confirmLeaveIfDirty()) ?? true
+    if (!canLeave) {
+      if (typeof window !== 'undefined') {
+        try {
+          window.history.pushState({ clearbillView: 'project_create' }, '')
+        } catch {
+          // 忽略受限環境
+        }
+      }
+      return
+    }
+  }
   isSyncingFromPopstate = true
   activeView.value = 'home'
   projectTab.value = 'expenses'

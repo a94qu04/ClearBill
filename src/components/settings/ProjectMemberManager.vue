@@ -55,6 +55,7 @@ const { t } = useI18n()
 const store = useLedgerStore()
 
 const newMemberName = ref('')
+const isBusy = ref(false)
 const openMemberMenuId = ref<string | null>(null)
 const editingMemberId = ref<string | null>(null)
 const editingMemberName = ref('')
@@ -165,12 +166,14 @@ function handleCommitEditWeight(memberId: string, inputEl: HTMLInputElement) {
 }
 
 async function handleAddMember() {
+  if (isBusy.value) return
   const name = newMemberName.value.trim()
   if (!name) return
   if (store.hasDuplicateMemberName(props.project.id, name)) {
     emit('toast', t('validation.duplicateMemberName', { name }))
     return
   }
+  isBusy.value = true
   try {
     const updated = await store.addProjectMember(props.project.id, name)
     if (updated) {
@@ -179,6 +182,8 @@ async function handleAddMember() {
     }
   } catch {
     emit('toast', t('home.saveFailed'))
+  } finally {
+    isBusy.value = false
   }
 }
 
@@ -271,7 +276,7 @@ function handleApplyMyProfileToEditingMember(member: ProjectMember) {
 }
 
 async function handleSaveMemberEdit() {
-  if (!editingMemberId.value) return
+  if (isBusy.value || !editingMemberId.value) return
   const trimmed = editingMemberName.value.trim()
   if (!trimmed) return
   if (
@@ -280,24 +285,31 @@ async function handleSaveMemberEdit() {
     emit('toast', t('validation.duplicateMemberName', { name: trimmed }))
     return
   }
-  const updated = await store.updateProjectMember(
-    props.project.id,
-    editingMemberId.value,
-    {
-      name: trimmed,
-      avatarColor: editingMemberColor.value,
-      avatarText: editingMemberAvatarText.value.trim() || null,
-      avatarImage: editingMemberAvatarImage.value ?? null,
-      paymentInfo: editingMemberPaymentInfo.value.trim() || null,
-    },
-  )
-  if (!updated) {
+  isBusy.value = true
+  try {
+    const updated = await store.updateProjectMember(
+      props.project.id,
+      editingMemberId.value,
+      {
+        name: trimmed,
+        avatarColor: editingMemberColor.value,
+        avatarText: editingMemberAvatarText.value.trim() || null,
+        avatarImage: editingMemberAvatarImage.value ?? null,
+        paymentInfo: editingMemberPaymentInfo.value.trim() || null,
+      },
+    )
+    if (!updated) {
+      emit('toast', t('home.saveFailed'))
+      return
+    }
+    editingMemberId.value = null
+    isMemberColorPickerOpen.value = false
+    emit('toast', t('project.memberUpdatedToast'))
+  } catch {
     emit('toast', t('home.saveFailed'))
-    return
+  } finally {
+    isBusy.value = false
   }
-  editingMemberId.value = null
-  isMemberColorPickerOpen.value = false
-  emit('toast', t('project.memberUpdatedToast'))
 }
 
 async function handleRemoveMember(member: ProjectMember) {
@@ -451,12 +463,14 @@ async function handleRemoveMember(member: ProjectMember) {
             <input
               v-model="editingMemberName"
               type="text"
+              maxlength="50"
               class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               @keyup.enter="handleSaveMemberEdit"
             />
             <button
               type="button"
-              class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
+              :disabled="isBusy || !editingMemberName.trim()"
+              class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
               @click="handleSaveMemberEdit"
             >
               {{ t('daily.saveButton') }}
@@ -692,15 +706,19 @@ async function handleRemoveMember(member: ProjectMember) {
                 :value="defaultWeights[member.id] ?? 0"
                 type="number"
                 min="0"
+                max="1000000"
                 step="0.5"
                 inputmode="decimal"
                 class="w-11 bg-white py-1 text-center text-xs font-bold tabular-nums text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white"
                 @input="
                   emit('updateWeight', {
                     key: member.id,
-                    value: Math.max(
-                      0,
-                      parseSplitNumber(($event.target as HTMLInputElement).value) ?? 0,
+                    value: Math.min(
+                      1_000_000,
+                      Math.max(
+                        0,
+                        parseSplitNumber(($event.target as HTMLInputElement).value) ?? 0,
+                      ),
                     ),
                   })
                 "
@@ -844,13 +862,14 @@ async function handleRemoveMember(member: ProjectMember) {
       <input
         v-model="newMemberName"
         type="text"
+        maxlength="50"
         :placeholder="t('project.addMemberPlaceholder')"
         class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
         @keyup.enter="handleAddMember"
       />
       <button
         type="button"
-        :disabled="!newMemberName.trim()"
+        :disabled="isBusy || !newMemberName.trim()"
         class="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-40 dark:bg-emerald-500 dark:text-slate-950"
         @click="handleAddMember"
       >

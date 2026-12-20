@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Archive, ArchiveRestore, Trash2, Undo2 } from 'lucide-vue-next'
 import MemberAvatar from '@/components/MemberAvatar.vue'
@@ -48,11 +48,20 @@ function getHumanMembers(proj: {
   return humans.length > 0 ? humans : proj.members
 }
 
+// 已封存專案與回收桶操作防連點鎖
+const isBusy = ref(false)
+
 // 已封存專案管理
 async function handleUnarchiveProject(projectId: string) {
-  const updated = await store.toggleArchiveProject(projectId)
-  if (updated) {
-    emit('toast', t('project.unarchivedToast', { name: updated.name }))
+  if (isBusy.value) return
+  isBusy.value = true
+  try {
+    const updated = await store.toggleArchiveProject(projectId)
+    if (updated) {
+      emit('toast', t('project.unarchivedToast', { name: updated.name }))
+    }
+  } finally {
+    isBusy.value = false
   }
 }
 
@@ -63,21 +72,28 @@ function handleOpenArchivedProject(projectId: string) {
 
 // 回收桶復原與一鍵清空
 async function handleRestoreProject(projectId: string) {
-  const res = await store.restoreProject(projectId)
-  if (res.ok) {
-    emit(
-      'toast',
-      t('trash.projectRestoredToast', {
-        name: res.projectName ?? '',
-        count: res.restoredTxCount,
-      }),
-    )
-    emit('restored', projectId)
-    emit('close')
+  if (isBusy.value) return
+  isBusy.value = true
+  try {
+    const res = await store.restoreProject(projectId)
+    if (res.ok) {
+      emit(
+        'toast',
+        t('trash.projectRestoredToast', {
+          name: res.projectName ?? '',
+          count: res.restoredTxCount,
+        }),
+      )
+      emit('restored', projectId)
+      emit('close')
+    }
+  } finally {
+    isBusy.value = false
   }
 }
 
 async function handlePermanentDeleteProject(projectId: string, name: string) {
+  if (isBusy.value) return
   const confirmed = await askConfirm({
     title: t('trash.deleteForever'),
     message: t('trash.permanentDeleteProjectConfirm', { name }),
@@ -85,19 +101,31 @@ async function handlePermanentDeleteProject(projectId: string, name: string) {
     tone: 'danger',
   })
   if (!confirmed) return
-  await store.permanentlyDeleteProject(projectId)
-  emit('toast', t('trash.permanentlyDeletedToast'))
+  isBusy.value = true
+  try {
+    await store.permanentlyDeleteProject(projectId)
+    emit('toast', t('trash.permanentlyDeletedToast'))
+  } finally {
+    isBusy.value = false
+  }
 }
 
 async function handleRestoreTx(id: string) {
-  const res = await store.restoreTransaction(id)
-  if (res.ok) {
-    emit('toast', t('trash.restoredToast'))
-    emit('restored', res.projectId)
+  if (isBusy.value) return
+  isBusy.value = true
+  try {
+    const res = await store.restoreTransaction(id)
+    if (res.ok) {
+      emit('toast', t('trash.restoredToast'))
+      emit('restored', res.projectId)
+    }
+  } finally {
+    isBusy.value = false
   }
 }
 
 async function handlePermanentDeleteTx(id: string) {
+  if (isBusy.value) return
   const confirmed = await askConfirm({
     title: t('trash.deleteForever'),
     message: t('trash.emptyAllConfirm', { count: 1 }),
@@ -105,11 +133,17 @@ async function handlePermanentDeleteTx(id: string) {
     tone: 'danger',
   })
   if (!confirmed) return
-  await store.permanentlyDeleteTransaction(id)
-  emit('toast', t('trash.permanentlyDeletedToast'))
+  isBusy.value = true
+  try {
+    await store.permanentlyDeleteTransaction(id)
+    emit('toast', t('trash.permanentlyDeletedToast'))
+  } finally {
+    isBusy.value = false
+  }
 }
 
 async function handleEmptyTrash() {
+  if (isBusy.value) return
   const count = totalTrashCount.value
   if (count === 0) return
   const confirmed = await askConfirm({
@@ -119,9 +153,14 @@ async function handleEmptyTrash() {
     tone: 'danger',
   })
   if (!confirmed) return
-  const removed = await store.emptyTrash()
-  if (removed > 0) {
-    emit('toast', t('trash.emptiedToast', { count: removed }))
+  isBusy.value = true
+  try {
+    const removed = await store.emptyTrash()
+    if (removed > 0) {
+      emit('toast', t('trash.emptiedToast', { count: removed }))
+    }
+  } finally {
+    isBusy.value = false
   }
 }
 </script>
@@ -199,7 +238,8 @@ async function handleEmptyTrash() {
           </button>
           <button
             type="button"
-            class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300"
+            :disabled="isBusy"
+            class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300"
             @click="handleUnarchiveProject(proj.id)"
           >
             <ArchiveRestore class="h-3.5 w-3.5" />
@@ -229,7 +269,8 @@ async function handleEmptyTrash() {
         <button
           v-if="totalTrashCount > 0"
           type="button"
-          class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600 transition hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+          :disabled="isBusy"
+          class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600 transition hover:bg-rose-100 disabled:opacity-50 dark:bg-rose-950/60 dark:text-rose-300"
           @click="handleEmptyTrash"
         >
           <Trash2 class="h-3 w-3" />
@@ -278,7 +319,8 @@ async function handleEmptyTrash() {
               <div class="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300"
+                  :disabled="isBusy"
+                  class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300"
                   @click="handleRestoreProject(proj.id)"
                 >
                   <Undo2 class="h-3.5 w-3.5" />
@@ -286,8 +328,9 @@ async function handleEmptyTrash() {
                 </button>
                 <button
                   type="button"
+                  :disabled="isBusy"
                   :title="t('trash.deleteForever')"
-                  class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                  class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/60"
                   @click="handlePermanentDeleteProject(proj.id, proj.name)"
                 >
                   <Trash2 class="h-3.5 w-3.5" />
@@ -328,7 +371,8 @@ async function handleEmptyTrash() {
             <div class="flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300"
+                :disabled="isBusy"
+                class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300"
                 @click="handleRestoreTx(tx.id)"
               >
                 <Undo2 class="h-3.5 w-3.5" />
@@ -336,8 +380,9 @@ async function handleEmptyTrash() {
               </button>
               <button
                 type="button"
+                :disabled="isBusy"
                 :title="t('trash.deleteForever')"
-                class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/60"
                 @click="handlePermanentDeleteTx(tx.id)"
               >
                 <Trash2 class="h-3.5 w-3.5" />

@@ -5,7 +5,12 @@ import { Check, Trash2 } from 'lucide-vue-next'
 import type { Project, Transaction } from '@/schemas/ledgerSchema'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
-import { useModalLayer } from '@/composables/useModalLayer'
+import { useBeforeUnloadGuard, useModalLayer } from '@/composables/useModalLayer'
+import {
+  fromMinorUnits,
+  getCurrencyDecimals,
+  toMinorUnits,
+} from '@/core/currency'
 import {
   buildOrderedCurrencyOptions,
   getTodayIso,
@@ -43,7 +48,9 @@ const dialogRef = ref<HTMLElement | null>(null)
 
 useModalLayer(
   () => Boolean(props.open && props.project),
-  () => emit('close'),
+  () => {
+    void requestClose()
+  },
   dialogRef,
 )
 
@@ -60,6 +67,31 @@ const datePanelExpanded = ref(false)
 const note = ref('')
 const errorText = ref('')
 const isSubmitting = ref(false)
+
+const isDirty = computed(() => {
+  if (!props.open || !props.project) return false
+  if (props.editingTx) return true
+  return (
+    (amountPerMember.value !== null && amountPerMember.value > 0) ||
+    customPoolName.value.trim().length > 0
+  )
+})
+
+useBeforeUnloadGuard(isDirty)
+
+async function requestClose() {
+  if (isSubmitting.value) return
+  if (isDirty.value) {
+    const confirmed = await askConfirm({
+      title: t('project.discardChangesTitle'),
+      message: t('project.discardChangesMessage'),
+      confirmText: t('project.discardButton'),
+      tone: 'danger',
+    })
+    if (!confirmed) return
+  }
+  emit('close')
+}
 
 /** 依 ISO 日期（YYYY-MM-DD）產出「mm/dd 繳公費」預設項目名稱 */
 function buildDefaultPoolNote(isoDate: string): string {
@@ -265,7 +297,16 @@ async function handleSubmit() {
   if (!props.project || isSubmitting.value) return
   errorText.value = ''
 
-  const amt = amountPerMember.value ?? 0
+  const rawAmt = amountPerMember.value ?? 0
+  if (!Number.isFinite(rawAmt) || rawAmt <= 0) {
+    errorText.value = t('validation.amountRequired')
+    return
+  }
+  const normalizedCurrency = currency.value.trim().toUpperCase()
+  const amt = fromMinorUnits(
+    toMinorUnits(rawAmt, normalizedCurrency),
+    normalizedCurrency,
+  )
   if (amt <= 0) {
     errorText.value = t('validation.amountRequired')
     return
@@ -274,8 +315,15 @@ async function handleSubmit() {
     errorText.value = t('pool.errNoContributors')
     return
   }
+  if (amt > 1e12 || amt * selectedContributorIds.value.length > 1e12) {
+    errorText.value = t('validation.amountTooLarge')
+    return
+  }
   const rate = needsExchangeRate.value ? (exchangeRate.value ?? 0) : 1
-  if (needsExchangeRate.value && rate <= 0) {
+  if (
+    needsExchangeRate.value &&
+    (!Number.isFinite(rate) || rate <= 0 || rate > 1e9)
+  ) {
     errorText.value = t('validation.exchangeRateRequired')
     return
   }
@@ -297,7 +345,7 @@ async function handleSubmit() {
       collectorMemberId: poolMember.id,
       contributorMemberIds: selectedContributorIds.value,
       amountPerMember: amt,
-      currency: currency.value,
+      currency: normalizedCurrency,
       exchangeRateToBase: rate,
       date: date.value || getTodayIso(),
       note: note.value.trim() || buildDefaultPoolNote(date.value || getTodayIso()),
@@ -312,6 +360,8 @@ async function handleSubmit() {
           : t('pool.collectedToast', { count }),
       )
       emit('close')
+    } else {
+      errorText.value = t('validation.amountRequired')
     }
   } catch {
     errorText.value = t('home.saveFailed')
@@ -330,10 +380,10 @@ async function handleSubmit() {
       aria-modal="true"
       :aria-label="t('pool.modalTitle')"
       class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-sm sm:items-center sm:p-4"
-      @click.self="emit('close')"
+      @click.self="requestClose"
     >
       <div
-        class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-[#0D0D0F] sm:rounded-3xl"
+        class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-[#0D0D0F] sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl"
       >
         <ModalProjectDateHeader
           v-model:date="date"
@@ -346,7 +396,7 @@ async function handleSubmit() {
           :projects="store.activeProjects"
           @switch-entry-mode="handleEntryModeSelect"
           @switch-project="emit('switchProject', $event)"
-          @close="emit('close')"
+          @close="requestClose"
         />
 
         <!-- 中間可捲動表單主體 -->
@@ -379,6 +429,7 @@ async function handleSubmit() {
               :currency="currency"
               :currencies="currencyOptions"
               :currency-labels="currencyOptionLabels"
+              :max-decimals="getCurrencyDecimals(currency)"
               show-currency-select
               size="lg"
               autofocus
@@ -482,6 +533,7 @@ async function handleSubmit() {
             <input
               v-model="note"
               type="text"
+              maxlength="1000"
               :placeholder="t('pool.defaultNote')"
               class="w-full bg-transparent py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none dark:text-white dark:placeholder-slate-500"
             />
@@ -498,7 +550,7 @@ async function handleSubmit() {
 
         <!-- Sticky 底部確認收款列 -->
         <div
-          class="safe-sticky-pb shrink-0 space-y-2 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95 sm:pb-3"
+          class="safe-sticky-pb shrink-0 space-y-2 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95"
         >
           <div
             v-if="totalCollectedPreview > 0"

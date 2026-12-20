@@ -25,6 +25,7 @@ import {
   type EntryTypeColorKey,
   type ManagedCategory,
 } from '@/stores/ledgerStore'
+import { askConfirm } from '@/composables/useConfirm'
 
 const emit = defineEmits<{
   (e: 'toast', message: string): void
@@ -162,7 +163,29 @@ function handleSaveCategoryEdit() {
   emit('toast', t('settings.categoryUpdatedToast'))
 }
 
-function handleDeleteCategory(key: string) {
+async function handleDeleteCategory(key: string) {
+  if (store.categories.length <= 1) {
+    emit('toast', t('settings.categoryMinOneError'))
+    return
+  }
+  const targetCat = store.categories.find((c) => c.key === key)
+  const label = targetCat ? resolveCategoryDisplayName(targetCat) : key
+  const usedCount = store.transactions.filter(
+    (tx) => !tx.isDeleted && tx.categoryKey === key,
+  ).length
+  const confirmed = await askConfirm({
+    title: t('home.deleteTx'),
+    message:
+      usedCount > 0
+        ? t('settings.deleteCategoryInUseConfirm', {
+            name: label,
+            count: usedCount,
+          })
+        : t('settings.deleteCategoryConfirm', { name: label }),
+    confirmText: t('home.deleteTx'),
+    tone: 'danger',
+  })
+  if (!confirmed) return
   const ok = store.removeCategory(key)
   if (!ok) {
     emit('toast', t('settings.categoryMinOneError'))
@@ -570,8 +593,9 @@ function handleResetCategories() {
             />
             <button
               type="button"
+              :disabled="!editingCatName.trim()"
               :aria-label="t('daily.saveButton')"
-              class="rounded-xl bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white"
+              class="rounded-xl bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white disabled:opacity-40"
               @click="handleSaveCategoryEdit"
             >
               <Check class="h-3.5 w-3.5" />

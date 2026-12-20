@@ -9,10 +9,15 @@ import {
   type UserProfile,
 } from '@/schemas/ledgerSchema'
 import {
+  runNormalVaultWriteTransaction,
   saveProjectToNormalVault,
   saveTransactionToNormalVault,
 } from '@/db/normalVaultDb'
-import { normalizeAvatarText } from '@/core/ledgerHelpers'
+import {
+  normalizeAvatarText,
+  roundExchangeRatePrecision,
+  truncateUtf16Safely,
+} from '@/core/ledgerHelpers'
 import {
   canActorBindMember,
   canActorEditMemberProfile,
@@ -362,10 +367,63 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
       updatedAt: sharedFieldsChanged ? now : existing.updatedAt,
     }
 
-    const saved = await saveProjectToNormalVault(updated)
+    // 變更專案記帳主幣別時，預先準備既有交易之匯率重算（保留原幣金額不毀帳）；缺有效匯率時拒絕變更避免 1:1 毀帳
+    const affectedTxsToRecalc: Transaction[] = []
+    if (baseCurrencyChanged) {
+      const affected = ctx.transactions.value.filter(
+        (tx) => tx.projectId === projectId && !tx.isDeleted,
+      )
+      if (affected.length > 0) {
+        const oldToNewRate = ctx.getEffectiveExchangeRate(oldBase, nextBase)
+        if (
+          oldToNewRate === null ||
+          !Number.isFinite(oldToNewRate) ||
+          oldToNewRate <= 0
+        ) {
+          throw new Error('ERR_MISSING_EXCHANGE_RATE')
+        }
+        for (const tx of affected) {
+          const txCur = tx.currency.trim().toUpperCase()
+          let nextRate: number
+          if (txCur === nextBase) {
+            nextRate = 1
+          } else if (txCur === oldBase) {
+            nextRate = roundExchangeRatePrecision(oldToNewRate)
+          } else {
+            const origToOld = tx.exchangeRateToBase > 0 ? tx.exchangeRateToBase : 1
+            nextRate = roundExchangeRatePrecision(origToOld * oldToNewRate)
+          }
+          if (!Number.isFinite(nextRate) || nextRate <= 0) {
+            throw new Error('ERR_INVALID_EXCHANGE_RATE')
+          }
+          affectedTxsToRecalc.push({
+            ...tx,
+            exchangeRateToBase: nextRate,
+            updatedAt: now,
+          })
+        }
+      }
+    }
+
+    const { saved, updatedMap } = await runNormalVaultWriteTransaction(async () => {
+      const savedProj = await saveProjectToNormalVault(updated)
+      const savedTxMap = new Map<string, Transaction>()
+      for (const updatedTx of affectedTxsToRecalc) {
+        const savedTx = await saveTransactionToNormalVault(updatedTx)
+        savedTxMap.set(savedTx.id, savedTx)
+      }
+      return { saved: savedProj, updatedMap: savedTxMap }
+    })
+
     ctx.projects.value = ctx.projects.value.map((p) =>
       p.id === projectId ? saved : p,
     )
+    if (updatedMap.size > 0) {
+      ctx.transactions.value = ctx.transactions.value.map(
+        (tx) => updatedMap.get(tx.id) ?? tx,
+      )
+    }
+
     // 只要透過設定儲存了預設拆帳方式或預設墊付人，即清除上次記帳拆帳快取，確保下次記一筆立即代入最新專案預設
     const hasSplitOrPayerPatch =
       patch.defaultSplitMode !== undefined ||
@@ -384,52 +442,13 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
       return saved
     }
 
-    // 變更專案記帳主幣別時，自動依舊主幣別➔新主幣別匯率重算既有交易之 exchangeRateToBase（保留原幣金額不毀帳）
-    if (baseCurrencyChanged) {
-      const oldToNewRate = ctx.getEffectiveExchangeRate(oldBase, nextBase)
-      if (
-        oldToNewRate !== null &&
-        Number.isFinite(oldToNewRate) &&
-        oldToNewRate > 0
-      ) {
-        const affected = ctx.transactions.value.filter(
-          (tx) => tx.projectId === projectId && !tx.isDeleted,
-        )
-        const updatedMap = new Map<string, Transaction>()
-        for (const tx of affected) {
-          const txCur = tx.currency.trim().toUpperCase()
-          let nextRate: number
-          if (txCur === nextBase) {
-            nextRate = 1
-          } else if (txCur === oldBase) {
-            nextRate = Number(oldToNewRate.toFixed(6))
-          } else {
-            const origToOld = tx.exchangeRateToBase > 0 ? tx.exchangeRateToBase : 1
-            nextRate = Number((origToOld * oldToNewRate).toFixed(6))
-          }
-          if (!Number.isFinite(nextRate) || nextRate <= 0) {
-            nextRate = 1
-          }
-          const updatedTx: Transaction = {
-            ...tx,
-            exchangeRateToBase: nextRate,
-            updatedAt: now,
-          }
-          const savedTx = await saveTransactionToNormalVault(updatedTx)
-          updatedMap.set(savedTx.id, savedTx)
-          await ctx.enqueueAndFlushProjectChange(
-            projectId,
-            'transaction',
-            savedTx.id,
-            savedTx.updatedAt,
-          )
-        }
-        if (updatedMap.size > 0) {
-          ctx.transactions.value = ctx.transactions.value.map(
-            (tx) => updatedMap.get(tx.id) ?? tx,
-          )
-        }
-      }
+    for (const savedTx of updatedMap.values()) {
+      await ctx.enqueueAndFlushProjectChange(
+        projectId,
+        'transaction',
+        savedTx.id,
+        savedTx.updatedAt,
+      )
     }
 
     await ctx.enqueueAndFlushProjectChange(
@@ -556,7 +575,7 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
         patch.paymentInfo === null
           ? undefined
           : patch.paymentInfo !== undefined
-            ? patch.paymentInfo.trim().slice(0, 120) || undefined
+            ? truncateUtf16Safely(patch.paymentInfo.trim(), 120) || undefined
             : m.paymentInfo
       return {
         ...m,
@@ -840,10 +859,29 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
       .filter((m) => m.id !== memberId)
       .map((m) => ({ ...m }))
 
+    const cleanedDefaultPayerIds = existing.defaultPayerIds
+      ?.filter((id) => id !== memberId)
     const nextDefaultPayer =
       existing.defaultPayerId === memberId
-        ? remainingMembers.find((m) => !m.isPool)?.id ?? remainingMembers[0]?.id
+        ? cleanedDefaultPayerIds?.[0] ??
+          remainingMembers.find((m) => !m.isPool)?.id ??
+          remainingMembers[0]?.id
         : existing.defaultPayerId
+
+    const cleanedDefaultWeights = existing.defaultSplitWeights
+      ? Object.fromEntries(
+          Object.entries(existing.defaultSplitWeights).filter(
+            ([id]) => id !== memberId,
+          ),
+        )
+      : undefined
+    const cleanedDefaultPercents = existing.defaultSplitPercents
+      ? Object.fromEntries(
+          Object.entries(existing.defaultSplitPercents).filter(
+            ([id]) => id !== memberId,
+          ),
+        )
+      : undefined
 
     const cleanedSplitGroups = existing.splitGroups
       ?.map((g) => ({
@@ -867,6 +905,20 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
       ...baseExisting,
       members: remainingMembers,
       defaultPayerId: nextDefaultPayer,
+      defaultPayerIds:
+        cleanedDefaultPayerIds && cleanedDefaultPayerIds.length > 0
+          ? cleanedDefaultPayerIds
+          : nextDefaultPayer
+            ? [nextDefaultPayer]
+            : undefined,
+      defaultSplitWeights:
+        cleanedDefaultWeights && Object.keys(cleanedDefaultWeights).length > 0
+          ? cleanedDefaultWeights
+          : undefined,
+      defaultSplitPercents:
+        cleanedDefaultPercents && Object.keys(cleanedDefaultPercents).length > 0
+          ? cleanedDefaultPercents
+          : undefined,
       syncMeta: nextSyncMeta,
       splitGroups:
         cleanedSplitGroups && cleanedSplitGroups.length > 0
@@ -880,10 +932,9 @@ export function createLedgerCrudActions(ctx: LedgerCrudActionsContext) {
       p.id === projectId ? saved : p,
     )
 
-    // 順手清理既有交易中該已刪除成員的 0 元分攤殘留（避免日後匯出或對帳出現幽靈成員 ID）
+    // 順手清理既有交易（含回收桶）中該已刪除成員的 0 元分攤殘留（避免日後匯出、復原或對帳出現幽靈成員 ID）
     const txsWithZeroShare = ctx.transactions.value.filter(
       (tx) =>
-        !tx.isDeleted &&
         tx.projectId === projectId &&
         tx.splitConfig?.shares.some(
           (s) => s.memberId === memberId && s.finalAmount === 0,

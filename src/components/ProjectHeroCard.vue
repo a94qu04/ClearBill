@@ -302,11 +302,11 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
       </div>
 
       <!-- 頁尾：成員圓圈列 ＋ 優先墊付切換 ＋ 成員與設定（⋯） -->
-      <div class="flex items-center justify-between gap-2 border-t border-slate-200/80 pt-2 dark:border-white/10">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2 dark:border-white/10">
         <button
           type="button"
           :title="orderedMembers.map((m) => m.name).join('、')"
-          class="inline-flex min-w-0 items-center gap-1.5 rounded-full text-[11px] font-medium text-emerald-700 transition hover:opacity-90 dark:text-emerald-300"
+          class="inline-flex min-w-0 items-center gap-1.5 overflow-hidden rounded-full text-[11px] font-medium text-emerald-700 transition hover:opacity-90 dark:text-emerald-300"
           @click="!preview && emit('openSettings')"
         >
           <span class="inline-flex items-center -space-x-1">

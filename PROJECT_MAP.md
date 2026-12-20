@@ -24,14 +24,14 @@
 | src/main.ts | 34 | 建立 App、Pinia、i18n、PWA 更新協調器與持久化儲存申請 | App.vue、i18n、ledgerStore、platform/pwaUpdater、style.css、themes.css | — |
 | src/themes.css | 325 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）與明細收支著色自適應規則 | — | main |
 | src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 710 行） | main、SettingsProfileSection |
-| src/App.vue | 1062 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
+| src/App.vue | 1136 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
 ### 2.2 Store（依領域拆分，由 `ledgerStore` 門面組合）
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
 | src/stores/ledgerStore.ts | 665 | 純門面組合 Store（保留對外 132+ API）：核心響應式狀態、專案／結算衍生 Computed 與 9 個領域子模組橋接 | ledgerSchema、settleUpEngine、memberLedger、plainClone、actorIdentityService、9 個子模組 | main、App、13 個元件 |
-| src/stores/ledgerCrudActions.ts | 1069 | 專案 CRUD（含時間區段）與排序、成員管理（身份綁定、改名連動與 0 元分攤清理）與拆帳分組動作工廠 | normalVaultDb、ledgerSchema、ledgerHelpers、memberBinding、userPrefsStore | ledgerStore |
+| src/stores/ledgerCrudActions.ts | 1139 | 專案 CRUD（含時間區段）與排序、成員管理（身份綁定、改名連動與 0 元分攤清理）與拆帳分組動作工廠 | normalVaultDb、ledgerSchema、ledgerHelpers、memberBinding、userPrefsStore | ledgerStore |
 | src/stores/ledgerTxActions.ts | 362 | 交易 CRUD（含 `feeBreakdown` 與拆帳守恆檢查）、還款記錄與上次幣別／拆帳記憶查詢 | normalVaultDb、ledgerSchema、splitInvariant、userPrefsStore | ledgerStore |
 | src/stores/ledgerPersistenceActions.ts | 499 | IndexedDB 啟動遷移與異常隔離、範例旅遊帳本建立、儲存量統計與備份匯出入合併 | normalVaultDb、ledgerSchema、userPrefsSchema、migrationEngine、backupMergeEngine | ledgerStore |
 | src/stores/userPrefsStore.ts | 614 | 使用者偏好、幣別與分類管理、匯率記憶／即時匯率快取、上次拆帳記憶與個人檔案 | ledgerSchema、userPrefsSchema、ledgerHelpers、categoryIcons、exchangeRateService | ledgerStore、ledgerCrudActions、settlementViewStore、realtimeSyncStore |
@@ -121,7 +121,7 @@
 | settings/SettingsRatesSection.vue | 379 | 即時匯率看板、自訂匯率覆寫、預設與常用幣別管理 | store、currencyCatalog | SettingsModal |
 | settings/SettingsCategoriesSection.vue | 706 | 明細收支圖案配色自訂（底色／圖案與 V／X）、分類圖案配色群組（新增、行內編輯、刪除與還原預設） | store、categoryIcons、CategoryIconBadge | SettingsModal |
 | settings/SettingsBackupSection.vue | 152 | 本機儲存量統計、完整／輕量 JSON 備份匯出與合併匯入 | store、ledgerHelpers | SettingsModal |
-| settings/SettingsTrashSection.vue | 343 | 已封存專案管理與最近刪除回收桶（復原、永久刪除、清空） | store、currency、useConfirm、MemberAvatar | SettingsModal |
+| settings/SettingsTrashSection.vue | 396 | 已封存專案管理與最近刪除回收桶（復原、永久刪除、清空） | store、currency、useConfirm、MemberAvatar | SettingsModal |
 | ProjectSettleTab.vue | 505 | 結算頁容器：結算視角、餘額分區、個人對帳明細、還款紀錄與 6 個子元件協調 | store、settleUpEngine、memberLedger、poolFund、txPresentation、useSettleExports、settle/*.vue、CategoryPieChart | ProjectView |
 | settle/SettleRatePanel.vue | 551 | 頂部總支出、結帳幣別切換與三模式結算匯率抽屜 | store、currency | ProjectSettleTab |
 | settle/TransferPlanCard.vue | 259 | 待還款轉帳方案（最少轉帳／集中收付切換、「只看我」、收款複製與記還款） | currency、poolFund、useClipboardShare | ProjectSettleTab |
@@ -156,7 +156,7 @@
 | ProjectShareModal.vue | 519 | 共享彈窗容器、Firebase 設定、啟用共享、連線狀態與停止同步 | store、useConfirm、useModalLayer、MemberAvatar、ShareMemberClaimList | App（lazy） |
 | share/ShareMemberClaimList.vue | 233 | 邀請連結複製／分享／輪替與本機成員認領／解除綁定清單 | store、useConfirm、useClipboardShare、realtimeSyncEngine、MemberAvatar | ProjectShareModal |
 | SettlementPaymentModal.vue | 664 | 記錄／編輯還款與跨幣別換算 | store、currency、ledgerHelpers、ModalProjectDateHeader | App |
-| PoolCollectModal.vue | 502 | 公費袋批次收款 | store、ledgerHelpers、ModalProjectDateHeader | App（lazy） |
+| PoolCollectModal.vue | 590 | 公費袋批次收款 | store、ledgerHelpers、ModalProjectDateHeader | App（lazy） |
 | PhotoLightboxModal.vue | 501 | 收據圖片燈箱檢視 | useModalLayer | App（lazy） |
 | JoinSharedProjectModal.vue | 366 | 加入共享專案 | store | App（lazy） |
 | AllProjectsModal.vue | 329 | 全部專案清單 | store | App（lazy） |

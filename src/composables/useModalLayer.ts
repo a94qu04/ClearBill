@@ -174,3 +174,36 @@ export function useModalLayer(
     removeLayer(layerId)
   })
 }
+
+/**
+ * 表單有未儲存變更時掛載 beforeunload 防呆，避免誤按 F5 或下拉重整直接遺失草稿。
+ */
+export function useBeforeUnloadGuard(isDirty: WatchSource<boolean>) {
+  const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+
+  let attached = false
+  const detach = () => {
+    if (!attached || typeof window === 'undefined') return
+    window.removeEventListener('beforeunload', handleBeforeUnload)
+    attached = false
+  }
+
+  watch(
+    isDirty,
+    (dirty) => {
+      if (typeof window === 'undefined') return
+      if (dirty && !attached) {
+        window.addEventListener('beforeunload', handleBeforeUnload)
+        attached = true
+      } else if (!dirty && attached) {
+        detach()
+      }
+    },
+    { immediate: true },
+  )
+
+  onBeforeUnmount(detach)
+}

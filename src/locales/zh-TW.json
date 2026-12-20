@@ -35,6 +35,8 @@
     "categoryAddedToast": "已新增分類",
     "categoryUpdatedToast": "已更新分類",
     "categoryDeletedToast": "已刪除分類",
+    "deleteCategoryConfirm": "確定要刪除分類「{name}」嗎？",
+    "deleteCategoryInUseConfirm": "分類「{name}」目前有 {count} 筆帳目使用中，刪除後這些帳目將顯示為「其他」。確定要刪除嗎？",
     "categoryMinOneError": "至少需保留一個分類。",
     "categoriesResetToast": "已還原預設分類",
     "categoryColorLabel": "底色",

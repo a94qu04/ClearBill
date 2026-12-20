@@ -300,21 +300,19 @@ async function handleSaveProjectSettings() {
         props.project.baseCurrency,
         editProjectCurrency.value,
       )
+      if (rate === null || !Number.isFinite(rate) || rate <= 0) {
+        emit('toast', t('project.liveRateUnavailableToast'))
+        editProjectCurrency.value = props.project.baseCurrency
+        return
+      }
       const confirmed = await askConfirm({
         title: t('project.currencyLabel'),
-        message:
-          rate !== null
-            ? t('project.changeCurrencyConfirm', {
-                from: props.project.baseCurrency,
-                to: editProjectCurrency.value,
-                count: existingTxCount,
-                rate,
-              })
-            : t('project.changeCurrencyNoRateConfirm', {
-                from: props.project.baseCurrency,
-                to: editProjectCurrency.value,
-                count: existingTxCount,
-              }),
+        message: t('project.changeCurrencyConfirm', {
+          from: props.project.baseCurrency,
+          to: editProjectCurrency.value,
+          count: existingTxCount,
+          rate,
+        }),
         tone: 'primary',
       })
       if (!confirmed) {

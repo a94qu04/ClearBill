@@ -82,7 +82,8 @@ function getCategoryLabel(key: string): string {
   const found = store.categories.find((c) => c.key === key)
   if (found) return resolveCategoryLabel(found)
   const translated = t(`categories.${key}`)
-  return translated === `categories.${key}` ? key : translated
+  if (translated !== `categories.${key}`) return translated
+  return key.startsWith('custom_') ? t('categories.cat_other') : key
 }
 
 function getCategoryColor(key: string): string {

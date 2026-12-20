@@ -8,6 +8,7 @@ import type {
 } from '@/schemas/ledgerSchema'
 import { saveProjectToNormalVault } from '@/db/normalVaultDb'
 import { fromMinorUnits, toMinorUnits } from '@/core/currency'
+import { truncateUtf16Safely } from '@/core/ledgerHelpers'
 import {
   findOrphanedPoolMemberIdInTransactions as findOrphanedPoolMemberIdInTxList,
   generatePoolMemberId,
@@ -56,6 +57,7 @@ export interface PoolActionsContext {
 export function createPoolActions(ctx: PoolActionsContext) {
   /** 記住切換「公費袋優先支出」前原本的真人預設墊付人名單，方便取消時無縫切回 */
   const previousHumanPayerIdsByProject = ref<Record<string, string[]>>({})
+  const inFlightPoolProjectIds = new Set<string>()
 
   /** 判斷該筆交易是否為「繳公費」轉帳（收款對象為公費袋，或多人共同繳交之公費紀錄） */
   function isPoolCollectionTransaction(
@@ -98,7 +100,7 @@ export function createPoolActions(ctx: PoolActionsContext) {
 
     const poolMember: ProjectMember = {
       id: orphanedPoolId ?? generatePoolMemberId(),
-      name: poolName.trim().slice(0, 50) || 'Pool',
+      name: truncateUtf16Safely(poolName.trim(), 50) || 'Pool',
       avatarColor: '#0f766e',
       isPool: true,
     }
@@ -127,6 +129,9 @@ export function createPoolActions(ctx: PoolActionsContext) {
     projectId: string,
     defaultPoolName = 'Pool',
   ): Promise<{ enabled: boolean } | null> {
+    if (inFlightPoolProjectIds.has(projectId)) return null
+    inFlightPoolProjectIds.add(projectId)
+    try {
     const existing = ctx.projects.value.find(
       (p) => p.id === projectId && !p.isDeleted,
     )
@@ -206,6 +211,9 @@ export function createPoolActions(ctx: PoolActionsContext) {
     )
     ctx.syncRememberedPayerForProject(projectId, nextDefaultPayerId)
     return { enabled: !currentlyEnabled }
+    } finally {
+      inFlightPoolProjectIds.delete(projectId)
+    }
   }
 
   async function batchCollectPoolFund(params: {

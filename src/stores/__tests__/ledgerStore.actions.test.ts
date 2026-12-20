@@ -49,6 +49,7 @@ vi.mock('@/db/normalVaultDb', () => ({
     mockTransactions.set(tx.id, tx)
     return tx
   }),
+  runNormalVaultWriteTransaction: vi.fn(async <T>(work: () => Promise<T>) => work()),
   enqueueSyncOutbox: vi.fn(async () => {}),
   listSyncOutbox: vi.fn(async () => []),
   removeSyncOutboxIfNotNewer: vi.fn(async () => true),

@@ -11,6 +11,7 @@ import {
   resolveDefaultCategoryIcon,
   type CategoryIconKey,
 } from '@/core/categoryIcons'
+import { truncateUtf16Safely } from '@/core/ledgerHelpers'
 import type { LocalSettlementViewPrefs } from '@/core/settlementRateResolver'
 
 const PlainObjectSchema = z
@@ -25,12 +26,12 @@ const CurrencyPairKeySchema = z.string().regex(/^[A-Z]{3}_[A-Z]{3}$/)
 export const SettlementRateModeSchema = z.enum(['per_tx', 'live', 'custom'])
 
 export const ManagedCategorySchema = z.object({
-  key: NonEmptyTrimmedStringSchema,
+  key: NonEmptyTrimmedStringSchema.max(64),
   /** 若使用者未修改過內建分類，維持 undefined 以便自動套用當前語系翻譯；修改過則顯示此自訂名稱 */
-  customLabel: NonEmptyTrimmedStringSchema.optional(),
-  color: NonEmptyTrimmedStringSchema,
+  customLabel: NonEmptyTrimmedStringSchema.max(32).optional(),
+  color: NonEmptyTrimmedStringSchema.max(32),
   /** 分類圖示鍵值（對應 categoryIcons.ts） */
-  icon: NonEmptyTrimmedStringSchema.optional(),
+  icon: NonEmptyTrimmedStringSchema.max(32).optional(),
   isBuiltin: z.boolean().optional(),
 })
 export type ManagedCategory = z.infer<typeof ManagedCategorySchema>
@@ -238,7 +239,8 @@ export function parseUserPrefsV2(
       if (!catObjRes.success) continue
       const keyRes = NonEmptyTrimmedStringSchema.safeParse(catObjRes.data.key)
       if (!keyRes.success) continue
-      const key = keyRes.data
+      const key = truncateUtf16Safely(keyRes.data, 64)
+      if (!key) continue
       const labelRes = NonEmptyTrimmedStringSchema.safeParse(catObjRes.data.customLabel)
       const colorRes = NonEmptyTrimmedStringSchema.safeParse(catObjRes.data.color)
       const iconRes = NonEmptyTrimmedStringSchema.safeParse(catObjRes.data.icon)
@@ -246,10 +248,16 @@ export function parseUserPrefsV2(
         iconRes.success && isValidCategoryIconKey(iconRes.data)
           ? iconRes.data
           : resolveDefaultCategoryIcon(key)
+      const safeLabel = labelRes.success
+        ? truncateUtf16Safely(labelRes.data, 32) || undefined
+        : undefined
+      const safeColor = colorRes.success
+        ? truncateUtf16Safely(colorRes.data, 32) || '#10b981'
+        : '#10b981'
       categories.push({
         key,
-        customLabel: labelRes.success ? labelRes.data : undefined,
-        color: colorRes.success ? colorRes.data : '#10b981',
+        customLabel: safeLabel,
+        color: safeColor,
         icon,
         isBuiltin: Boolean(catObjRes.data.isBuiltin),
       })
@@ -417,14 +425,14 @@ export function parseUserPrefsV2(
 
     userProfile = {
       displayName: displayNameRes.success
-        ? displayNameRes.data.trim().slice(0, 50)
+        ? truncateUtf16Safely(displayNameRes.data.trim(), 50)
         : '',
       avatarColor: avatarColorRes.success
         ? avatarColorRes.data
         : defaults.defaultAvatarColor,
       avatarImage: avatarImageRes.success ? avatarImageRes.data : undefined,
       paymentInfo: paymentInfoRes.success
-        ? paymentInfoRes.data.slice(0, 120)
+        ? truncateUtf16Safely(paymentInfoRes.data, 120) || undefined
         : undefined,
       updatedAt: updatedAtRes.success
         ? Math.floor(updatedAtRes.data)

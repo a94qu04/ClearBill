@@ -194,6 +194,13 @@ function handleInput(event: Event) {
     return
   }
 
+  if (/^\s*-/.test(raw) || /[eE]/.test(raw)) {
+    if (target.value !== displayValue.value) {
+      target.value = displayValue.value
+    }
+    return
+  }
+
   const formatted = formatGroupedNumberInput(
     raw,
     effectiveAllowDecimals.value,

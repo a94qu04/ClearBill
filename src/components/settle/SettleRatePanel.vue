@@ -376,7 +376,7 @@ async function handleRefreshRatesInSettle() {
     class="space-y-2.5 rounded-2xl bg-white px-3.5 py-3 shadow-sm dark:bg-[#1C1C1E] sm:p-4"
   >
     <!-- 頂端整合標題與控制列：消費結構統計 ＋ 結帳幣別／換算基準 Tooltip／匯率模式 ＋ 一鍵分享 -->
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="relative flex flex-wrap items-center justify-between gap-2">
       <div class="flex min-w-0 items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
         <PieChart class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <span class="truncate">{{ t('stats.title') }}</span>
@@ -386,7 +386,7 @@ async function handleRefreshRatesInSettle() {
         <!-- 換算基準 Hover/Click Tooltip -->
         <div
           ref="currencyGuideRef"
-          class="relative inline-flex items-center"
+          class="inline-flex items-center sm:relative"
           @mouseenter="currencyGuideHovered = true"
           @mouseleave="currencyGuideHovered = false"
         >
@@ -407,7 +407,7 @@ async function handleRefreshRatesInSettle() {
           <div
             v-if="isCurrencyGuideVisible"
             role="tooltip"
-            class="absolute right-0 top-full z-30 mt-2 w-64 space-y-2 rounded-xl border border-slate-200/90 bg-white p-3 text-left text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[#2C2C2E] dark:text-slate-200 sm:w-72"
+            class="absolute inset-x-0 top-full z-30 mt-2 space-y-2 rounded-xl border border-slate-200/90 bg-white p-3 text-left text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[#2C2C2E] dark:text-slate-200 sm:left-auto sm:right-0 sm:w-72"
           >
             <div class="space-y-0.5">
               <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
@@ -703,7 +703,7 @@ async function handleRefreshRatesInSettle() {
         <div
           v-for="cur in foreignCurrenciesInProject"
           :key="cur"
-          class="flex items-center gap-2 rounded-xl bg-slate-100/80 px-3 py-2 text-xs dark:bg-[#2C2C2E]"
+          class="flex flex-wrap items-center gap-2 rounded-xl bg-slate-100/80 px-3 py-2 text-xs dark:bg-[#2C2C2E]"
         >
           <span class="shrink-0 font-semibold text-slate-600 dark:text-slate-300">
             1 {{ cur }} =
@@ -715,7 +715,7 @@ async function handleRefreshRatesInSettle() {
             min="0"
             inputmode="decimal"
             :placeholder="t('rates.needInputShort')"
-            class="min-w-0 flex-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-[#1C1C1E] dark:text-white"
+            class="min-w-[84px] flex-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-[#1C1C1E] dark:text-white"
             @keyup.enter="handleSaveCustomSettleRates"
           />
           <span class="shrink-0 text-[11px] font-semibold text-slate-500">

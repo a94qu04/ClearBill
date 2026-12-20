@@ -35,6 +35,8 @@
     "categoryAddedToast": "Category added",
     "categoryUpdatedToast": "Category updated",
     "categoryDeletedToast": "Category deleted",
+    "deleteCategoryConfirm": "Delete category \"{name}\"?",
+    "deleteCategoryInUseConfirm": "\"{name}\" is used by {count} entries. Deleting it will display those entries as \"Other\". Continue?",
     "categoryMinOneError": "At least one category must remain.",
     "categoriesResetToast": "Default categories restored",
     "categoryColorLabel": "Color",

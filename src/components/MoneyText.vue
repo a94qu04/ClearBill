@@ -60,7 +60,7 @@ const parts = computed(() => {
 </script>
 
 <template>
-  <span class="inline-flex items-baseline tabular-nums">
+  <span class="inline whitespace-nowrap tabular-nums">
     <span v-if="leadingPrefix">{{ leadingPrefix }}</span>
     <template v-for="(part, idx) in parts" :key="idx">
       <span

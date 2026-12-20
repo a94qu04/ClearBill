@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Loader2, RefreshCw, Trash2 } from 'lucide-vue-next'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
-import { useModalLayer } from '@/composables/useModalLayer'
+import { useBeforeUnloadGuard, useModalLayer } from '@/composables/useModalLayer'
 import {
   formatCurrencyAmount,
   formatCurrencyNumber,
@@ -55,7 +55,9 @@ const dialogRef = ref<HTMLElement | null>(null)
 
 useModalLayer(
   () => Boolean(props.open && props.project),
-  () => emit('close'),
+  () => {
+    void requestClose()
+  },
   dialogRef,
 )
 
@@ -347,7 +349,10 @@ async function handleSubmit() {
     return
   }
   const rateToBase = needsExchangeRate.value ? (exchangeRate.value ?? 0) : 1
-  if (needsExchangeRate.value && rateToBase <= 0) {
+  if (
+    needsExchangeRate.value &&
+    (!Number.isFinite(rateToBase) || rateToBase <= 0 || rateToBase > 1e9)
+  ) {
     errorText.value = t('validation.exchangeRateRequired')
     return
   }
@@ -411,6 +416,32 @@ async function handleSubmit() {
   }
 }
 
+const isDirty = computed(() => {
+  if (!props.open || !props.project) return false
+  if (props.editingTx) return true
+  const changedAmount =
+    amount.value !== null &&
+    amount.value > 0 &&
+    amount.value !== lastAutoFilledAmount
+  return changedAmount || note.value.trim().length > 0
+})
+
+useBeforeUnloadGuard(isDirty)
+
+async function requestClose() {
+  if (isSubmitting.value) return
+  if (isDirty.value) {
+    const confirmed = await askConfirm({
+      title: t('project.discardChangesTitle'),
+      message: t('project.discardChangesMessage'),
+      confirmText: t('project.discardButton'),
+      tone: 'danger',
+    })
+    if (!confirmed) return
+  }
+  emit('close')
+}
+
 async function handleDeleteEditingTx() {
   if (!props.editingTx || isSubmitting.value) return
   const confirmed = await askConfirm({
@@ -434,10 +465,10 @@ async function handleDeleteEditingTx() {
       aria-modal="true"
       :aria-label="editingTx ? t('settle.editModalTitle') : t('settle.recordModalTitle')"
       class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-sm sm:items-center sm:p-4"
-      @click.self="emit('close')"
+      @click.self="requestClose"
     >
       <div
-        class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-[#0D0D0F] sm:rounded-3xl"
+        class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-[#0D0D0F] sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl"
       >
         <ModalProjectDateHeader
           v-model:date="date"
@@ -450,7 +481,7 @@ async function handleDeleteEditingTx() {
           :projects="store.activeProjects"
           @switch-entry-mode="handleEntryModeSelect"
           @switch-project="emit('switchProject', $event)"
-          @close="emit('close')"
+          @close="requestClose"
         />
 
         <form
@@ -669,7 +700,7 @@ async function handleDeleteEditingTx() {
 
         <!-- Sticky 固定底部儲存按鈕列 -->
         <div
-          class="safe-sticky-pb shrink-0 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95 sm:pb-3"
+          class="safe-sticky-pb shrink-0 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95"
         >
           <div class="flex items-center gap-2">
             <button

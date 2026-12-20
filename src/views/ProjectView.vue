@@ -102,18 +102,26 @@ const activeProjectPoolSummary = computed<{
   }
 })
 
+const isTogglingPool = ref(false)
+
 async function handleTogglePreferPoolPayer() {
-  const res = await store.togglePreferPoolPayer(
-    props.project.id,
-    t('pool.defaultName'),
-  )
-  if (!res) return
-  emit(
-    'toast',
-    res.enabled
-      ? t('pool.preferPayEnabledToast')
-      : t('pool.preferPayDisabledToast'),
-  )
+  if (isTogglingPool.value) return
+  isTogglingPool.value = true
+  try {
+    const res = await store.togglePreferPoolPayer(
+      props.project.id,
+      t('pool.defaultName'),
+    )
+    if (!res) return
+    emit(
+      'toast',
+      res.enabled
+        ? t('pool.preferPayEnabledToast')
+        : t('pool.preferPayDisabledToast'),
+    )
+  } finally {
+    isTogglingPool.value = false
+  }
 }
 
 function handleInspectMemberInExpenses(memberId: string) {

@@ -6,7 +6,11 @@ import type {
   UserProfile,
 } from '@/schemas/ledgerSchema'
 import type { ManagedCategory } from '@/schemas/userPrefsSchema'
-import { enqueueSyncOutbox, normalVaultDb } from '@/db/normalVaultDb'
+import {
+  enqueueSyncOutbox,
+  normalVaultDb,
+  runNormalVaultWriteTransaction,
+} from '@/db/normalVaultDb'
 import {
   migrateLoadedLedgerRecords,
   type QuarantinedRecord,
@@ -435,12 +439,14 @@ export function createLedgerPersistenceActions(
     const plainProjects = merged.projects
     const plainTransactions = merged.transactions
 
-    if (plainProjects.length > 0) {
-      await normalVaultDb.projects.bulkPut(plainProjects)
-    }
-    if (plainTransactions.length > 0) {
-      await normalVaultDb.transactions.bulkPut(plainTransactions)
-    }
+    await runNormalVaultWriteTransaction(async () => {
+      if (plainProjects.length > 0) {
+        await normalVaultDb.projects.bulkPut(plainProjects)
+      }
+      if (plainTransactions.length > 0) {
+        await normalVaultDb.transactions.bulkPut(plainTransactions)
+      }
+    })
 
     ctx.projects.value = plainProjects
     ctx.transactions.value = plainTransactions
