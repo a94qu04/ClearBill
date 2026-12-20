@@ -108,7 +108,7 @@
 | views/HomeView.vue | 266 | 首頁專案卡片網格（支援 6 種專案小卡顯示模式、`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、core/projectCardLayout、ProjectCard、TransactionListSection | App |
 | views/ProjectCreateView.vue | 642 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、封面裁切上傳與離頁確認 | ledgerStore、imageCompressor、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、CurrencyFlag、CoverImageCropModal、ProjectDateRangeInput | App |
 | views/ProjectView.vue | 247 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectSettleTab | App |
-| views/projectCardHelpers.ts | 146 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化與裝置並排預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
+| views/projectCardHelpers.ts | 191 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定與裝置並排預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
 
 ### 2.7 Components
 
@@ -139,7 +139,7 @@
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
 | TransactionListSection.vue | 863 | 交易明細清單與展開詳情卡片 UI（支援四主題與自訂收支配色對比自適應） | store、currency、core/theme、useTxFilters、TxFilterBar | HomeView、ProjectView |
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection |
-| ProjectCard.vue | 289 | 首頁專案小卡共用元件（上半封面滿版＋國旗幣別膠囊、下半使用者自訂圖示之累計支出與公費餘額數據列、日期與成員頁尾；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
+| ProjectCard.vue | 416 | 首頁專案小卡共用元件（上半封面滿版＋國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排與 2:1／1:1 圖片資訊比例切換、日期與成員頁尾；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
 | ProjectHeroCard.vue | 401 | 專案內頂部主卡共用元件（依比例延伸小卡樣式：上半封面橫幅＋國旗與同步膠囊、下半並排累計支出與公費餘額數據卡、成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
 | ProjectSettingsTab.vue | 537 | 專案基本資訊（含時間區段）、外觀預覽協調與預設拆帳草稿協調容器 | store、ProjectCardAppearanceEditor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |

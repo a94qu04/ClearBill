@@ -23,6 +23,7 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{
   (e: 'projectDeleted'): void
+  (e: 'projectArchived'): void
   (e: 'toast', message: string): void
 }>()
 
@@ -395,6 +396,7 @@ async function handleToggleArchive() {
   if (!updated) return
   if (updated.isArchived) {
     emit('toast', t('project.archivedToast', { name: updated.name }))
+    emit('projectArchived')
   } else {
     emit('toast', t('project.unarchivedToast', { name: updated.name }))
   }

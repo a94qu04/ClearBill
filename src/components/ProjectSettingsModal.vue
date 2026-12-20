@@ -16,6 +16,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'projectDeleted'): void
+  (e: 'projectArchived'): void
   (e: 'toast', message: string): void
 }>()
 
@@ -31,6 +32,11 @@ useModalLayer(
 function handleProjectDeleted() {
   emit('close')
   emit('projectDeleted')
+}
+
+function handleProjectArchived() {
+  emit('close')
+  emit('projectArchived')
 }
 </script>
 
@@ -83,6 +89,7 @@ function handleProjectDeleted() {
             <ProjectSettingsTab
               :project="project"
               @project-deleted="handleProjectDeleted"
+              @project-archived="handleProjectArchived"
               @toast="emit('toast', $event)"
             />
           </div>

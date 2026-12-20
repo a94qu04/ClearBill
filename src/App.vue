@@ -358,6 +358,12 @@ function handleProjectDeleted() {
   activeView.value = 'home'
 }
 
+/** 封存專案後自動返回首頁並重設分頁 */
+function handleProjectArchived() {
+  projectTab.value = 'expenses'
+  activeView.value = 'home'
+}
+
 // 遠端同步或備份合併導致目前專案不存在時，自動退回首頁防止空白主畫面
 watch(
   () => store.activeProject,
@@ -746,7 +752,7 @@ onBeforeUnmount(() => {
             <LayoutGrid class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>{{
               t('home.viewAllProjects', {
-                count: store.allNonDeletedProjects.length,
+                count: store.activeProjects.length,
               })
             }}</span>
           </button>
@@ -1039,6 +1045,7 @@ onBeforeUnmount(() => {
       :project="store.activeProject"
       @close="projectSettingsModalOpen = false"
       @project-deleted="handleProjectDeleted"
+      @project-archived="handleProjectArchived"
       @toast="showToast($event)"
     />
 

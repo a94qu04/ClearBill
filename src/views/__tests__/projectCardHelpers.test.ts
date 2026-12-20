@@ -4,6 +4,7 @@ import {
   getCurrencyRegionCode,
 } from '@/core/currencyCatalog'
 import {
+  canProjectCardStatsFitSideBySide,
   computeDevicePreviewCardWidths,
   formatProjectDateRange,
   getOrderedHumanMembersForCard,
@@ -86,5 +87,37 @@ describe('projectCardHelpers', () => {
     expect(getCurrencyFlagEmoji('KRW')).toBe('🇰🇷')
     expect(getCurrencyFlagEmoji('TWD')).toBe('🇹🇼')
     expect(getCurrencyFlagEmoji('XXX')).toBe('')
+  })
+
+  it('canProjectCardStatsFitSideBySide 依容器寬度與兩張統計卡所需寬度決定並排或分排', () => {
+    // 寬度足夠：(320 - 8) / 2 = 156，兩張卡各需 120 + 2 = 122 <= 156 → 並排
+    expect(
+      canProjectCardStatsFitSideBySide({
+        containerWidth: 320,
+        gap: 8,
+        expenseStatNeededWidth: 120,
+        poolStatNeededWidth: 110,
+      }),
+    ).toBe(true)
+
+    // 其中一張金額較長導致超出半欄：(240 - 8) / 2 = 116 < 120 + 2 → 分排
+    expect(
+      canProjectCardStatsFitSideBySide({
+        containerWidth: 240,
+        gap: 8,
+        expenseStatNeededWidth: 120,
+        poolStatNeededWidth: 95,
+      }),
+    ).toBe(false)
+
+    // 容器寬度為 0 或異常數值時安全回退分排
+    expect(
+      canProjectCardStatsFitSideBySide({
+        containerWidth: 0,
+        gap: 6,
+        expenseStatNeededWidth: 100,
+        poolStatNeededWidth: 100,
+      }),
+    ).toBe(false)
   })
 })

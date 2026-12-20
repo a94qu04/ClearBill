@@ -147,7 +147,7 @@ defineExpose({
               <LayoutGrid class="h-3 w-3 shrink-0" />
               <span>{{
                 t('home.viewAllProjects', {
-                  count: store.allNonDeletedProjects.length,
+                  count: store.activeProjects.length,
                 })
               }}</span>
             </button>

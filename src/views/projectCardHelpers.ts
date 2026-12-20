@@ -144,3 +144,48 @@ export function computeDevicePreviewCardWidths(viewportWidth: number): {
     projectHeroWidth: Math.round(contentW),
   }
 }
+
+export interface ProjectCardStatLayoutMetrics {
+  /** 統計區塊容器可用寬度（px） */
+  containerWidth: number
+  /** 並排時兩張統計小卡之間距（px） */
+  gap: number
+  /** 累計支出小卡完整顯示（不截斷、不遮住）所需最小寬度（px） */
+  expenseStatNeededWidth: number
+  /** 公費餘額小卡完整顯示（不截斷、不遮住）所需最小寬度（px） */
+  poolStatNeededWidth: number
+  /** 次像素安全緩衝（預設 2px） */
+  safetyBuffer?: number
+}
+
+/**
+ * 判斷專案小卡的「累計支出」與「公費餘額」是否能在目前寬度下並排顯示且互不遮擋／截斷。
+ * 並排採等寬雙欄，每欄可用寬度為 (containerWidth - gap) / 2。
+ */
+export function canProjectCardStatsFitSideBySide(
+  metrics: ProjectCardStatLayoutMetrics,
+): boolean {
+  const {
+    containerWidth,
+    gap,
+    expenseStatNeededWidth,
+    poolStatNeededWidth,
+    safetyBuffer = 2,
+  } = metrics
+  if (!Number.isFinite(containerWidth) || containerWidth <= 0) return false
+  if (
+    !Number.isFinite(expenseStatNeededWidth) ||
+    !Number.isFinite(poolStatNeededWidth) ||
+    expenseStatNeededWidth <= 0 ||
+    poolStatNeededWidth <= 0
+  ) {
+    return false
+  }
+  const safeGap = Number.isFinite(gap) && gap > 0 ? gap : 0
+  const safeBuffer = Number.isFinite(safetyBuffer) && safetyBuffer > 0 ? safetyBuffer : 0
+  const halfColumnWidth = (containerWidth - safeGap) / 2
+  return (
+    expenseStatNeededWidth + safeBuffer <= halfColumnWidth &&
+    poolStatNeededWidth + safeBuffer <= halfColumnWidth
+  )
+}
