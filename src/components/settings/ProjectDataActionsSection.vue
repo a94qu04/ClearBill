@@ -7,6 +7,7 @@ import { askConfirm } from '@/composables/useConfirm'
 import { getTodayIso, sanitizeExportFilename } from '@/core/ledgerHelpers'
 import { triggerTextFileDownload } from '@/platform/download'
 import type { Project } from '@/schemas/ledgerSchema'
+import BaseButton from '@/components/ui/BaseButton.vue'
 
 interface Props {
   project: Project
@@ -74,7 +75,7 @@ function handleExportProjectJson() {
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
     <!-- 單一專案本地 JSON 備份（報表 Excel 與長截圖統一收斂於「結算」分頁） -->
     <section
-      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-[#1C1C1E]"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface-card)] p-4 shadow-sm"
     >
       <div class="min-w-0 flex-1">
         <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -84,19 +85,20 @@ function handleExportProjectJson() {
           {{ t('export.projectBackupDesc') }}
         </p>
       </div>
-      <button
-        type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+      <BaseButton
+        variant="secondary"
+        size="md"
+        class="shrink-0"
         @click="handleExportProjectJson"
       >
         <FileJson class="h-4 w-4 text-sky-600 dark:text-sky-400" />
         <span>{{ t('export.projectJsonButton') }}</span>
-      </button>
+      </BaseButton>
     </section>
 
     <!-- 刪除全部明細（保留專案與成員設定，明細移至回收桶可復原） -->
     <section
-      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200/70 bg-white p-4 shadow-sm dark:border-rose-900/40 dark:bg-[#1C1C1E]"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200/70 bg-[var(--surface-card)] p-4 shadow-sm dark:border-rose-900/40"
     >
       <div class="min-w-0 flex-1">
         <h3 class="text-xs font-bold text-rose-600 dark:text-rose-400">
@@ -112,15 +114,17 @@ function handleExportProjectJson() {
           }}
         </p>
       </div>
-      <button
-        type="button"
-        :disabled="projectVisibleTransactions.length === 0 || isDeletingAllTx"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+      <BaseButton
+        variant="danger-soft"
+        size="md"
+        :loading="isDeletingAllTx"
+        :disabled="projectVisibleTransactions.length === 0"
+        class="shrink-0"
         @click="handleDeleteAllTransactions"
       >
-        <Trash2 class="h-4 w-4" />
+        <Trash2 v-if="!isDeletingAllTx" class="h-4 w-4" />
         <span>{{ t('project.deleteAllTxButton') }}</span>
-      </button>
+      </BaseButton>
     </section>
   </div>
 </template>

@@ -766,16 +766,16 @@ async function handleRemoveMember(member: ProjectMember) {
               type="button"
               role="checkbox"
               :aria-checked="defaultPayerIds.includes(member.id)"
-              class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold transition"
+              class="touch-hit-expand inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
               :class="
                 defaultPayerIds.includes(member.id)
                   ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300'
-                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-400'
+                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200/80 dark:bg-[var(--surface-elevated)] dark:text-slate-400'
               "
               @click="emit('toggleDefaultPayer', member.id)"
             >
               <span
-                class="inline-flex h-3.5 w-3.5 items-center justify-center rounded border transition"
+                class="inline-flex h-3.5 w-3.5 items-center justify-center rounded border transition-colors"
                 :class="
                   defaultPayerIds.includes(member.id)
                     ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-slate-950'
@@ -797,7 +797,7 @@ async function handleRemoveMember(member: ProjectMember) {
                 :aria-label="t('memberBinding.memberActionsMenu')"
                 :aria-expanded="openMemberMenuId === member.id"
                 aria-haspopup="menu"
-                class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                class="touch-hit-expand inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 @click.stop="toggleMemberMenu(member.id)"
               >
                 <MoreHorizontal class="h-4 w-4" />

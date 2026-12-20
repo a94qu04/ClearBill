@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Archive, ArchiveRestore, Trash2, Undo2 } from 'lucide-vue-next'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { askConfirm } from '@/composables/useConfirm'
 import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
 
@@ -236,15 +237,17 @@ async function handleEmptyTrash() {
               </span>
             </div>
           </button>
-          <button
-            type="button"
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            selected
             :disabled="isBusy"
-            class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300"
+            class="shrink-0"
             @click="handleUnarchiveProject(proj.id)"
           >
             <ArchiveRestore class="h-3.5 w-3.5" />
             <span>{{ t('project.unarchiveButton') }}</span>
-          </button>
+          </BaseButton>
         </li>
       </ul>
     </section>
@@ -266,16 +269,17 @@ async function handleEmptyTrash() {
             {{ totalTrashCount }}
           </span>
         </div>
-        <button
+        <BaseButton
           v-if="totalTrashCount > 0"
-          type="button"
+          variant="danger-soft"
+          size="sm"
           :disabled="isBusy"
-          class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600 transition hover:bg-rose-100 disabled:opacity-50 dark:bg-rose-950/60 dark:text-rose-300"
+          class="shrink-0"
           @click="handleEmptyTrash"
         >
-          <Trash2 class="h-3 w-3" />
+          <Trash2 class="h-3.5 w-3.5" />
           <span>{{ t('trash.emptyAll') }}</span>
-        </button>
+        </BaseButton>
       </div>
 
       <p
@@ -317,24 +321,28 @@ async function handleEmptyTrash() {
                 </div>
               </div>
               <div class="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
+                <BaseButton
+                  variant="secondary"
+                  size="sm"
+                  selected
                   :disabled="isBusy"
-                  class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300"
                   @click="handleRestoreProject(proj.id)"
                 >
                   <Undo2 class="h-3.5 w-3.5" />
                   <span>{{ t('trash.restore') }}</span>
-                </button>
-                <button
-                  type="button"
+                </BaseButton>
+                <BaseButton
+                  variant="ghost"
+                  size="sm"
+                  icon-only
                   :disabled="isBusy"
                   :title="t('trash.deleteForever')"
-                  class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/60"
+                  :aria-label="t('trash.deleteForever')"
+                  class="text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                   @click="handlePermanentDeleteProject(proj.id, proj.name)"
                 >
                   <Trash2 class="h-3.5 w-3.5" />
-                </button>
+                </BaseButton>
               </div>
             </li>
           </ul>
@@ -369,24 +377,28 @@ async function handleEmptyTrash() {
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                selected
                 :disabled="isBusy"
-                class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300"
                 @click="handleRestoreTx(tx.id)"
               >
                 <Undo2 class="h-3.5 w-3.5" />
                 <span>{{ t('trash.restore') }}</span>
-              </button>
-              <button
-                type="button"
+              </BaseButton>
+              <BaseButton
+                variant="ghost"
+                size="sm"
+                icon-only
                 :disabled="isBusy"
                 :title="t('trash.deleteForever')"
-                class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/60"
+                :aria-label="t('trash.deleteForever')"
+                class="text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                 @click="handlePermanentDeleteTx(tx.id)"
               >
                 <Trash2 class="h-3.5 w-3.5" />
-              </button>
+              </BaseButton>
             </div>
           </li>
         </ul>

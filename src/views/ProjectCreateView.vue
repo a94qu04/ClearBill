@@ -16,6 +16,7 @@ import ProjectDateRangeInput from '@/components/settings/ProjectDateRangeInput.v
 import ProjectDefaultSplitEditor, {
   type DefaultSplitMemberItem,
 } from '@/components/ProjectDefaultSplitEditor.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { askConfirm } from '@/composables/useConfirm'
 import { useBeforeUnloadGuard } from '@/composables/useModalLayer'
 import {
@@ -641,13 +642,15 @@ defineExpose({
           {{ projectFormError }}
         </p>
 
-        <button
+        <BaseButton
           type="submit"
-          :disabled="isSubmitting"
-          class="w-full rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950"
+          variant="primary"
+          size="lg"
+          block
+          :loading="isSubmitting"
         >
           {{ t('project.createButton') }}
-        </button>
+        </BaseButton>
       </form>
     </section>
   </div>

@@ -20,6 +20,9 @@ import { askConfirm } from '@/composables/useConfirm'
 import { useModalLayer } from '@/composables/useModalLayer'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import ShareMemberClaimList from '@/components/share/ShareMemberClaimList.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
 
 interface Props {
   open: boolean
@@ -325,16 +328,13 @@ async function handleStopSync() {
               {{ t('realtime.selectMyIdentityLabel') }}
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button
+              <FilterChip
                 v-for="m in humanMembers"
                 :key="m.id"
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition"
-                :class="
-                  selectedMyMemberId === m.id
-                    ? 'bg-slate-900 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
-                "
+                :selected="selectedMyMemberId === m.id"
+                tone="primary"
+                size="sm"
+                class="pl-1.5"
                 @click="selectedMyMemberId = m.id"
               >
                 <MemberAvatar
@@ -346,16 +346,16 @@ async function handleStopSync() {
                   ring
                 />
                 <span>{{ m.name }}</span>
-                <Check v-if="selectedMyMemberId === m.id" class="h-3 w-3" />
-              </button>
+                <Check v-if="selectedMyMemberId === m.id" class="h-3.5 w-3.5" />
+              </FilterChip>
             </div>
           </div>
 
           <!-- 是否同步收據圖片開關 -->
-          <label
-            class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-800/60"
+          <div
+            class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-800/60"
           >
-            <div>
+            <div class="min-w-0">
               <div class="font-semibold text-slate-800 dark:text-slate-100">
                 {{ t('realtime.syncImagesLabel') }}
               </div>
@@ -363,23 +363,23 @@ async function handleStopSync() {
                 {{ t('realtime.syncImagesHint') }}
               </div>
             </div>
-            <input
+            <BaseSwitch
               v-model="syncReceiptImages"
-              type="checkbox"
-              class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              :aria-label="t('realtime.syncImagesLabel')"
+              size="sm"
             />
-          </label>
+          </div>
 
-          <button
-            type="button"
-            :disabled="isBusy"
-            class="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950"
+          <BaseButton
+            variant="primary"
+            size="lg"
+            block
+            :loading="isBusy"
             @click="handleEnableSharing"
           >
-            <Loader2 v-if="isBusy" class="h-4 w-4 animate-spin" />
-            <Cloud v-else class="h-4 w-4" />
+            <Cloud v-if="!isBusy" class="h-4 w-4" />
             <span>{{ t('realtime.enableButton') }}</span>
-          </button>
+          </BaseButton>
         </div>
 
         <!-- 已開啟即時共享狀態 -->
@@ -420,15 +420,15 @@ async function handleStopSync() {
                 </span>
               </div>
 
-              <button
-                type="button"
+              <BaseButton
+                variant="secondary"
+                size="sm"
                 :disabled="isBusy"
-                class="inline-flex items-center gap-1 rounded-lg bg-white/80 px-2 py-1 text-[11px] font-bold text-slate-700 shadow-sm hover:bg-white dark:bg-slate-900 dark:text-slate-200"
                 @click="handleRetrySync"
               >
-                <RefreshCw class="h-3 w-3" :class="isBusy ? 'animate-spin' : ''" />
+                <RefreshCw class="h-3.5 w-3.5" :class="isBusy ? 'animate-spin' : ''" />
                 <span>{{ t('realtime.resyncButton') }}</span>
-              </button>
+              </BaseButton>
             </div>
 
             <div class="text-[11px] font-medium opacity-80">
@@ -456,13 +456,13 @@ async function handleStopSync() {
           />
 
           <div class="border-t border-slate-100 pt-3 text-right dark:border-slate-800">
-            <button
-              type="button"
-              class="text-xs font-semibold text-rose-500 hover:underline"
+            <BaseButton
+              variant="danger-soft"
+              size="sm"
               @click="handleStopSync"
             >
               {{ t('realtime.stopSyncButton') }}
-            </button>
+            </BaseButton>
           </div>
         </div>
 
@@ -502,14 +502,14 @@ async function handleStopSync() {
                 }}
               </button>
               <span v-else />
-              <button
-                type="button"
+              <BaseButton
+                variant="primary"
+                size="sm"
                 :disabled="!firebaseConfigInput.trim()"
-                class="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40 dark:bg-emerald-500 dark:text-slate-950"
                 @click="handleSaveFirebaseConfig"
               >
                 {{ t('realtime.saveConfigButton') }}
-              </button>
+              </BaseButton>
             </div>
           </div>
         </div>

@@ -21,6 +21,9 @@ import {
   GoogleClientIdSchema,
 } from '@/core/googleConnectLink'
 import { useLedgerStore } from '@/stores/ledgerStore'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 
 const emit = defineEmits<{
   (e: 'toast', message: string): void
@@ -324,32 +327,19 @@ function handleGoogleDisconnect() {
     <!-- 自動跨裝置同步開關（連結後或已設定 Client ID 時可用） -->
     <div
       v-if="store.googleDriveAccount || effectiveGoogleClientId"
-      class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/80"
+      class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[var(--surface-card)] px-3 py-2.5 dark:border-slate-800"
     >
       <div class="min-w-0">
         <div class="text-xs font-bold text-slate-800 dark:text-slate-100">
           {{ t('backup.googleAutoSyncTitle') }}
         </div>
       </div>
-      <button
-        type="button"
-        role="switch"
-        :aria-checked="store.googleDriveAutoSync"
-        class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition"
-        :class="
-          store.googleDriveAutoSync
-            ? 'bg-emerald-500'
-            : 'bg-slate-300 dark:bg-slate-700'
-        "
-        @click="handleToggleAutoSync"
-      >
-        <span
-          class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200"
-          :class="
-            store.googleDriveAutoSync ? 'translate-x-[18px]' : 'translate-x-0.5'
-          "
-        />
-      </button>
+      <BaseSwitch
+        :model-value="store.googleDriveAutoSync"
+        :aria-label="t('backup.googleAutoSyncTitle')"
+        size="sm"
+        @update:model-value="handleToggleAutoSync"
+      />
     </div>
 
     <!-- 已內建官方共用 Client ID：預設隱藏輸入框，一鍵即可同步 -->
@@ -374,20 +364,21 @@ function handleGoogleDisconnect() {
       </button>
 
       <div v-if="showAdvancedGoogleConfig" class="space-y-1.5 pt-0.5">
-        <div class="flex gap-1.5">
-          <input
+        <div class="flex items-center gap-1.5">
+          <BaseInput
             v-model="customGoogleClientId"
-            type="text"
+            size="sm"
             :placeholder="t('backup.googleClientIdPlaceholder')"
-            class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            class="min-w-0 flex-1"
           />
-          <button
-            type="button"
-            class="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            class="shrink-0"
             @click="handleSaveGoogleClientId"
           >
             {{ t('backup.googleSaveClientId') }}
-          </button>
+          </BaseButton>
         </div>
         <button
           v-if="customGoogleClientId.trim()"
@@ -408,20 +399,21 @@ function handleGoogleDisconnect() {
         >
           {{ t('backup.googleClientIdLabel') }}
         </label>
-        <div class="flex gap-1.5">
-          <input
+        <div class="flex items-center gap-1.5">
+          <BaseInput
             v-model="customGoogleClientId"
-            type="text"
+            size="sm"
             :placeholder="t('backup.googleClientIdPlaceholder')"
-            class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            class="min-w-0 flex-1"
           />
-          <button
-            type="button"
-            class="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            class="shrink-0"
             @click="handleSaveGoogleClientId"
           >
             {{ t('backup.googleSaveClientId') }}
-          </button>
+          </BaseButton>
         </div>
       </div>
 
@@ -527,38 +519,38 @@ function handleGoogleDisconnect() {
     </div>
 
     <div class="grid grid-cols-1 gap-2">
-      <button
+      <BaseButton
         v-if="!store.googleDriveAccount"
-        type="button"
-        :disabled="isGoogleBusy"
-        class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-sky-700 disabled:opacity-50"
+        variant="primary"
+        size="md"
+        block
+        :loading="isGoogleBusy"
         @click="handleGoogleUpload(false)"
       >
-        <Loader2 v-if="isGoogleBusy" class="h-4 w-4 animate-spin" />
-        <CloudUpload v-else class="h-4 w-4" />
+        <CloudUpload v-if="!isGoogleBusy" class="h-4 w-4" />
         <span>{{ t('backup.googleConnectButton') }}</span>
-      </button>
+      </BaseButton>
 
       <div class="grid grid-cols-2 gap-2">
-        <button
-          type="button"
+        <BaseButton
+          variant="secondary"
+          size="sm"
           :disabled="isGoogleBusy"
-          class="flex items-center justify-center gap-1 rounded-xl border border-sky-200 bg-white px-2.5 py-2 text-[11px] font-bold text-sky-700 transition hover:bg-sky-50 disabled:opacity-50 dark:border-sky-800 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-sky-950/40"
           @click="handleGoogleDownloadMerge"
         >
-          <CloudDownload class="h-3.5 w-3.5" />
+          <CloudDownload class="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
           <span>{{ t('backup.googleDownloadButton') }}</span>
-        </button>
+        </BaseButton>
 
-        <button
+        <BaseButton
           v-if="canShareGoogleConnectLink"
-          type="button"
-          class="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          variant="secondary"
+          size="sm"
           @click="handleCopyGoogleConnectLink"
         >
           <Link2 class="h-3.5 w-3.5 text-sky-500" />
           <span>{{ t('backup.googleCopyPairLink') }}</span>
-        </button>
+        </BaseButton>
       </div>
     </div>
   </section>
