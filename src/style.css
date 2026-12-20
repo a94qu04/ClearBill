@@ -25,6 +25,19 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
+.safe-x {
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+.safe-fab-right {
+  right: calc(1.25rem + env(safe-area-inset-right, 0px));
+}
+
+.safe-drawer-x {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
 .safe-bottom-page {
   padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }

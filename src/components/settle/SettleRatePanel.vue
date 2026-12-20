@@ -469,8 +469,8 @@ async function handleRefreshRatesInSettle() {
         <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
           {{ t('settle.projectTotalSpend') }}
         </span>
-        <span class="inline-flex items-center gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
-          <span class="relative inline-flex items-center">
+        <span class="inline-flex max-w-full flex-wrap items-center gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
+          <span class="relative inline-flex shrink-0 items-center">
             <select
               :value="settlementCurrency"
               :aria-label="t('rates.settlementCurrencyLabel')"
@@ -487,7 +487,7 @@ async function handleRefreshRatesInSettle() {
             </select>
             <ChevronDown class="pointer-events-none absolute right-1 h-4 w-4 text-emerald-700 dark:text-emerald-300" />
           </span>
-          <span>
+          <span class="min-w-0 break-all">
             {{ fmtNum(displayedTotalSpend, settlementCurrency) }}
           </span>
         </span>

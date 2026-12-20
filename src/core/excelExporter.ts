@@ -175,12 +175,14 @@ function escapeXml(str: string): string {
 function sanitizeSheetName(raw: string, fallback: string): string {
   const cleaned = Array.from(
     raw
-      .replace(/[\u0000-\u001F]/g, '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
       .replace(/[\\/?*[\]:]/g, ' ')
       .trim(),
   )
     .slice(0, 31)
     .join('')
+    .replace(/^'+|'+$/g, '')
+    .trim()
   return cleaned || fallback
 }
 
@@ -216,7 +218,10 @@ function buildWorksheetXml(
           if (val === null || val === undefined || val === '') {
             return `<c r="${ref}"${styleAttr}/>`
           }
-          if (typeof val === 'number' && Number.isFinite(val)) {
+          if (typeof val === 'number') {
+            if (!Number.isFinite(val)) {
+              return `<c r="${ref}"${styleAttr}/>`
+            }
             return `<c r="${ref}"${styleAttr}><v>${val}</v></c>`
           }
           const rawText = String(val)

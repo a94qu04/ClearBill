@@ -402,7 +402,7 @@ async function handleSubmit() {
         <!-- 中間可捲動表單主體 -->
         <form
           id="pool-collect-form"
-          class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
+          class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5"
           @submit.prevent="handleSubmit"
         >
           <!-- 分組 1：首次建立公費袋時可自訂名稱 -->
@@ -503,7 +503,7 @@ async function handleSubmit() {
                 v-for="m in eligibleContributors"
                 :key="m.id"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition"
+                class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition"
                 :class="
                   selectedContributorIds.includes(m.id)
                     ? 'bg-teal-600 text-white shadow-sm dark:bg-teal-500 dark:text-slate-950'
@@ -517,12 +517,13 @@ async function handleSubmit() {
                   :text="m.avatarText"
                   :image="m.avatarImage"
                   size="xxs"
+                  class="shrink-0"
                   ring
                 />
-                <span>{{ m.name }}</span>
+                <span class="min-w-0 truncate">{{ m.name }}</span>
                 <Check
                   v-if="selectedContributorIds.includes(m.id)"
-                  class="h-3 w-3"
+                  class="h-3 w-3 shrink-0"
                 />
               </button>
             </div>

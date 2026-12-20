@@ -486,12 +486,12 @@ async function handleDeleteEditingTx() {
 
         <form
           id="settlement-payment-form"
-          class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
+          class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5"
           @submit.prevent="handleSubmit"
         >
           <!-- 分組 1：付款人與收款人 -->
           <div class="grid grid-cols-2 gap-3 rounded-2xl bg-white p-3.5 shadow-sm dark:bg-[#1C1C1E]">
-            <div>
+            <div class="min-w-0">
               <label class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {{ t('settle.fromLabel') }}
               </label>
@@ -508,7 +508,7 @@ async function handleDeleteEditingTx() {
                 </option>
               </select>
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {{ t('settle.toLabel') }}
               </label>

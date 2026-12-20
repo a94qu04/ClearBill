@@ -689,7 +689,7 @@ defineExpose({
                       <span
                         v-for="payer in getTxPayerBreakdown(tx)"
                         :key="payer.memberId"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 dark:bg-[#1C1C1E] dark:text-slate-200"
+                        class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 dark:bg-[#1C1C1E] dark:text-slate-200"
                       >
                         <MemberAvatar
                           :name="getMemberName(payer.memberId, tx.projectId)"
@@ -698,9 +698,10 @@ defineExpose({
                           :image="getMemberAvatar(payer.memberId, tx.projectId)"
                           :is-pool="isPoolMember(payer.memberId, tx.projectId)"
                           size="xs"
+                          class="shrink-0"
                         />
-                        <span>{{ getMemberName(payer.memberId, tx.projectId) }}</span>
-                        <span class="tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                        <span class="min-w-0 truncate">{{ getMemberName(payer.memberId, tx.projectId) }}</span>
+                        <span class="shrink-0 tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
                           <MoneyText :amount="payer.amount" :currency="tx.currency" same-size-currency />
                         </span>
                       </span>
@@ -715,11 +716,11 @@ defineExpose({
                       getTxShareBreakdown(tx).length > 0
                     "
                   >
-                    <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                    <div class="grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 sm:grid-cols-3">
                       <div
                         v-for="share in getTxShareBreakdown(tx)"
                         :key="share.memberId"
-                        class="flex items-center justify-between gap-1.5 rounded-lg bg-white px-2 py-1 text-[11px] dark:bg-[#1C1C1E]"
+                        class="flex min-w-0 items-center justify-between gap-1.5 overflow-hidden rounded-lg bg-white px-2 py-1 text-[11px] dark:bg-[#1C1C1E]"
                       >
                         <span class="flex min-w-0 items-center gap-1.5">
                           <MemberAvatar

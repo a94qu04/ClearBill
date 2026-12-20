@@ -19,6 +19,7 @@ const FOCUSABLE_SELECTOR = [
 const modalStack: ModalLayerEntry[] = []
 let nextLayerId = 1
 let savedBodyOverflow: string | null = null
+let savedHtmlOverflow: string | null = null
 let keydownBound = false
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
@@ -75,6 +76,10 @@ function syncBodyScrollLock() {
       savedBodyOverflow = document.body.style.overflow
       document.body.style.overflow = 'hidden'
     }
+    if (savedHtmlOverflow === null) {
+      savedHtmlOverflow = document.documentElement.style.overflow
+      document.documentElement.style.overflow = 'hidden'
+    }
     if (!keydownBound && typeof window !== 'undefined') {
       window.addEventListener('keydown', handleGlobalKeydown)
       keydownBound = true
@@ -83,6 +88,10 @@ function syncBodyScrollLock() {
     if (savedBodyOverflow !== null) {
       document.body.style.overflow = savedBodyOverflow
       savedBodyOverflow = null
+    }
+    if (savedHtmlOverflow !== null) {
+      document.documentElement.style.overflow = savedHtmlOverflow
+      savedHtmlOverflow = null
     }
     if (keydownBound && typeof window !== 'undefined') {
       window.removeEventListener('keydown', handleGlobalKeydown)

@@ -399,15 +399,15 @@ defineExpose({
           v-model:end-date="projectEndDate"
         />
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <div class="mb-1.5 flex items-center justify-between gap-1">
+        <div class="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+          <div class="min-w-0">
+            <div class="mb-1.5 flex flex-wrap items-center justify-between gap-1">
               <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {{ t('project.currencyLabel') }}
               </label>
               <button
                 type="button"
-                class="text-[11px] font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+                class="shrink-0 text-[11px] font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
                 @click="createNewCurrencyOpen = !createNewCurrencyOpen"
               >
                 + {{ t('project.quickAddCurrencyShort') }}
@@ -426,7 +426,7 @@ defineExpose({
               </option>
             </select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
               {{ t('project.defaultSplitModeLabel') }}
             </label>
@@ -502,20 +502,20 @@ defineExpose({
               <span
                 v-for="(memberName, idx) in projectMembersList"
                 :key="`${memberName}-${idx}`"
-                class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-1 pl-2.5 pr-1.5 text-xs font-semibold text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white py-1 pl-2.5 pr-1.5 text-xs font-semibold text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               >
                 <span
-                  class="h-2 w-2 rounded-full"
+                  class="h-2 w-2 shrink-0 rounded-full"
                   :style="{
                     backgroundColor:
                       AVATAR_PALETTE[idx % AVATAR_PALETTE.length],
                   }"
                 />
-                <span>{{ memberName }}</span>
+                <span class="min-w-0 truncate">{{ memberName }}</span>
                 <button
                   type="button"
                   :aria-label="t('home.deleteTx')"
-                  class="rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/60"
+                  class="shrink-0 rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/60"
                   @click="removeMemberChip(idx)"
                 >
                   <X class="h-3 w-3" />

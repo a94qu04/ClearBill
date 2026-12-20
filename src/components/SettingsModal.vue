@@ -115,11 +115,11 @@ watch(
         @click.self="emit('close')"
       >
         <aside
-          class="app-drawer safe-top flex h-full w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          class="app-drawer safe-top safe-drawer-x flex h-full w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         >
           <!-- 標題列（與標題同排提供四外觀快速圖示切換、版本號與關閉鈕） -->
           <div
-            class="flex items-center justify-between gap-2 border-b border-slate-200 px-5 py-4 dark:border-slate-800"
+            class="flex items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-4 dark:border-slate-800 sm:px-5"
           >
             <h2
               class="truncate text-base font-bold text-slate-900 dark:text-white"
@@ -208,7 +208,7 @@ watch(
                   class="h-2.5 w-2.5 shrink-0"
                   :class="{ 'animate-spin': checkingUpdate }"
                 />
-                <span class="flex flex-col items-start justify-center leading-none">
+                <span class="hidden flex-col items-start justify-center leading-none min-[360px]:flex">
                   <span class="text-[9px] leading-[11px] tracking-tight">
                     {{ appVersionShort }}
                   </span>
@@ -298,7 +298,7 @@ watch(
           </nav>
 
           <!-- 分頁內容區 -->
-          <div class="safe-sheet-pb flex-1 overflow-y-auto px-5 pt-5">
+          <div class="safe-sheet-pb min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5">
             <!-- 分頁 1：個人（我的成員檔案 ＋ Google 雲端同步 ＋ 介面語言） -->
             <SettingsProfileSection
               v-if="activeTab === 'profile'"

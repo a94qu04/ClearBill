@@ -197,20 +197,20 @@ async function copyPaymentInfo(memberId: string) {
       >
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex max-w-full min-w-0 items-center gap-1.5">
               <span
-                class="h-2 w-2 rounded-full"
+                class="h-2 w-2 shrink-0 rounded-full"
                 :style="{ backgroundColor: getMemberColor(transfer.fromMemberId) }"
               />
-              <span>{{ getMemberName(transfer.fromMemberId) }}</span>
+              <span class="min-w-0 truncate">{{ getMemberName(transfer.fromMemberId) }}</span>
             </span>
-            <span class="text-slate-400">→</span>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="shrink-0 text-slate-400">→</span>
+            <span class="inline-flex max-w-full min-w-0 items-center gap-1.5">
               <span
-                class="h-2 w-2 rounded-full"
+                class="h-2 w-2 shrink-0 rounded-full"
                 :style="{ backgroundColor: getMemberColor(transfer.toMemberId) }"
               />
-              <span>{{ getMemberName(transfer.toMemberId) }}</span>
+              <span class="min-w-0 truncate">{{ getMemberName(transfer.toMemberId) }}</span>
             </span>
           </div>
           <div class="mt-1 flex flex-wrap items-baseline gap-1.5 tabular-nums">

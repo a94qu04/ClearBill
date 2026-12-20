@@ -456,21 +456,21 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
                     <span class="truncate">{{ getSettlementFromLabel(tx) }}</span>
                   </span>
                   <span class="text-slate-400">→</span>
-                  <span class="inline-flex shrink-0 items-center gap-1.5">
+                  <span class="inline-flex max-w-full min-w-0 items-center gap-1.5">
                     <span
-                      class="h-2 w-2 rounded-full"
+                      class="h-2 w-2 shrink-0 rounded-full"
                       :style="{
                         backgroundColor: getMemberColor(
                           tx.splitConfig?.shares[0]?.memberId ?? '',
                         ),
                       }"
                     />
-                    <span>{{
+                    <span class="min-w-0 truncate">{{
                       getMemberName(tx.splitConfig?.shares[0]?.memberId ?? '')
                     }}</span>
                   </span>
                 </div>
-                <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+                <div class="mt-0.5 break-words text-[11px] text-slate-400 dark:text-slate-500">
                   {{ tx.date }}
                   <span v-if="tx.note"> · {{ tx.note }}</span>
                 </div>

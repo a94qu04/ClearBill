@@ -148,16 +148,21 @@ export function matchesDateQuery(isoDate: string, rawQuery: string): boolean {
   return variants.some((variant) => variant.toLowerCase().includes(normalizedQuery))
 }
 
+const WINDOWS_RESERVED_FILENAME_RE = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
+
 /** 清理檔名中的不安全字元（供匯出 JSON / CSV 使用） */
 export function sanitizeExportFilename(name: string): string {
   const cleaned = truncateUtf16Safely(
     name
+      .replace(/[\u0000-\u001F\u007F]/g, '')
       .trim()
       .replace(/[\\/:*?"<>|]/g, '_')
-      .replace(/\s+/g, '-'),
+      .replace(/\s+/g, '-')
+      .replace(/^\.+|\.+$/g, ''),
     48,
-  )
-  return cleaned || 'clearbill-project'
+  ).replace(/\.+$/g, '')
+  if (!cleaned) return 'clearbill-project'
+  return WINDOWS_RESERVED_FILENAME_RE.test(cleaned) ? `_${cleaned}` : cleaned
 }
 
 /**

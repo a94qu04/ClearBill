@@ -989,7 +989,7 @@ async function handleSubmit(continueAdding = false) {
           <!-- 中間可捲動表單主體（Apple 分組卡片：3 秒一屏記完，進階項目按需展開） -->
           <form
             id="project-expense-form"
-            class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
+            class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5"
             @submit.prevent="handleSubmit(false)"
           >
             <!-- 分組 1：金額（含匯率）＋ 單行橫滑分類膠囊 ＋ 項目名稱與相機圖示 -->
@@ -1245,11 +1245,11 @@ async function handleSubmit(continueAdding = false) {
                 type="submit"
                 form="project-expense-form"
                 :disabled="isSubmitting || isCompressingImages"
-                class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950"
+                class="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-3 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950"
                 :class="!splitValid || (amount ?? 0) <= 0 ? 'opacity-70' : ''"
               >
-                <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
-                <span>
+                <Loader2 v-if="isSubmitting" class="h-4 w-4 shrink-0 animate-spin" />
+                <span class="shrink-0">
                   {{
                     editingTx
                       ? t('project.updateExpenseButton')
@@ -1260,7 +1260,7 @@ async function handleSubmit(continueAdding = false) {
                 </span>
                 <span
                   v-if="(amount ?? 0) > 0 && (amount ?? 0) <= 1e12"
-                  class="tabular-nums opacity-90"
+                  class="min-w-0 truncate tabular-nums opacity-90"
                 >
                   · <MoneyText :amount="amount ?? 0" :currency="currency" />
                 </span>

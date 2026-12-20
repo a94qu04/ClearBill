@@ -133,19 +133,19 @@ function getMemberColor(memberId: string): string {
 
           <!-- 下排：左下已墊付金額，右下應支付／應收回／已結清 -->
           <div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-2 text-[11px] dark:border-white/10">
-            <div>
+            <div class="min-w-0">
               <span class="text-slate-400 dark:text-slate-500">{{ t('settle.memberTotalPaid') }}</span>
-              <div class="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+              <div class="truncate font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                 <MoneyText :amount="bal.totalPaid" :currency="settlementCurrency" />
               </div>
               <div
                 v-if="isCrossCurrencySettlement && baseBalance"
-                class="text-[10px] tabular-nums text-slate-400"
+                class="truncate text-[10px] tabular-nums text-slate-400"
               >
                 <MoneyText :amount="baseBalance.totalPaid" :currency="project.baseCurrency" />
               </div>
             </div>
-            <div class="text-right">
+            <div class="min-w-0 text-right">
               <span class="text-slate-400 dark:text-slate-500">
                 {{
                   bal.netAmount > 0
@@ -156,7 +156,7 @@ function getMemberColor(memberId: string): string {
                 }}
               </span>
               <div
-                class="font-bold tabular-nums"
+                class="truncate font-bold tabular-nums"
                 :class="
                   bal.netAmount > 0
                     ? 'text-emerald-700 dark:text-emerald-400'
@@ -173,7 +173,7 @@ function getMemberColor(memberId: string): string {
               </div>
               <div
                 v-if="isCrossCurrencySettlement && baseBalance"
-                class="text-[10px] tabular-nums text-slate-400"
+                class="truncate text-[10px] tabular-nums text-slate-400"
               >
                 <MoneyText
                   :amount="baseBalance.netAmount"

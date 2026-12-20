@@ -8,7 +8,7 @@ import {
 } from '@/core/settleUpEngine'
 import type { LocalSettlementViewPrefs } from '@/core/settlementRateResolver'
 import { sumProjectExpense } from '@/core/memberLedger'
-import { collectPoolMemberIds, isPoolMember } from '@/core/poolFund'
+import { collectPoolMemberIds } from '@/core/poolFund'
 import { fromMinorUnits, toMinorUnits } from '@/core/currency'
 import type { QuarantinedRecord } from '@/core/migrationEngine'
 import type { CurrentActorIdentity } from '@/core/memberBinding'
@@ -487,17 +487,16 @@ export const useLedgerStore = defineStore('ledger', () => {
         result[proj.id] = 0
         continue
       }
-      const hasPoolMember = proj.members.some((m) => isPoolMember(m))
-      if (!hasPoolMember) {
-        result[proj.id] = 0
-        continue
-      }
       const settle = calculateSettleUp(
         projTxs,
         proj.baseCurrency,
         proj.members.map((m) => m.id),
       )
       const poolIds = collectPoolMemberIds(proj.members, settle.balances)
+      if (poolIds.size === 0) {
+        result[proj.id] = 0
+        continue
+      }
       let netMinor = 0
       for (const bal of settle.balances) {
         if (poolIds.has(bal.memberId)) {

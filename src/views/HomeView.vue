@@ -250,7 +250,7 @@ defineExpose({
       v-if="store.activeProjects.length > 0"
       class="safe-fab-bottom pointer-events-none fixed inset-x-0 z-40"
     >
-      <div class="mx-auto flex max-w-xl justify-end px-4 md:max-w-3xl lg:max-w-5xl">
+      <div class="safe-x mx-auto flex max-w-xl justify-end md:max-w-3xl lg:max-w-5xl">
         <button
           type="button"
           :aria-label="t('project.fabAdd')"
