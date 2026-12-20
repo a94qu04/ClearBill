@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Trash2 } from 'lucide-vue-next'
+import { Trash2 } from 'lucide-vue-next'
 import type { Project, Transaction } from '@/schemas/ledgerSchema'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
@@ -524,10 +524,6 @@ async function handleSubmit() {
                   ring
                 />
                 <span class="min-w-0 truncate">{{ m.name }}</span>
-                <Check
-                  v-if="selectedContributorIds.includes(m.id)"
-                  class="h-3 w-3 shrink-0"
-                />
               </button>
             </div>
           </div>

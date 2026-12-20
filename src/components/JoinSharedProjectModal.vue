@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Loader2, Lock, UserPlus, Users, X } from 'lucide-vue-next'
+import { Loader2, Lock, UserPlus, Users, X } from 'lucide-vue-next'
 import type { Project, ShareInviteParams, Transaction } from '@/schemas/ledgerSchema'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { useModalLayer } from '@/composables/useModalLayer'
@@ -320,7 +320,6 @@ async function handleConfirmJoin() {
                 />
                 <span>{{ m.name }}</span>
                 <Lock v-if="m.boundBy" class="h-3 w-3 shrink-0" />
-                <Check v-else-if="selectedMemberId === m.id" class="h-3.5 w-3.5" />
               </button>
             </div>
 
