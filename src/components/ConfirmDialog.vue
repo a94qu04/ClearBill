@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { AlertTriangle, HelpCircle } from 'lucide-vue-next'
 import { useConfirmDialogState } from '@/composables/useConfirm'
 import { useModalLayer } from '@/composables/useModalLayer'
+import BaseButton from '@/components/ui/BaseButton.vue'
 
 const { t } = useI18n()
 const { state, resolveConfirm } = useConfirmDialogState()
@@ -35,7 +36,7 @@ useModalLayer(
         @click.self="resolveConfirm(false)"
       >
         <div
-          class="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          class="w-full max-w-sm rounded-3xl border border-slate-200 bg-[var(--surface-card)] p-5 shadow-2xl dark:border-slate-800"
         >
           <div class="flex items-start gap-3">
             <span
@@ -61,25 +62,20 @@ useModalLayer(
           </div>
 
           <div class="mt-5 grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              class="rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            <BaseButton
+              variant="secondary"
+              size="md"
               @click="resolveConfirm(false)"
             >
               {{ state.cancelText || t('confirm.cancelButton') }}
-            </button>
-            <button
-              type="button"
-              class="rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-[0.98]"
-              :class="
-                state.tone === 'danger'
-                  ? 'bg-rose-600 hover:bg-rose-700'
-                  : 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950'
-              "
+            </BaseButton>
+            <BaseButton
+              :variant="state.tone === 'danger' ? 'danger' : 'primary'"
+              size="md"
               @click="resolveConfirm(true)"
             >
               {{ state.confirmText || t('confirm.confirmButton') }}
-            </button>
+            </BaseButton>
           </div>
         </div>
       </div>

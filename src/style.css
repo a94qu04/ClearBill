@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==================== 語意表面色 Design Tokens（四主題於 themes.css 覆寫） ==================== */
+:root {
+  --surface-canvas: #f2f2f7;
+  --surface-card: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --surface-subtle: #e2e8f0;
+  --surface-track: rgba(15, 23, 42, 0.06);
+  --surface-border: rgba(15, 23, 42, 0.1);
+}
+
+html.dark {
+  --surface-canvas: #090b10;
+  --surface-card: #1c1c1e;
+  --surface-elevated: #2c2c2e;
+  --surface-subtle: #3a3a3c;
+  --surface-track: #1c1c1e;
+  --surface-border: rgba(255, 255, 255, 0.12);
+}
+
+/* 緊湊型互動元件（視覺高度 32-36px）之隱形觸控熱區擴展，確保手機端最小點擊高度達 44px */
+@layer utilities {
+  .touch-hit-expand {
+    position: relative;
+  }
+
+  .touch-hit-expand::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    height: 100%;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;

@@ -22,7 +22,7 @@
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
 | src/main.ts | 34 | 建立 App、Pinia、i18n、PWA 更新協調器與持久化儲存申請 | App.vue、i18n、ledgerStore、platform/pwaUpdater、style.css、themes.css | — |
-| src/themes.css | 325 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）與明細收支著色自適應規則 | — | main |
+| src/themes.css | 343 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）、語意表面色變數與明細收支著色自適應規則 | — | main |
 | src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 710 行） | main、SettingsProfileSection |
 | src/App.vue | 1136 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
@@ -107,14 +107,14 @@
 |---|---|---|---|---|
 | views/HomeView.vue | 266 | 首頁專案卡片網格（支援 6 種專案小卡顯示模式、`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、core/projectCardLayout、ProjectCard、TransactionListSection | App |
 | views/ProjectCreateView.vue | 642 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、封面裁切上傳與離頁確認 | ledgerStore、imageCompressor、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、CurrencyFlag、CoverImageCropModal、ProjectDateRangeInput | App |
-| views/ProjectView.vue | 247 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectSettleTab | App |
+| views/ProjectView.vue | 242 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectSettleTab、ui/SegmentedTabs、ui/FilterChip | App |
 | views/projectCardHelpers.ts | 191 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定與裝置並排預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
 
 ### 2.7 Components
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| SettingsModal.vue | 348 | 設定側欄容器：五大分頁導覽（個人／外觀／匯率／分類／資料）、頂部四外觀快速切換、可點擊版本號手動檢查更新鈕與 7 個設定子元件串接 | useModalLayer、core/theme、core/projectCardLayout、platform/pwaUpdater、settings/*.vue（7 檔） | App（lazy） |
+| SettingsModal.vue | 304 | 設定側欄容器：五大分頁導覽（個人／外觀／匯率／分類／資料）、頂部四外觀快速切換、可點擊版本號手動檢查更新鈕與 7 個設定子元件串接 | useModalLayer、core/theme、core/projectCardLayout、platform/pwaUpdater、ui/BaseButton、ui/SegmentedTabs、settings/*.vue（7 檔） | App（lazy） |
 | settings/SettingsProfileSection.vue | 284 | 個人檔案（頭像壓縮、色票、收款資訊）與三語系切換 | store、imageCompressor、i18n、MemberAvatar | SettingsModal |
 | settings/SettingsAppearanceSection.vue | 222 | 四種外觀主題預覽選擇與首頁專案小卡顯示模式切換（1×1／1×2／2×1／2×2／1×n／2×n） | core/theme、core/projectCardLayout | SettingsModal |
 | settings/SettingsCloudSyncSection.vue | 582 | Google Drive 帳號連結、自動同步開關、Client ID／配對連結與手動同步 | store、googleConnectLink、useClipboardShare | SettingsModal |
@@ -161,7 +161,8 @@
 | JoinSharedProjectModal.vue | 366 | 加入共享專案 | store | App（lazy） |
 | AllProjectsModal.vue | 329 | 全部專案清單 | store | App（lazy） |
 | CategoryPieChart.vue | 307 | 分類圓餅圖 | categoryStats、store | ProjectSettleTab |
-| SwipeableTxRow / SyncDeletionGuardModal / CurrencyQuickAddPicker / ConfirmDialog / CategoryIconBadge / MemberAvatar | 297/146/122/88/67/59 | 小型通用 UI 元件 | — | 各視圖與彈窗 |
+| ui/BaseButton / FilterChip / SegmentedTabs / BaseSwitch / BaseInput | 108/73/72/55/99 | 統一設計規範基礎互動元件（零 Store 依賴；內建 `rounded-xl`、`focus-visible:ring`、停用態與手機 44px 隱形觸控擴展） | lucide-vue-next | ConfirmDialog、SyncDeletionGuardModal、ProjectView、SettingsModal（分批推廣中） |
+| SwipeableTxRow / SyncDeletionGuardModal / CurrencyQuickAddPicker / ConfirmDialog / CategoryIconBadge / MemberAvatar | 297/156/122/84/67/59 | 小型通用 UI 元件 | — | 各視圖與彈窗 |
 
 ## 3. 核心業務資料流
 

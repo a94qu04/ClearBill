@@ -10,6 +10,9 @@ import type { Project, ProjectMember, Transaction } from '@/schemas/ledgerSchema
 import ProjectHeroCard from '@/components/ProjectHeroCard.vue'
 import ProjectSettleTab from '@/components/ProjectSettleTab.vue'
 import TransactionListSection from '@/components/TransactionListSection.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
+import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
+import type { SegmentedTabOption } from '@/components/ui/SegmentedTabs.vue'
 import { resolveProjectOwnerMemberId } from '@/views/projectCardHelpers'
 
 export type ProjectTab = 'expenses' | 'settle'
@@ -45,6 +48,11 @@ const { t } = useI18n()
 const store = useLedgerStore()
 
 const projectTxListRef = ref<InstanceType<typeof TransactionListSection> | null>(null)
+
+const projectTabOptions = computed<SegmentedTabOption<ProjectTab>[]>(() => [
+  { value: 'expenses', label: t('project.tabExpenses') },
+  { value: 'settle', label: t('project.tabSettle') },
+])
 
 const activeProjectTotalSpent = computed(() =>
   store.getProjectTotalExpense(props.project.id),
@@ -156,45 +164,24 @@ defineExpose({
     />
 
     <div class="flex items-center gap-2">
-      <nav
-        class="grid flex-1 grid-cols-2 rounded-xl bg-black/[0.06] p-1 text-xs font-semibold dark:bg-[#1C1C1E]"
-      >
-        <button
-          v-for="tab in (['expenses', 'settle'] as const)"
-          :key="tab"
-          type="button"
-          class="rounded-lg py-2 transition"
-          :class="
-            activeTab === tab
-              ? 'bg-white text-slate-900 shadow-sm dark:bg-[#2C2C2E] dark:text-white'
-              : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-          "
-          @click="emit('update:activeTab', tab)"
-        >
-          {{ tab === 'expenses' ? t('project.tabExpenses') : t('project.tabSettle') }}
-        </button>
-      </nav>
+      <SegmentedTabs
+        :model-value="activeTab"
+        :options="projectTabOptions"
+        class="flex-1"
+        @update:model-value="emit('update:activeTab', $event)"
+      />
 
-      <button
+      <FilterChip
         v-if="activeTab === 'expenses' && store.activeProjectEntriesWithPool.length > 0"
-        type="button"
-        class="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium transition"
-        :class="
-          projectTxListRef?.searchOpen || projectTxListRef?.hasActiveFilter
-            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-            : 'text-slate-500 hover:bg-black/5 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10'
-        "
+        :selected="Boolean(projectTxListRef?.searchOpen || projectTxListRef?.hasActiveFilter)"
+        tone="accent"
+        size="sm"
+        :count="projectTxListRef?.activeFilterChipCount"
         @click="projectTxListRef?.toggleSearchOpen()"
       >
         <Search class="h-3.5 w-3.5" />
         <span>{{ t('search.searchToggleShort') }}</span>
-        <span
-          v-if="(projectTxListRef?.activeFilterChipCount ?? 0) > 0"
-          class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white dark:bg-emerald-500 dark:text-slate-950"
-        >
-          {{ projectTxListRef?.activeFilterChipCount }}
-        </span>
-      </button>
+      </FilterChip>
     </div>
 
     <!-- 分頁 A：專案明細（含消費、退款與統一收斂之繳公費帳目） -->

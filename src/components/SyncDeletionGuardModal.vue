@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Loader2, ShieldAlert } from 'lucide-vue-next'
+import { AlertTriangle, ShieldAlert } from 'lucide-vue-next'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { useModalLayer } from '@/composables/useModalLayer'
 import MoneyText from '@/components/MoneyText.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 
 const emit = defineEmits<{
   (e: 'toast', message: string): void
@@ -71,7 +72,7 @@ async function handleApproveDeletes() {
       class="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/70 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div
-        class="w-full max-w-md rounded-t-3xl border border-rose-200 bg-white p-5 shadow-2xl dark:border-rose-800/70 dark:bg-slate-900 sm:rounded-3xl"
+        class="w-full max-w-md rounded-t-3xl border border-rose-200 bg-[var(--surface-card)] p-5 shadow-2xl dark:border-rose-800/70 sm:rounded-3xl"
       >
         <div class="flex items-start gap-3">
           <span
@@ -128,26 +129,26 @@ async function handleApproveDeletes() {
         </ul>
 
         <div class="mt-4 space-y-2">
-          <button
-            type="button"
-            :disabled="isHandling"
-            class="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950"
+          <BaseButton
+            variant="primary"
+            size="lg"
+            block
+            :loading="isHandling"
             @click="handleRejectAndProtect"
           >
-            <Loader2 v-if="isHandling" class="h-4 w-4 animate-spin" />
-            <AlertTriangle v-else class="h-4 w-4" />
+            <AlertTriangle v-if="!isHandling" class="h-4 w-4 shrink-0" />
             <span>{{ t('realtime.guardRejectButton') }}</span>
-          </button>
+          </BaseButton>
 
-          <button
-            type="button"
-            :disabled="isHandling"
-            class="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-300"
+          <BaseButton
+            variant="danger-soft"
+            size="md"
+            block
+            :loading="isHandling"
             @click="handleApproveDeletes"
           >
-            <Loader2 v-if="isHandling" class="h-3.5 w-3.5 animate-spin" />
             <span>{{ t('realtime.guardApproveButton') }}</span>
-          </button>
+          </BaseButton>
         </div>
       </div>
     </div>

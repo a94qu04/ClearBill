@@ -53,6 +53,15 @@ html.dark .tx-entry-badge {
 }
 
 /* -------------------- 3. 可愛風（奶油暖紙、粉彩貼紙卡片、圓潤立體陰影） -------------------- */
+html[data-theme='cute'] {
+  --surface-canvas: #fdf6e9;
+  --surface-card: #fffdf8;
+  --surface-elevated: #fff7eb;
+  --surface-subtle: #f3e4d0;
+  --surface-track: rgba(138, 102, 68, 0.09);
+  --surface-border: #e9d5be;
+}
+
 html[data-theme='cute'],
 html[data-theme='cute'] body,
 html[data-theme='cute'] .app-shell {
@@ -194,6 +203,15 @@ html[data-theme='cute'] .app-drawer {
 }
 
 /* -------------------- 4. Liquid Glass（液態玻璃、極光霧底、高通透折射高光） -------------------- */
+html[data-theme='glass'] {
+  --surface-canvas: #dce8f7;
+  --surface-card: rgba(255, 255, 255, 0.68);
+  --surface-elevated: rgba(255, 255, 255, 0.56);
+  --surface-subtle: rgba(255, 255, 255, 0.78);
+  --surface-track: rgba(255, 255, 255, 0.48);
+  --surface-border: rgba(255, 255, 255, 0.78);
+}
+
 html[data-theme='glass'],
 html[data-theme='glass'] body,
 html[data-theme='glass'] .app-shell {

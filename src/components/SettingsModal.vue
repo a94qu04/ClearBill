@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Droplets, Heart, Moon, RefreshCw, Sun, X } from 'lucide-vue-next'
 import SettingsAppearanceSection from '@/components/settings/SettingsAppearanceSection.vue'
@@ -9,6 +9,9 @@ import SettingsCloudSyncSection from '@/components/settings/SettingsCloudSyncSec
 import SettingsProfileSection from '@/components/settings/SettingsProfileSection.vue'
 import SettingsRatesSection from '@/components/settings/SettingsRatesSection.vue'
 import SettingsTrashSection from '@/components/settings/SettingsTrashSection.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
+import type { SegmentedTabOption } from '@/components/ui/SegmentedTabs.vue'
 import { useModalLayer } from '@/composables/useModalLayer'
 import type { HomeProjectCardLayout } from '@/core/projectCardLayout'
 import type { AppTheme } from '@/core/theme'
@@ -42,6 +45,14 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+const settingsTabOptions = computed<SegmentedTabOption<SettingsTab>[]>(() => [
+  { value: 'profile', label: t('settings.tabProfile') },
+  { value: 'appearance', label: t('settings.tabAppearance') },
+  { value: 'rates', label: t('settings.tabRates') },
+  { value: 'categories', label: t('settings.tabCategories') },
+  { value: 'data', label: t('settings.tabData') },
+])
 
 const appVersionShort = `v${__APP_VERSION__}`
 const appCommitShort = __APP_COMMIT__ || ''
@@ -220,82 +231,27 @@ watch(
                   </span>
                 </span>
               </button>
-              <button
-                type="button"
+              <BaseButton
+                variant="ghost"
+                size="sm"
+                icon-only
+                pill
                 :aria-label="t('settings.close')"
-                class="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 @click="emit('close')"
               >
                 <X class="h-5 w-5" />
-              </button>
+              </BaseButton>
             </div>
           </div>
 
           <!-- 五大同級分頁導覽：個人 / 外觀 / 匯率 / 分類 / 資料 -->
-          <nav
-            class="grid grid-cols-5 gap-1 border-b border-slate-100 bg-slate-50 p-1.5 text-xs font-semibold dark:border-slate-800 dark:bg-slate-950/60"
-          >
-            <button
-              type="button"
-              class="rounded-lg py-1.5 transition"
-              :class="
-                activeTab === 'profile'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-              "
-              @click="activeTab = 'profile'"
-            >
-              {{ t('settings.tabProfile') }}
-            </button>
-            <button
-              type="button"
-              class="rounded-lg py-1.5 transition"
-              :class="
-                activeTab === 'appearance'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-              "
-              @click="activeTab = 'appearance'"
-            >
-              {{ t('settings.tabAppearance') }}
-            </button>
-            <button
-              type="button"
-              class="rounded-lg py-1.5 transition"
-              :class="
-                activeTab === 'rates'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-              "
-              @click="activeTab = 'rates'"
-            >
-              {{ t('settings.tabRates') }}
-            </button>
-            <button
-              type="button"
-              class="rounded-lg py-1.5 transition"
-              :class="
-                activeTab === 'categories'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-              "
-              @click="activeTab = 'categories'"
-            >
-              {{ t('settings.tabCategories') }}
-            </button>
-            <button
-              type="button"
-              class="rounded-lg py-1.5 transition"
-              :class="
-                activeTab === 'data'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-              "
-              @click="activeTab = 'data'"
-            >
-              {{ t('settings.tabData') }}
-            </button>
-          </nav>
+          <div class="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+            <SegmentedTabs
+              v-model="activeTab"
+              :options="settingsTabOptions"
+              size="sm"
+            />
+          </div>
 
           <!-- 分頁內容區 -->
           <div class="safe-sheet-pb min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5">
