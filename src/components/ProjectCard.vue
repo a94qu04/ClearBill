@@ -53,7 +53,7 @@ const { t, locale } = useI18n()
 const store = useLedgerStore()
 
 // 動態偵測「累計支出」與「公費餘額」並排時是否會互相遮住：
-// 並排可完整顯示 → 並排顯示，圖片與資訊採 2:1 高度比
+// 並排可完整顯示 → 並排顯示，圖片與資訊採 1.5:1 高度比
 // 並排會超出遮擋 → 分排顯示，圖片與資訊採 1:1 高度比
 const statsContainerRef = ref<HTMLElement | null>(null)
 const expenseStatRef = ref<HTMLElement | null>(null)
@@ -237,9 +237,9 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
   >
     <div
       class="grid w-full flex-1"
-      :class="isStatsSideBySide ? 'grid-rows-[2fr_1fr]' : 'grid-rows-[1fr_1fr]'"
+      :class="isStatsSideBySide ? 'grid-rows-[3fr_2fr]' : 'grid-rows-[1fr_1fr]'"
     >
-      <!-- 上半部：使用者上傳之封面圖片填滿（並排時與資訊 2:1，分排時與資訊 1:1；無圖時套用底色或預設漸層） -->
+      <!-- 上半部：使用者上傳之封面圖片填滿（並排時與資訊 1.5:1，分排時與資訊 1:1；無圖時套用底色或預設漸層） -->
       <div
         class="project-card-cover relative min-h-0 w-full overflow-hidden"
         :class="

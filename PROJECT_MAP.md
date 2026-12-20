@@ -139,7 +139,7 @@
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
 | TransactionListSection.vue | 863 | 交易明細清單與展開詳情卡片 UI（支援四主題與自訂收支配色對比自適應） | store、currency、core/theme、useTxFilters、TxFilterBar | HomeView、ProjectView |
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection |
-| ProjectCard.vue | 416 | 首頁專案小卡共用元件（上半封面滿版＋國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排與 2:1／1:1 圖片資訊比例切換、日期與成員頁尾；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
+| ProjectCard.vue | 416 | 首頁專案小卡共用元件（上半封面滿版＋國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排與 1.5:1／1:1 圖片資訊比例切換、日期與成員頁尾；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
 | ProjectHeroCard.vue | 401 | 專案內頂部主卡共用元件（依比例延伸小卡樣式：上半封面橫幅＋國旗與同步膠囊、下半並排累計支出與公費餘額數據卡、成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
 | ProjectSettingsTab.vue | 537 | 專案基本資訊（含時間區段）、外觀預覽協調與預設拆帳草稿協調容器 | store、ProjectCardAppearanceEditor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
