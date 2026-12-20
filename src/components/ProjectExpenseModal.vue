@@ -4,10 +4,11 @@ import { useI18n } from 'vue-i18n'
 import {
   Camera,
   ChevronRight,
-  Loader2,
   Trash2,
   Wallet,
 } from 'lucide-vue-next'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
 import { useLedgerStore, type ManagedCategory } from '@/stores/ledgerStore'
 import { askConfirm } from '@/composables/useConfirm'
 import { useBeforeUnloadGuard, useModalLayer } from '@/composables/useModalLayer'
@@ -1040,26 +1041,26 @@ async function handleSubmit(continueAdding = false) {
               />
 
               <div class="flex items-center gap-2 px-3.5 py-2.5">
-                <input
+                <BaseInput
                   v-model="note"
-                  type="text"
-                  maxlength="1000"
+                  size="md"
+                  :maxlength="1000"
                   :placeholder="
                     txType === 'refund'
                       ? t('project.refundTitlePlaceholder')
                       : t('project.expenseTitlePlaceholder')
                   "
-                  class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 dark:focus:bg-slate-950"
+                  class="min-w-0 flex-1"
                 />
                 <button
                   type="button"
                   :aria-label="t('photo.addButton')"
                   :title="t('photo.addButton')"
-                  class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-95"
+                  class="touch-hit-expand relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
                   :class="
                     photoPanelExpanded || receiptImages.length > 0
                       ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
-                      : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:bg-[#2C2C2E] dark:text-slate-300'
+                      : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:bg-[var(--surface-elevated)] dark:text-slate-300 dark:hover:bg-[var(--surface-subtle)]'
                   "
                   @click="photoPanelExpanded = !photoPanelExpanded"
                 >
@@ -1085,7 +1086,7 @@ async function handleSubmit(continueAdding = false) {
 
             <!-- 分組 3：墊付人（常駐展開不收合）與分攤人員（按需展開；移除 overflow-hidden 以免裁切浮動算式列） -->
             <div
-              class="rounded-2xl border bg-white shadow-sm transition dark:bg-[#1C1C1E]"
+              class="rounded-2xl border bg-[var(--surface-card)] shadow-sm transition-colors"
               :class="
                 splitPanelExpanded
                   ? 'border-emerald-500/40 dark:border-emerald-400/35'
@@ -1230,25 +1231,28 @@ async function handleSubmit(continueAdding = false) {
             class="safe-sticky-pb shrink-0 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95"
           >
             <div class="flex items-center gap-2">
-              <button
+              <BaseButton
                 v-if="!editingTx"
-                type="button"
-                :disabled="isSubmitting || isCompressingImages"
-                class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-slate-100 px-3.5 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#2C2C2E] dark:text-slate-200"
+                variant="secondary"
+                size="lg"
+                :loading="isSubmitting"
+                :disabled="isCompressingImages"
+                class="shrink-0 px-3.5 text-xs"
                 :class="!splitValid || (amount ?? 0) <= 0 ? 'opacity-65' : ''"
                 @click="handleSubmit(true)"
               >
-                <Loader2 v-if="isSubmitting" class="h-3.5 w-3.5 animate-spin" />
                 <span>{{ t('project.saveAndContinueButton') }}</span>
-              </button>
-              <button
+              </BaseButton>
+              <BaseButton
                 type="submit"
                 form="project-expense-form"
-                :disabled="isSubmitting || isCompressingImages"
-                class="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-3 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950"
+                variant="primary"
+                size="lg"
+                :loading="isSubmitting"
+                :disabled="isCompressingImages"
+                class="min-w-0 flex-1 px-3"
                 :class="!splitValid || (amount ?? 0) <= 0 ? 'opacity-70' : ''"
               >
-                <Loader2 v-if="isSubmitting" class="h-4 w-4 shrink-0 animate-spin" />
                 <span class="shrink-0">
                   {{
                     editingTx
@@ -1264,19 +1268,20 @@ async function handleSubmit(continueAdding = false) {
                 >
                   · <MoneyText :amount="amount ?? 0" :currency="currency" />
                 </span>
-              </button>
-              <button
+              </BaseButton>
+              <BaseButton
                 v-if="editingTx"
-                type="button"
+                variant="danger-soft"
+                size="lg"
                 :disabled="isSubmitting"
                 :aria-label="t('home.deleteTx')"
                 :title="t('home.deleteTx')"
-                class="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-rose-50 px-3.5 py-3 text-xs font-bold text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-950"
+                class="shrink-0 px-3.5 text-xs"
                 @click="handleDeleteEditingTx"
               >
                 <Trash2 class="h-4 w-4" />
                 <span>{{ t('home.deleteTx') }}</span>
-              </button>
+              </BaseButton>
             </div>
           </div>
         </div>

@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
       :aria-expanded="menuOpen"
       :aria-label="t('project.switchEntryTypeAria')"
       aria-haspopup="listbox"
-      class="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-100/90 px-3 py-1.5 text-sm font-bold text-slate-900 shadow-xs transition hover:border-emerald-400 hover:bg-white active:scale-95 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white dark:hover:border-emerald-400/60 dark:hover:bg-[#3A3A3C]"
+      class="touch-hit-expand inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-100/90 px-3 py-1.5 text-sm font-bold text-slate-900 shadow-xs transition-colors duration-150 hover:border-emerald-400 hover:bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:border-white/15 dark:bg-[var(--surface-elevated)] dark:text-white dark:hover:border-emerald-400/60 dark:hover:bg-[var(--surface-subtle)]"
       @click.stop="menuOpen = !menuOpen"
     >
       <span
@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
       <div
         v-if="menuOpen"
         role="listbox"
-        class="absolute left-1/2 top-full z-30 mt-2 w-44 -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xl ring-1 ring-black/5 dark:border-white/15 dark:bg-[#2C2C2E]"
+        class="absolute left-1/2 top-full z-30 mt-2 w-44 -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200/90 bg-[var(--surface-card)] p-1.5 shadow-xl ring-1 ring-black/5 dark:border-white/15 dark:bg-[var(--surface-elevated)]"
       >
         <button
           v-for="opt in options"
@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
           type="button"
           role="option"
           :aria-selected="modelValue === opt.value"
-          class="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition"
+          class="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
           :class="
             modelValue === opt.value
               ? 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'

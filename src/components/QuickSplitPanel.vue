@@ -30,6 +30,9 @@ import SplitGroupToolbar from '@/components/split/SplitGroupToolbar.vue'
 import SplitMemberList, {
   type SplitMemberRowState,
 } from '@/components/split/SplitMemberList.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
+import type { SegmentedTabOption } from '@/components/ui/SegmentedTabs.vue'
 
 interface Props {
   totalAmount: number
@@ -869,6 +872,13 @@ watch(
   },
   { immediate: true },
 )
+const splitTabOptions = computed<
+  SegmentedTabOption<'equal' | 'weight' | 'percentage'>[]
+>(() => [
+  { value: 'equal', label: t('split.tabEqualShort') },
+  { value: 'weight', label: t('split.tabWeightShort') },
+  { value: 'percentage', label: t('split.tabPercentShort') },
+])
 </script>
 
 <template>
@@ -920,63 +930,25 @@ watch(
       >
         <!-- 三模式頁籤切換：平均分攤（整合指定額＋均攤） / 按份數比例 / 按百分比(%) -->
         <div class="mb-3 flex items-center gap-1.5">
-          <div
-            role="tablist"
-            class="grid flex-1 grid-cols-3 gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
-          >
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="mode === 'equal'"
-              class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
-              :class="
-                mode === 'equal'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-              "
-              @click="handleSwitchMode('equal')"
-            >
-              {{ t('split.tabEqualShort') }}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="mode === 'weight'"
-              class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
-              :class="
-                mode === 'weight'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-              "
-              @click="handleSwitchMode('weight')"
-            >
-              {{ t('split.tabWeightShort') }}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="mode === 'percentage'"
-              class="truncate rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition"
-              :class="
-                mode === 'percentage'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-              "
-              @click="handleSwitchMode('percentage')"
-            >
-              {{ t('split.tabPercentShort') }}
-            </button>
-          </div>
+          <SegmentedTabs
+            :model-value="mode"
+            :options="splitTabOptions"
+            size="sm"
+            class="flex-1"
+            @update:model-value="handleSwitchMode"
+          />
 
-          <button
+          <BaseButton
             v-if="mode !== 'equal' || effectiveSplitMode === 'custom_plus_equal'"
-            type="button"
+            variant="secondary"
+            size="sm"
+            icon-only
             :title="t('split.resetShares')"
-            class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            :aria-label="t('split.resetShares')"
             @click="resetAllSharesToEqual"
           >
             <RotateCcw class="h-3.5 w-3.5" />
-          </button>
+          </BaseButton>
         </div>
 
         <!-- 動態白話提示橫幅（未輸入金額時隱藏不佔位） -->

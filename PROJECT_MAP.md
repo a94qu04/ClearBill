@@ -129,16 +129,16 @@
 | settle/MemberStatementPanel.vue | 180 | 單一成員個人對帳明細展開面板與對帳單複製 | currency、poolFund、MemberAvatar | ProjectSettleTab |
 | settle/PoolSummaryCard.vue | 143 | 公費袋餘額卡片、批次收公費入口與最近批次撤銷確認 | currency、poolFund、useConfirm | ProjectSettleTab |
 | settle/SettleShareSheet.vue | 138 | Action Sheet 分享與匯出選單（文字、PNG 長圖、Excel） | useModalLayer | ProjectSettleTab |
-| ProjectExpenseModal.vue | 1218 | 記帳表單協調容器（存並續記、髒表單保護與重複記帳偵測） | store、QuickSplitPanel、CurrencyAmountInput、ModalProjectDateHeader、expense/*.vue、quickIntakeParser、duplicateDetector | App |
+| ProjectExpenseModal.vue | 1291 | 記帳表單協調容器（存並續記、髒表單保護與重複記帳偵測） | store、QuickSplitPanel、CurrencyAmountInput、ModalProjectDateHeader、ui/BaseButton、ui/BaseInput、expense/*.vue、quickIntakeParser、duplicateDetector | App |
 | expense/ExpenseExchangeRatePanel.vue | 205 | 外幣匯率摘要與展開面板（即時參考匯率、現金價／刷卡價預設） | CurrencyAmountInput、currency | ProjectExpenseModal |
-| expense/ExpenseCategoryPicker.vue | 225 | 單行橫滑分類膠囊與行內快速新增分類 | CategoryIconBadge | ProjectExpenseModal |
+| expense/ExpenseCategoryPicker.vue | 228 | 單行橫滑分類膠囊與行內快速新增分類 | CategoryIconBadge、ui/BaseButton、ui/BaseInput | ProjectExpenseModal |
 | expense/ExpenseReceiptSection.vue | 62 | 收據照片上傳、縮圖預覽、移除與燈箱觸發 | — | ProjectExpenseModal |
-| QuickSplitPanel.vue | 908 | 四模式拆帳協調器與即時試算 | splitCalculator、currency、split/*.vue | ProjectExpenseModal |
+| QuickSplitPanel.vue | 1011 | 四模式拆帳協調器與即時試算 | splitCalculator、currency、ui/BaseButton、ui/SegmentedTabs、split/*.vue | ProjectExpenseModal |
 | split/MultiPayerEditor.vue | 224 | 單人／多人墊付切換、快選膠囊與多人墊付金額輸入 | currency、CurrencyAmountInput、MemberAvatar | QuickSplitPanel |
 | split/SplitGroupToolbar.vue | 172 | 大團快選與常用拆帳子群組儲存／套用／刪除列 | — | QuickSplitPanel |
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
 | TransactionListSection.vue | 863 | 交易明細清單與展開詳情卡片 UI（支援四主題與自訂收支配色對比自適應） | store、currency、core/theme、useTxFilters、TxFilterBar | HomeView、ProjectView |
-| tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar | TransactionListSection |
+| tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar、ui/BaseButton、ui/BaseInput、ui/FilterChip | TransactionListSection |
 | ProjectCard.vue | 416 | 首頁專案小卡共用元件（上半封面滿版＋國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排與 1.5:1／1:1 圖片資訊比例切換、日期與成員頁尾；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
 | ProjectHeroCard.vue | 401 | 專案內頂部主卡共用元件（依比例延伸小卡樣式：上半封面橫幅＋國旗與同步膠囊、下半並排累計支出與公費餘額數據卡、成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
@@ -161,7 +161,7 @@
 | JoinSharedProjectModal.vue | 366 | 加入共享專案 | store | App（lazy） |
 | AllProjectsModal.vue | 329 | 全部專案清單 | store | App（lazy） |
 | CategoryPieChart.vue | 307 | 分類圓餅圖 | categoryStats、store | ProjectSettleTab |
-| ui/BaseButton / FilterChip / SegmentedTabs / BaseSwitch / BaseInput | 108/73/72/55/99 | 統一設計規範基礎互動元件（零 Store 依賴；內建 `rounded-xl`、`focus-visible:ring`、停用態與手機 44px 隱形觸控擴展） | lucide-vue-next | ConfirmDialog、SyncDeletionGuardModal、ProjectView、SettingsModal（分批推廣中） |
+| ui/BaseButton / FilterChip / SegmentedTabs / BaseSwitch / BaseInput | 108/73/72/55/99 | 統一設計規範基礎互動元件（零 Store 依賴；內建 `rounded-xl`、`focus-visible:ring`、停用態與手機 44px 隱形觸控擴展） | lucide-vue-next | ConfirmDialog、SyncDeletionGuardModal、ProjectView、SettingsModal、TxFilterBar、ExpenseCategoryPicker、ProjectExpenseModal、QuickSplitPanel（分批推廣中） |
 | SwipeableTxRow / SyncDeletionGuardModal / CurrencyQuickAddPicker / ConfirmDialog / CategoryIconBadge / MemberAvatar | 297/156/122/84/67/59 | 小型通用 UI 元件 | — | 各視圖與彈窗 |
 
 ## 3. 核心業務資料流
