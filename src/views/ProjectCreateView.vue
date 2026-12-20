@@ -274,7 +274,10 @@ function removeMemberChip(index: number) {
   )
 }
 
+const isSubmitting = ref(false)
+
 async function handleCreateProject() {
+  if (isSubmitting.value) return
   projectFormError.value = ''
   if (newProjectMemberInput.value.trim()) {
     commitNewMemberChips()
@@ -341,6 +344,7 @@ async function handleCreateProject() {
     return
   }
 
+  isSubmitting.value = true
   try {
     await store.createProject({
       name: trimmedName,
@@ -357,6 +361,8 @@ async function handleCreateProject() {
     emit('created')
   } catch {
     projectFormError.value = t('home.saveFailed')
+  } finally {
+    isSubmitting.value = false
   }
 }
 
@@ -632,7 +638,8 @@ defineExpose({
 
         <button
           type="submit"
-          class="w-full rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950"
+          :disabled="isSubmitting"
+          class="w-full rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950"
         >
           {{ t('project.createButton') }}
         </button>

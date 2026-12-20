@@ -132,6 +132,7 @@ export const useLedgerStore = defineStore('ledger', () => {
   const quarantinedRecords = ref<QuarantinedRecord[]>([])
   const activeProjectId = ref<string | null>(null)
   const isLoaded = ref(false)
+  const initError = ref<string | null>(null)
   const isStoragePersisted = ref(false)
 
   /** 將含 Vue Reactive Proxy 的資料深拷貝為純淨 Plain Object（採 structuredClone + toRaw，保留 undefined 與原生型別並避免 JSON 大字串序列化開銷） */
@@ -353,6 +354,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     quarantinedRecords,
     activeProjectId,
     isLoaded,
+    initError,
     isStoragePersisted,
     allNonDeletedProjects,
     activeProjects,
@@ -532,6 +534,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     transactions,
     activeProjectId,
     isLoaded,
+    initError,
     isStoragePersisted,
     syncStatusByProject,
     lastSyncedAtByProject,

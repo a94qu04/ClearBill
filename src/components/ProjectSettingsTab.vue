@@ -261,7 +261,10 @@ const switchingFromPoolPayer = computed<ProjectMember | null>(() => {
   return firstHuman ?? null
 })
 
+const isSaving = ref(false)
+
 async function handleSaveProjectSettings() {
+  if (isSaving.value) return
   if (!editProjectName.value.trim()) {
     emit('toast', t('validation.projectNameRequired'))
     return
@@ -276,90 +279,91 @@ async function handleSaveProjectSettings() {
     return
   }
 
-  const switchedToMember = switchingFromPoolPayer.value
-  const currencyChanged =
-    editProjectCurrency.value.trim().toUpperCase() !==
-    props.project.baseCurrency.trim().toUpperCase()
-  const existingTxCount = store.getProjectTransactionCount(props.project.id)
+  isSaving.value = true
+  try {
+    const switchedToMember = switchingFromPoolPayer.value
+    const currencyChanged =
+      editProjectCurrency.value.trim().toUpperCase() !==
+      props.project.baseCurrency.trim().toUpperCase()
+    const existingTxCount = store.getProjectTransactionCount(props.project.id)
 
-  if (currencyChanged && existingTxCount > 0) {
-    if (
-      store.getLiveExchangeRate(
+    if (currencyChanged && existingTxCount > 0) {
+      if (
+        store.getLiveExchangeRate(
+          props.project.baseCurrency,
+          editProjectCurrency.value,
+        ) === null
+      ) {
+        await store.refreshExchangeRates(false)
+      }
+      const rate = store.getEffectiveExchangeRate(
         props.project.baseCurrency,
         editProjectCurrency.value,
-      ) === null
-    ) {
-      await store.refreshExchangeRates(false)
+      )
+      const confirmed = await askConfirm({
+        title: t('project.currencyLabel'),
+        message:
+          rate !== null
+            ? t('project.changeCurrencyConfirm', {
+                from: props.project.baseCurrency,
+                to: editProjectCurrency.value,
+                count: existingTxCount,
+                rate,
+              })
+            : t('project.changeCurrencyNoRateConfirm', {
+                from: props.project.baseCurrency,
+                to: editProjectCurrency.value,
+                count: existingTxCount,
+              }),
+        tone: 'primary',
+      })
+      if (!confirmed) {
+        editProjectCurrency.value = props.project.baseCurrency
+        return
+      }
     }
-    const rate = store.getEffectiveExchangeRate(
-      props.project.baseCurrency,
-      editProjectCurrency.value,
-    )
-    const confirmed = await askConfirm({
-      title: t('project.currencyLabel'),
-      message:
-        rate !== null
-          ? t('project.changeCurrencyConfirm', {
-              from: props.project.baseCurrency,
-              to: editProjectCurrency.value,
-              count: existingTxCount,
-              rate,
-            })
-          : t('project.changeCurrencyNoRateConfirm', {
-              from: props.project.baseCurrency,
-              to: editProjectCurrency.value,
-              count: existingTxCount,
-            }),
-      tone: 'primary',
-    })
-    if (!confirmed) {
-      editProjectCurrency.value = props.project.baseCurrency
-      return
-    }
-  }
 
-  let nextWeightsPayload: Record<string, number> | undefined
-  let nextPercentsPayload: Record<string, number> | undefined
+    let nextWeightsPayload: Record<string, number> | undefined
+    let nextPercentsPayload: Record<string, number> | undefined
 
-  if (editProjectDefaultSplitMode.value === 'weight') {
-    const map: Record<string, number> = {}
-    let totalW = 0
-    for (const m of humanMembersForSplit.value) {
-      const val = Number(editDefaultWeights.value[m.key] ?? 0)
-      const { value: snapped } = snapWeightToHalfStep(val)
-      map[m.key] = snapped
-      totalW += snapped
+    if (editProjectDefaultSplitMode.value === 'weight') {
+      const map: Record<string, number> = {}
+      let totalW = 0
+      for (const m of humanMembersForSplit.value) {
+        const val = Number(editDefaultWeights.value[m.key] ?? 0)
+        const { value: snapped } = snapWeightToHalfStep(val)
+        map[m.key] = snapped
+        totalW += snapped
+      }
+      if (totalW <= 0) {
+        emit('toast', t('split.errInvalidWeights'))
+        return
+      }
+      nextWeightsPayload = map
+    } else if (editProjectDefaultSplitMode.value === 'percentage') {
+      const map: Record<string, number> = {}
+      let totalPct = 0
+      for (const m of humanMembersForSplit.value) {
+        const val = Number(editDefaultPercents.value[m.key] ?? 0)
+        const safe = Number.isFinite(val) && val >= 0 ? val : 0
+        map[m.key] = safe
+        totalPct += safe
+      }
+      const roundedPct = Number(totalPct.toFixed(2))
+      if (Math.abs(roundedPct - 100) > 0.01) {
+        emit('toast', t('split.errPercentTotal', { total: roundedPct }))
+        return
+      }
+      nextPercentsPayload = map
     }
-    if (totalW <= 0) {
-      emit('toast', t('split.errInvalidWeights'))
-      return
-    }
-    nextWeightsPayload = map
-  } else if (editProjectDefaultSplitMode.value === 'percentage') {
-    const map: Record<string, number> = {}
-    let totalPct = 0
-    for (const m of humanMembersForSplit.value) {
-      const val = Number(editDefaultPercents.value[m.key] ?? 0)
-      const safe = Number.isFinite(val) && val >= 0 ? val : 0
-      map[m.key] = safe
-      totalPct += safe
-    }
-    const roundedPct = Number(totalPct.toFixed(2))
-    if (Math.abs(roundedPct - 100) > 0.01) {
-      emit('toast', t('split.errPercentTotal', { total: roundedPct }))
-      return
-    }
-    nextPercentsPayload = map
-  }
 
-  const nextPayerIds =
-    editProjectDefaultPayerIds.value.length > 0
-      ? [...editProjectDefaultPayerIds.value]
-      : props.project.members[0]?.id
-        ? [props.project.members[0].id]
-        : []
+    const nextPayerIds =
+      editProjectDefaultPayerIds.value.length > 0
+        ? [...editProjectDefaultPayerIds.value]
+        : props.project.members[0]?.id
+          ? [props.project.members[0].id]
+          : []
 
-  try {
     const saved = await store.updateProject(props.project.id, {
       name: editProjectName.value,
       baseCurrency: editProjectCurrency.value,
@@ -388,6 +392,8 @@ async function handleSaveProjectSettings() {
     )
   } catch {
     emit('toast', t('home.saveFailed'))
+  } finally {
+    isSaving.value = false
   }
 }
 
@@ -505,7 +511,8 @@ async function handleDeleteProject() {
 
           <button
             type="submit"
-            class="rounded-xl bg-slate-900 px-5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+            :disabled="isSaving"
+            class="rounded-xl bg-slate-900 px-5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
             {{ t('project.saveProjectSettings') }}
           </button>
@@ -521,6 +528,7 @@ async function handleDeleteProject() {
       :default-percents="editDefaultPercents"
       :default-payer-ids="editProjectDefaultPayerIds"
       :switching-from-pool-payer="switchingFromPoolPayer"
+      :is-saving="isSaving"
       @update:default-split-mode="editProjectDefaultSplitMode = $event"
       @update-weight="handleUpdateEditWeight"
       @update-percent="handleUpdateEditPercent"

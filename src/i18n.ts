@@ -15,9 +15,13 @@ function detectInitialLocale(): SupportedLocale {
   if (typeof window === 'undefined') {
     return 'zh-TW'
   }
-  const saved = window.localStorage.getItem('clearbill_locale')
-  if (saved === 'zh-TW' || saved === 'en' || saved === 'ja') {
-    return saved
+  try {
+    const saved = window.localStorage.getItem('clearbill_locale')
+    if (saved === 'zh-TW' || saved === 'en' || saved === 'ja') {
+      return saved
+    }
+  } catch {
+    // 忽略私密瀏覽或停用儲存空間之例外
   }
   const browserLang = window.navigator.language.toLowerCase()
   if (browserLang.startsWith('ja')) return 'ja'
@@ -39,7 +43,11 @@ export const i18n = createI18n({
 export function setAppLocale(locale: SupportedLocale): void {
   i18n.global.locale.value = locale
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem('clearbill_locale', locale)
+    try {
+      window.localStorage.setItem('clearbill_locale', locale)
+    } catch {
+      // 忽略私密瀏覽或儲存空間已滿之例外
+    }
     document.documentElement.lang = locale === 'zh-TW' ? 'zh-Hant-TW' : locale
   }
 }

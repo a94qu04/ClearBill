@@ -31,6 +31,7 @@ export interface LedgerPersistenceActionsContext {
   quarantinedRecords: Ref<QuarantinedRecord[]>
   activeProjectId: Ref<string | null>
   isLoaded: Ref<boolean>
+  initError: Ref<string | null>
   isStoragePersisted: Ref<boolean>
   allNonDeletedProjects: ComputedRef<Project[]>
   activeProjects: ComputedRef<Project[]>
@@ -60,6 +61,7 @@ export function createLedgerPersistenceActions(
 ) {
   async function initFromIndexedDb(): Promise<void> {
     if (ctx.isLoaded.value) return
+    ctx.initError.value = null
     void ctx.ensureCurrentActorIdentity()
     try {
       const [rawProjects, rawTransactions] = await Promise.all([
@@ -105,10 +107,14 @@ export function createLedgerPersistenceActions(
 
       await ctx.refreshOutboxCounts()
 
-      const savedId =
-        typeof window !== 'undefined'
-          ? window.localStorage.getItem(ctx.activeProjectStorageKey)
-          : null
+      let savedId: string | null = null
+      if (typeof window !== 'undefined') {
+        try {
+          savedId = window.localStorage.getItem(ctx.activeProjectStorageKey)
+        } catch {
+          // 忽略私密瀏覽或停用儲存空間之例外
+        }
+      }
       const savedStillActive = savedId
         ? migrated.projects.find((p) => p.id === savedId && !p.isDeleted)
         : undefined
@@ -118,6 +124,9 @@ export function createLedgerPersistenceActions(
 
       ctx.activeProjectId.value =
         savedStillActive?.id ?? fallbackActive?.id ?? null
+    } catch (err) {
+      ctx.initError.value = err instanceof Error ? err.message : String(err)
+      console.error('[ClearBill] 讀取本機 IndexedDB 失敗', err)
     } finally {
       ctx.isLoaded.value = true
     }

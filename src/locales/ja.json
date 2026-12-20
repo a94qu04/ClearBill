@@ -224,7 +224,8 @@
     "editTx": "編集",
     "duplicateTx": "複製",
     "deleteTx": "削除",
-    "saveFailed": "保存に失敗しました。入力を確認してください。"
+    "saveFailed": "保存に失敗しました。入力を確認してください。",
+    "storageLoadFailed": "ローカルデータベースの読み込みに失敗しました。ブラウザの保存設定を確認するか再読み込みしてください。"
   },
   "daily": {
     "typeIncome": "収入",

@@ -224,7 +224,8 @@
     "editTx": "修改",
     "duplicateTx": "複製",
     "deleteTx": "刪除",
-    "saveFailed": "儲存失敗，請檢查輸入內容。"
+    "saveFailed": "儲存失敗，請檢查輸入內容。",
+    "storageLoadFailed": "本機資料庫讀取失敗，請檢查瀏覽器儲存空間設定或重新整理。"
   },
   "daily": {
     "typeIncome": "收入",

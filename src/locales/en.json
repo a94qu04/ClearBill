@@ -224,7 +224,8 @@
     "editTx": "Edit",
     "duplicateTx": "Duplicate",
     "deleteTx": "Delete",
-    "saveFailed": "Could not save. Please check your inputs."
+    "saveFailed": "Could not save. Please check your inputs.",
+    "storageLoadFailed": "Could not load local database. Check browser storage settings or reload."
   },
   "daily": {
     "typeIncome": "Income",

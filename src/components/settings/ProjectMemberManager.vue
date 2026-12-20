@@ -36,6 +36,7 @@ interface Props {
   defaultPercents: Record<string, number | null>
   defaultPayerIds: string[]
   switchingFromPoolPayer: ProjectMember | null
+  isSaving?: boolean
 }
 
 const props = defineProps<Props>()
@@ -858,7 +859,8 @@ async function handleRemoveMember(member: ProjectMember) {
       </button>
       <button
         type="button"
-        class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+        :disabled="isSaving"
+        class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
         @click="emit('saveProjectSettings')"
       >
         {{ t('project.saveProjectSettings') }}

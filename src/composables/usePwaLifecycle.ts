@@ -56,7 +56,12 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
 
   function initTheme() {
     if (typeof window === 'undefined') return
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    let saved: string | null = null
+    try {
+      saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    } catch {
+      // 忽略私密瀏覽或停用儲存空間之例外
+    }
     const domTheme = normalizeAppTheme(document.documentElement.dataset.theme)
     const prefersDark =
       window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
@@ -72,13 +77,22 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
     theme.value = normalized
     syncThemeToDom(normalized)
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem(THEME_STORAGE_KEY, normalized)
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, normalized)
+      } catch {
+        // 忽略私密瀏覽或儲存空間已滿之例外
+      }
     }
   }
 
   function initHomeCardLayout() {
     if (typeof window === 'undefined') return
-    const saved = window.localStorage.getItem(HOME_CARD_LAYOUT_STORAGE_KEY)
+    let saved: string | null = null
+    try {
+      saved = window.localStorage.getItem(HOME_CARD_LAYOUT_STORAGE_KEY)
+    } catch {
+      // 忽略私密瀏覽或停用儲存空間之例外
+    }
     homeCardLayout.value = resolveHomeProjectCardLayout(saved)
   }
 
@@ -86,7 +100,11 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
     const normalized = resolveHomeProjectCardLayout(nextLayout)
     homeCardLayout.value = normalized
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem(HOME_CARD_LAYOUT_STORAGE_KEY, normalized)
+      try {
+        window.localStorage.setItem(HOME_CARD_LAYOUT_STORAGE_KEY, normalized)
+      } catch {
+        // 忽略私密瀏覽或儲存空間已滿之例外
+      }
     }
   }
 

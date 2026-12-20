@@ -15,15 +15,16 @@ function generateDeviceId(): string {
 /** 取得或建立本機裝置穩定識別碼（存於 localStorage） */
 export function getOrCreateLocalDeviceId(): string {
   if (cachedDeviceId) return cachedDeviceId
-  if (typeof window !== 'undefined' && window.localStorage) {
+  if (typeof window !== 'undefined') {
     try {
-      const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY)?.trim()
+      const storage = window.localStorage
+      const existing = storage?.getItem(DEVICE_ID_STORAGE_KEY)?.trim()
       if (existing) {
         cachedDeviceId = existing
         return existing
       }
       const next = generateDeviceId()
-      window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, next)
+      storage?.setItem(DEVICE_ID_STORAGE_KEY, next)
       cachedDeviceId = next
       return next
     } catch {
@@ -37,9 +38,9 @@ export function getOrCreateLocalDeviceId(): string {
 /** 同步取得目前已快取的公網 IP（若尚未抓取則回傳 undefined） */
 export function getCachedPublicIp(): string | undefined {
   if (cachedPublicIp) return cachedPublicIp
-  if (typeof window !== 'undefined' && window.sessionStorage) {
+  if (typeof window !== 'undefined') {
     try {
-      const saved = window.sessionStorage.getItem(SESSION_IP_CACHE_KEY)?.trim()
+      const saved = window.sessionStorage?.getItem(SESSION_IP_CACHE_KEY)?.trim()
       if (saved) {
         cachedPublicIp = saved
         return saved
@@ -81,9 +82,9 @@ export async function resolvePublicIpAddress(): Promise<string | undefined> {
       const ip = typeof data?.ip === 'string' ? data.ip.trim() : ''
       if (!ip || ip.length > 64) return undefined
       cachedPublicIp = ip
-      if (typeof window !== 'undefined' && window.sessionStorage) {
+      if (typeof window !== 'undefined') {
         try {
-          window.sessionStorage.setItem(SESSION_IP_CACHE_KEY, ip)
+          window.sessionStorage?.setItem(SESSION_IP_CACHE_KEY, ip)
         } catch {
           // 忽略
         }

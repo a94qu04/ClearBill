@@ -623,6 +623,9 @@ const {
   iosInstallBannerDismissed,
 } = usePwaLifecycle({
     onReady: () => {
+      if (store.initError) {
+        showToast(t('home.storageLoadFailed'))
+      }
       hashRoute.processCurrentHash()
       hashRoute.startListening()
       if (
