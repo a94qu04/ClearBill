@@ -7,13 +7,25 @@ import {
   Sparkles,
 } from 'lucide-vue-next'
 import { useLedgerStore } from '@/stores/ledgerStore'
+import {
+  DEFAULT_HOME_PROJECT_CARD_LAYOUT,
+  getHomeProjectCardLayoutMeta,
+  sliceVisibleHomeProjects,
+  type HomeProjectCardLayout,
+} from '@/core/projectCardLayout'
 import type { Transaction } from '@/schemas/ledgerSchema'
 import ProjectCard from '@/components/ProjectCard.vue'
 import TransactionListSection from '@/components/TransactionListSection.vue'
 
-defineProps<{
-  isTouchDevice: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    isTouchDevice: boolean
+    cardLayout?: HomeProjectCardLayout
+  }>(),
+  {
+    cardLayout: DEFAULT_HOME_PROJECT_CARD_LAYOUT,
+  },
+)
 
 const emit = defineEmits<{
   openProject: [projectId: string]
@@ -36,6 +48,14 @@ const draggingProjectId = ref<string | null>(null)
 const dragOverProjectId = ref<string | null>(null)
 
 const homeTxListRef = ref<InstanceType<typeof TransactionListSection> | null>(null)
+
+const cardLayoutMeta = computed(() =>
+  getHomeProjectCardLayoutMeta(props.cardLayout),
+)
+
+const homeProjectsSlice = computed(() =>
+  sliceVisibleHomeProjects(store.activeProjects, props.cardLayout),
+)
 
 const homeProjectTransactions = computed(() =>
   store.visibleTransactions.filter((tx) => {
@@ -163,15 +183,18 @@ defineExpose({
         </button>
       </div>
 
-      <div v-else class="grid grid-cols-2 gap-2.5 md:grid-cols-1">
+      <div
+        v-else
+        class="grid gap-2.5"
+        :class="cardLayoutMeta.columns === 2 ? 'grid-cols-2' : 'grid-cols-1'"
+      >
         <div
-          v-for="(proj, idx) in store.activeProjects.slice(0, 6)"
+          v-for="proj in homeProjectsSlice.visibleProjects"
           :key="proj.id"
           draggable="true"
           :data-project-id="proj.id"
           class="flex rounded-2xl transition"
           :class="[
-            idx >= 2 ? 'hidden md:flex' : 'flex',
             dragOverProjectId === proj.id
               ? 'ring-2 ring-dashed ring-emerald-500'
               : '',
@@ -192,11 +215,11 @@ defineExpose({
           />
         </div>
 
-        <!-- 專案小卡旁虛線新增專案框（窄版含此卡最多顯示 2 張） -->
+        <!-- 專案小卡旁虛線新增專案框（依顯示模式上限決定是否顯示） -->
         <button
+          v-if="homeProjectsSlice.showAddCard"
           type="button"
-          class="home-add-project-card min-h-[88px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white/50 px-3 py-3 text-xs font-bold text-slate-500 transition hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#1C1C1E]/50 dark:text-slate-400 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400"
-          :class="store.activeProjects.length >= 2 ? 'hidden md:flex' : 'flex'"
+          class="home-add-project-card flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white/50 px-3 py-3 text-xs font-bold text-slate-500 transition hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#1C1C1E]/50 dark:text-slate-400 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400"
           @click="emit('openCreateProject')"
         >
           <span>{{ t('home.addProjectCard') }}</span>

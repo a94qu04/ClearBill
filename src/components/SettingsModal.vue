@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Droplets, Heart, Moon, RefreshCw, Sun, X } from 'lucide-vue-next'
+import SettingsAppearanceSection from '@/components/settings/SettingsAppearanceSection.vue'
 import SettingsBackupSection from '@/components/settings/SettingsBackupSection.vue'
 import SettingsCategoriesSection from '@/components/settings/SettingsCategoriesSection.vue'
 import SettingsCloudSyncSection from '@/components/settings/SettingsCloudSyncSection.vue'
@@ -9,14 +10,21 @@ import SettingsProfileSection from '@/components/settings/SettingsProfileSection
 import SettingsRatesSection from '@/components/settings/SettingsRatesSection.vue'
 import SettingsTrashSection from '@/components/settings/SettingsTrashSection.vue'
 import { useModalLayer } from '@/composables/useModalLayer'
+import type { HomeProjectCardLayout } from '@/core/projectCardLayout'
 import type { AppTheme } from '@/core/theme'
 import { checkForPwaUpdate } from '@/platform/pwaUpdater'
 
-export type SettingsTab = 'profile' | 'rates' | 'categories' | 'data'
+export type SettingsTab =
+  | 'profile'
+  | 'appearance'
+  | 'rates'
+  | 'categories'
+  | 'data'
 
 interface Props {
   open: boolean
   theme: AppTheme
+  cardLayout: HomeProjectCardLayout
   initialTab?: SettingsTab
 }
 
@@ -27,6 +35,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'setTheme', theme: AppTheme): void
+  (e: 'setCardLayout', layout: HomeProjectCardLayout): void
   (e: 'toast', message: string): void
   (e: 'restored', projectId?: string): void
   (e: 'selectProject', projectId: string): void
@@ -222,9 +231,9 @@ watch(
             </div>
           </div>
 
-          <!-- 四大同級分頁導覽：個人 / 匯率 / 分類 / 資料 -->
+          <!-- 五大同級分頁導覽：個人 / 外觀 / 匯率 / 分類 / 資料 -->
           <nav
-            class="grid grid-cols-4 gap-1 border-b border-slate-100 bg-slate-50 p-1.5 text-xs font-semibold dark:border-slate-800 dark:bg-slate-950/60"
+            class="grid grid-cols-5 gap-1 border-b border-slate-100 bg-slate-50 p-1.5 text-xs font-semibold dark:border-slate-800 dark:bg-slate-950/60"
           >
             <button
               type="button"
@@ -237,6 +246,18 @@ watch(
               @click="activeTab = 'profile'"
             >
               {{ t('settings.tabProfile') }}
+            </button>
+            <button
+              type="button"
+              class="rounded-lg py-1.5 transition"
+              :class="
+                activeTab === 'appearance'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+              "
+              @click="activeTab = 'appearance'"
+            >
+              {{ t('settings.tabAppearance') }}
             </button>
             <button
               type="button"
@@ -278,17 +299,24 @@ watch(
 
           <!-- 分頁內容區 -->
           <div class="safe-sheet-pb flex-1 overflow-y-auto px-5 pt-5">
-            <!-- 分頁 1：個人（我的成員檔案 ＋ Google 雲端同步 ＋ 外觀主題 ＋ 介面語言） -->
+            <!-- 分頁 1：個人（我的成員檔案 ＋ Google 雲端同步 ＋ 介面語言） -->
             <SettingsProfileSection
               v-if="activeTab === 'profile'"
-              :theme="theme"
-              @set-theme="emit('setTheme', $event)"
               @toast="emit('toast', $event)"
             >
               <template #after-profile>
                 <SettingsCloudSyncSection @toast="emit('toast', $event)" />
               </template>
             </SettingsProfileSection>
+
+            <!-- 分頁 2：外觀（外觀主題 ＋ 首頁專案小卡顯示模式） -->
+            <SettingsAppearanceSection
+              v-else-if="activeTab === 'appearance'"
+              :theme="theme"
+              :card-layout="cardLayout"
+              @set-theme="emit('setTheme', $event)"
+              @set-card-layout="emit('setCardLayout', $event)"
+            />
 
             <!-- 分頁 2：消費分類管理 -->
             <SettingsCategoriesSection

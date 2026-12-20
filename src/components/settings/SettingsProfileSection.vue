@@ -1,20 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Camera, ChevronDown, Droplets, Globe, Heart, Moon, Palette, Sun, User } from 'lucide-vue-next'
+import { Camera, ChevronDown, Globe, Palette, User } from 'lucide-vue-next'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import { compressAvatarImageFileToDataUrl } from '@/platform/imageCompressor'
 import { SUPPORTED_LOCALES, setAppLocale, type SupportedLocale } from '@/i18n'
 import { AVATAR_PALETTE, useLedgerStore } from '@/stores/ledgerStore'
-import type { AppTheme } from '@/core/theme'
-
-defineProps<{
-  theme: AppTheme
-}>()
 
 const emit = defineEmits<{
   (e: 'toast', message: string): void
-  (e: 'setTheme', theme: AppTheme): void
 }>()
 
 const { t, locale } = useI18n()
@@ -260,127 +254,6 @@ async function handleSaveProfile() {
 
     <!-- 插槽：插入雲端同步區塊，維持原有介面順序 -->
     <slot name="after-profile" />
-
-    <!-- 外觀主題選擇（淺色 / 深色 / 可愛風 / Liquid Glass） -->
-    <section>
-      <div
-        class="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"
-      >
-        <Palette class="h-3.5 w-3.5" />
-        <span>{{ t('settings.appearance') }}</span>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          :aria-pressed="theme === 'light'"
-          class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition"
-          :class="
-            theme === 'light'
-              ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/40 dark:border-emerald-400 dark:bg-emerald-950/50'
-              : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:bg-slate-800'
-          "
-          @click="emit('setTheme', 'light')"
-        >
-          <span
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F2F2F7] text-amber-500 shadow-xs"
-          >
-            <Sun class="h-4 w-4" />
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-xs font-bold text-slate-900 dark:text-white">
-              {{ t('settings.themeLight') }}
-            </span>
-            <span class="mt-1 flex items-center gap-1">
-              <span class="h-1.5 w-4 rounded-full bg-white ring-1 ring-slate-300" />
-              <span class="h-1.5 w-2.5 rounded-full bg-emerald-500" />
-            </span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          :aria-pressed="theme === 'dark'"
-          class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition"
-          :class="
-            theme === 'dark'
-              ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/40 dark:border-emerald-400 dark:bg-emerald-950/50'
-              : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:bg-slate-800'
-          "
-          @click="emit('setTheme', 'dark')"
-        >
-          <span
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-[#0F131C] text-emerald-400 shadow-xs"
-          >
-            <Moon class="h-4 w-4" />
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-xs font-bold text-slate-900 dark:text-white">
-              {{ t('settings.themeDark') }}
-            </span>
-            <span class="mt-1 flex items-center gap-1">
-              <span class="h-1.5 w-4 rounded-full bg-slate-800 ring-1 ring-slate-600" />
-              <span class="h-1.5 w-2.5 rounded-full bg-emerald-400" />
-            </span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          :aria-pressed="theme === 'cute'"
-          class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition"
-          :class="
-            theme === 'cute'
-              ? 'border-rose-400 bg-[#FFF5F7] ring-1 ring-rose-300/60 dark:border-rose-400 dark:bg-rose-950/40'
-              : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:bg-slate-800'
-          "
-          @click="emit('setTheme', 'cute')"
-        >
-          <span
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F0B8C9] bg-[#FDF6E9] text-rose-500 shadow-xs"
-          >
-            <Heart class="h-4 w-4" />
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-xs font-bold text-slate-900 dark:text-white">
-              {{ t('settings.themeCute') }}
-            </span>
-            <span class="mt-1 flex items-center gap-1">
-              <span class="h-1.5 w-2.5 rounded-full bg-[#F9C6D4]" />
-              <span class="h-1.5 w-2.5 rounded-full bg-[#D8C5F8]" />
-              <span class="h-1.5 w-2.5 rounded-full bg-[#FFE29A]" />
-              <span class="h-1.5 w-2.5 rounded-full bg-[#A8E6CF]" />
-            </span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          :aria-pressed="theme === 'glass'"
-          class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition"
-          :class="
-            theme === 'glass'
-              ? 'border-sky-400 bg-sky-50/80 ring-1 ring-sky-400/50 dark:border-sky-400 dark:bg-sky-950/40'
-              : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:bg-slate-800'
-          "
-          @click="emit('setTheme', 'glass')"
-        >
-          <span
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/80 bg-gradient-to-br from-sky-200 via-indigo-100 to-teal-100 text-sky-600 shadow-xs"
-          >
-            <Droplets class="h-4 w-4" />
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-xs font-bold text-slate-900 dark:text-white">
-              {{ t('settings.themeGlass') }}
-            </span>
-            <span class="mt-1 flex items-center gap-1">
-              <span class="h-1.5 w-4 rounded-full bg-gradient-to-r from-sky-300 via-indigo-200 to-teal-200" />
-              <span class="h-1.5 w-2.5 rounded-full bg-sky-500" />
-            </span>
-          </span>
-        </button>
-      </div>
-    </section>
 
     <!-- 介面語言 -->
     <section>

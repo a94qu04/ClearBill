@@ -66,7 +66,7 @@
 | core/categoryStats.ts | 110 | 分類消費統計（與 `memberLedger` 口徑一致） | currency、memberLedger | CategoryPieChart、reportImageGenerator |
 | core/quickIntakeParser.ts | 376 | 外部快速入帳文字與參數解析 | splitCalculator | ProjectExpenseModal、App |
 | core/expressionEvaluator.ts | 244 | 安全四則運算求值器 | — | CurrencyAmountInput |
-| core/categoryIcons.ts / currencyCatalog.ts / googleConnectLink.ts / inAppBrowser.ts / theme.ts | 147/118/49/45/88 | 圖示表、幣別目錄與國旗對照、配對連結、內建瀏覽器偵測與四主題／色碼亮度分析工具 | — | 少數元件／Store／Composable |
+| core/categoryIcons.ts / currencyCatalog.ts / googleConnectLink.ts / inAppBrowser.ts / theme.ts / projectCardLayout.ts | 147/118/49/45/88/92 | 圖示表、幣別目錄與國旗對照、配對連結、內建瀏覽器偵測、四主題／色碼亮度分析與首頁專案小卡顯示模式 | — | 少數元件／Store／Composable |
 
 ### 2.3.1 Platform（瀏覽器 DOM／Canvas 平台專屬工具）
 
@@ -98,14 +98,14 @@
 | composables/useClipboardShare.ts | 220 | 剪貼簿兩段式降級複製與原生 Web Share API 封裝 | App、TransferPlanCard、useSettleExports、ProjectShareModal、SettingsCloudSyncSection |
 | composables/useSettleExports.ts | 327 | 結算頁文字摘要、對帳單、Excel 與 PNG 長圖匯出分享協調 | ProjectSettleTab |
 | composables/useHashRoute.ts | 136 | 外部 Hash 路由解析與分發（`#/connect-google`、`#/join`、`#/quick-add`） | App |
-| composables/usePwaLifecycle.ts | 139 | 四外觀主題同步、觸控／內建瀏覽器偵測、DB 啟動、前景喚醒同步（Firestore＋Google Drive）與匯率定時器 | App |
+| composables/usePwaLifecycle.ts | 165 | 四外觀主題與專案小卡顯示模式同步、觸控／內建瀏覽器偵測、DB 啟動、前景喚醒同步（Firestore＋Google Drive）與匯率定時器 | App |
 | composables/useTxFilters.ts | 376 | 交易明細搜尋、多條件篩選、日期分組與每日／成員小計計算 | TransactionListSection |
 
 ### 2.6 Views（頂層頁面視圖）
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| views/HomeView.vue | 243 | 首頁專案卡片網格（`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、ProjectCard、TransactionListSection | App |
+| views/HomeView.vue | 266 | 首頁專案卡片網格（支援 6 種專案小卡顯示模式、`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、core/projectCardLayout、ProjectCard、TransactionListSection | App |
 | views/ProjectCreateView.vue | 642 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、封面裁切上傳與離頁確認 | ledgerStore、imageCompressor、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、CurrencyFlag、CoverImageCropModal、ProjectDateRangeInput | App |
 | views/ProjectView.vue | 247 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectSettleTab | App |
 | views/projectCardHelpers.ts | 146 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化與裝置並排預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
@@ -114,8 +114,9 @@
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
-| SettingsModal.vue | 308 | 設定側欄容器：四大分頁導覽、頂部四外觀快速切換、可點擊版本號手動檢查更新鈕與 6 個設定子元件串接 | useModalLayer、core/theme、platform/pwaUpdater、settings/*.vue（6 檔） | App（lazy） |
-| settings/SettingsProfileSection.vue | 411 | 個人檔案（頭像壓縮、色票、收款資訊）、四種外觀主題預覽選擇與三語系切換 | store、imageCompressor、i18n、core/theme、MemberAvatar | SettingsModal |
+| SettingsModal.vue | 348 | 設定側欄容器：五大分頁導覽（個人／外觀／匯率／分類／資料）、頂部四外觀快速切換、可點擊版本號手動檢查更新鈕與 7 個設定子元件串接 | useModalLayer、core/theme、core/projectCardLayout、platform/pwaUpdater、settings/*.vue（7 檔） | App（lazy） |
+| settings/SettingsProfileSection.vue | 284 | 個人檔案（頭像壓縮、色票、收款資訊）與三語系切換 | store、imageCompressor、i18n、MemberAvatar | SettingsModal |
+| settings/SettingsAppearanceSection.vue | 222 | 四種外觀主題預覽選擇與首頁專案小卡顯示模式切換（1×1／1×2／2×1／2×2／1×n／2×n） | core/theme、core/projectCardLayout | SettingsModal |
 | settings/SettingsCloudSyncSection.vue | 582 | Google Drive 帳號連結、自動同步開關、Client ID／配對連結與手動同步 | store、googleConnectLink、useClipboardShare | SettingsModal |
 | settings/SettingsRatesSection.vue | 379 | 即時匯率看板、自訂匯率覆寫、預設與常用幣別管理 | store、currencyCatalog | SettingsModal |
 | settings/SettingsCategoriesSection.vue | 706 | 明細收支圖案配色自訂（底色／圖案與 V／X）、分類圖案配色群組（新增、行內編輯、刪除與還原預設） | store、categoryIcons、CategoryIconBadge | SettingsModal |

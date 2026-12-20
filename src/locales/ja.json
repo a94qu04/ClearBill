@@ -3,13 +3,17 @@
     "name": "ClearBill"
   },
   "settings": {
-    "title": "設定とカスタマイズ",
+    "title": "設定",
     "close": "閉じる",
     "tabProfile": "個人",
+    "tabAppearance": "外観",
     "tabRates": "レート",
     "tabCategories": "カテゴリ",
     "tabData": "データ",
     "appearance": "外観テーマ",
+    "projectCardLayoutTitle": "プロジェクトカード表示",
+    "projectCardLayoutFixedRows": "{cols}列 · {rows}行",
+    "projectCardLayoutAllRows": "{cols}列 · すべて表示",
     "themeLight": "ライト",
     "themeDark": "ダーク",
     "themeCute": "かわいい",

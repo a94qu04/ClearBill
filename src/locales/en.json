@@ -3,13 +3,17 @@
     "name": "ClearBill"
   },
   "settings": {
-    "title": "Settings & Customization",
+    "title": "Settings",
     "close": "Close",
     "tabProfile": "Profile",
+    "tabAppearance": "Style",
     "tabRates": "Rates",
     "tabCategories": "Categories",
     "tabData": "Data",
     "appearance": "Appearance",
+    "projectCardLayoutTitle": "Project Card Layout",
+    "projectCardLayoutFixedRows": "{cols} col · {rows} row",
+    "projectCardLayoutAllRows": "{cols} col · Show all",
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeCute": "Cute",

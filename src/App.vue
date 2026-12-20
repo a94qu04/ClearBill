@@ -608,6 +608,8 @@ const hashRoute = useHashRoute({
 const {
   theme,
   setTheme,
+  homeCardLayout,
+  setHomeCardLayout,
   isTouchDevice,
   inAppBrowser,
   inAppBannerDismissed,
@@ -910,6 +912,7 @@ onBeforeUnmount(() => {
         v-if="activeView === 'home'"
         ref="homeViewRef"
         :is-touch-device="isTouchDevice"
+        :card-layout="homeCardLayout"
         @open-project="openProjectWorkspace($event)"
         @open-create-project="openCreateProjectView"
         @open-all-projects="allProjectsSheetOpen = true"
@@ -955,9 +958,11 @@ onBeforeUnmount(() => {
     <SettingsModal
       :open="settingsOpen"
       :theme="theme"
+      :card-layout="homeCardLayout"
       :initial-tab="settingsInitialTab"
       @close="settingsOpen = false"
       @set-theme="setTheme"
+      @set-card-layout="setHomeCardLayout"
       @toast="showToast($event)"
       @restored="handleRestoredFromSettings"
       @select-project="openProjectWorkspace($event)"

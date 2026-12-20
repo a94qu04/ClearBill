@@ -11,6 +11,12 @@ import {
   THEME_STORAGE_KEY,
   type AppTheme,
 } from '@/core/theme'
+import {
+  DEFAULT_HOME_PROJECT_CARD_LAYOUT,
+  HOME_CARD_LAYOUT_STORAGE_KEY,
+  resolveHomeProjectCardLayout,
+  type HomeProjectCardLayout,
+} from '@/core/projectCardLayout'
 import { useLedgerStore } from '@/stores/ledgerStore'
 
 export interface UsePwaLifecycleOptions {
@@ -27,6 +33,9 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
 
   const theme = ref<AppTheme>('light')
   const isDark = computed(() => isDarkTheme(theme.value))
+  const homeCardLayout = ref<HomeProjectCardLayout>(
+    DEFAULT_HOME_PROJECT_CARD_LAYOUT,
+  )
   const isTouchDevice = ref(false)
   const inAppBrowser = ref(detectInAppBrowser())
   const inAppBannerDismissed = ref(false)
@@ -67,6 +76,20 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
     }
   }
 
+  function initHomeCardLayout() {
+    if (typeof window === 'undefined') return
+    const saved = window.localStorage.getItem(HOME_CARD_LAYOUT_STORAGE_KEY)
+    homeCardLayout.value = resolveHomeProjectCardLayout(saved)
+  }
+
+  function setHomeCardLayout(nextLayout: HomeProjectCardLayout) {
+    const normalized = resolveHomeProjectCardLayout(nextLayout)
+    homeCardLayout.value = normalized
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(HOME_CARD_LAYOUT_STORAGE_KEY, normalized)
+    }
+  }
+
   function detectTouchDevice() {
     if (typeof window === 'undefined') return
     const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false
@@ -92,6 +115,7 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
 
   onMounted(async () => {
     initTheme()
+    initHomeCardLayout()
     detectTouchDevice()
     void store.refreshExchangeRates(false)
     if (typeof window !== 'undefined') {
@@ -130,6 +154,8 @@ export function usePwaLifecycle(options: UsePwaLifecycleOptions = {}) {
     theme,
     isDark,
     setTheme,
+    homeCardLayout,
+    setHomeCardLayout,
     isTouchDevice,
     inAppBrowser,
     inAppBannerDismissed,

@@ -3,13 +3,17 @@
     "name": "ClearBill 清帳"
   },
   "settings": {
-    "title": "設定與自訂",
+    "title": "設定",
     "close": "關閉",
     "tabProfile": "個人",
+    "tabAppearance": "外觀",
     "tabRates": "匯率",
     "tabCategories": "分類",
     "tabData": "資料",
     "appearance": "外觀主題",
+    "projectCardLayoutTitle": "專案小卡顯示模式",
+    "projectCardLayoutFixedRows": "{cols} 欄 · {rows} 列",
+    "projectCardLayoutAllRows": "{cols} 欄 · 顯示全部",
     "themeLight": "淺色模式",
     "themeDark": "深色模式",
     "themeCute": "可愛風",
