@@ -12,6 +12,8 @@ import {
   canProjectCardStatsFitSideBySide,
   formatProjectDateRange,
   getOrderedHumanMembersForCard,
+  getProjectCardCoverBgStyle,
+  isLightHexColor,
 } from '@/views/projectCardHelpers'
 
 interface Props {
@@ -200,26 +202,9 @@ const poolIconComponent = computed(() =>
 const expenseColor = computed(() => store.entryTypeColors.expense || '#10b981')
 const poolColor = computed(() => store.entryTypeColors.pool || '#f59e0b')
 
-function isLightHex(hex: string): boolean {
-  const raw = hex.trim().replace('#', '')
-  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return false
-  const r = parseInt(raw.slice(0, 2), 16)
-  const g = parseInt(raw.slice(2, 4), 16)
-  const b = parseInt(raw.slice(4, 6), 16)
-  return (r * 299 + g * 587 + b * 114) / 1000 >= 210
-}
-
-const headerBgStyle = computed<Record<string, string> | undefined>(() => {
-  if (displayCoverImage.value) return undefined
-  if (displayCardColor.value) {
-    return {
-      backgroundColor: displayCardColor.value,
-      backgroundImage:
-        'linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(16,24,36,0.45) 100%)',
-    }
-  }
-  return undefined
-})
+const headerBgStyle = computed<Record<string, string> | undefined>(() =>
+  getProjectCardCoverBgStyle(displayCoverImage.value, displayCardColor.value),
+)
 </script>
 
 <template>
@@ -260,24 +245,34 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
           class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/50 via-slate-950/15 to-slate-950/55 dark:from-slate-950/60 dark:via-slate-950/20 dark:to-[#141B26]/85"
         />
 
-        <!-- 頂部資訊列：左側專案標題、右側國旗＋幣別膠囊 -->
-        <div class="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-1.5 p-2.5">
-          <span class="flex min-w-0 items-center gap-1">
-            <span
-              v-if="showDragHandle && !preview"
-              class="shrink-0 cursor-grab text-white/60 active:cursor-grabbing"
-              :title="t('home.dragProjectHint')"
+        <!-- 頂部資訊列：左側專案標題＋日期區段膠囊、右側國旗＋幣別膠囊（與專案內橫幅一致） -->
+        <div class="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-1.5 p-2.5 sm:px-3.5 sm:py-3">
+          <div class="min-w-0 space-y-1">
+            <span class="flex min-w-0 items-center gap-1">
+              <span
+                v-if="showDragHandle && !preview"
+                class="shrink-0 cursor-grab text-white/60 active:cursor-grabbing"
+                :title="t('home.dragProjectHint')"
+              >
+                <GripVertical class="h-3.5 w-3.5" />
+              </span>
+              <Cloud
+                v-if="project.syncMeta?.mode === 'firestore'"
+                class="h-3 w-3 shrink-0 text-emerald-300 drop-shadow-sm"
+              />
+              <span class="truncate text-xs font-extrabold tracking-tight text-white drop-shadow-sm sm:text-sm">
+                {{ displayName }}
+              </span>
+            </span>
+
+            <div
+              v-if="dateRangeLabel"
+              class="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-900/55 px-2 py-0.5 text-[10px] font-medium tabular-nums text-slate-100 ring-1 ring-white/15 backdrop-blur-sm"
             >
-              <GripVertical class="h-3.5 w-3.5" />
-            </span>
-            <Cloud
-              v-if="project.syncMeta?.mode === 'firestore'"
-              class="h-3 w-3 shrink-0 text-emerald-300 drop-shadow-sm"
-            />
-            <span class="truncate text-xs font-extrabold tracking-tight text-white drop-shadow-sm sm:text-sm">
-              {{ displayName }}
-            </span>
-          </span>
+              <CalendarDays class="h-2.5 w-2.5 shrink-0 text-emerald-300" />
+              <span class="truncate">{{ dateRangeLabel }}</span>
+            </div>
+          </div>
 
           <span
             class="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white ring-1 ring-white/20 backdrop-blur-md sm:px-2"
@@ -288,7 +283,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
         </div>
       </div>
 
-      <!-- 下半部：累計支出、公費餘額數據列（可並排時並排，會遮住時分排）＋ 頁尾日期與成員 -->
+      <!-- 下半部：累計支出、公費餘額數據列（可並排時並排，會遮住時分排）＋ 頁尾成員列 -->
       <div class="project-card-body flex min-w-0 flex-col justify-between gap-1.5 bg-white p-2.5 dark:bg-[#141B26] sm:gap-2 sm:p-3">
         <div
           ref="statsContainerRef"
@@ -304,7 +299,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
               ref="expenseIconRef"
               class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg shadow-sm sm:h-8 sm:w-8"
               :class="
-                isLightHex(expenseColor)
+                isLightHexColor(expenseColor)
                   ? 'text-slate-800 ring-1 ring-slate-300/80 dark:ring-white/20'
                   : 'text-white ring-1 ring-black/5 dark:ring-white/15'
               "
@@ -335,7 +330,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
               ref="poolIconRef"
               class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg shadow-sm sm:h-8 sm:w-8"
               :class="
-                isLightHex(poolColor)
+                isLightHexColor(poolColor)
                   ? 'text-slate-800 ring-1 ring-slate-300/80 dark:ring-white/20'
                   : 'text-white ring-1 ring-black/5 dark:ring-white/15'
               "
@@ -371,24 +366,15 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
           </div>
         </div>
 
-        <!-- 頁尾：日期區段 ＋ 成員頭像與人數 -->
+        <!-- 頁尾：左側成員頭像與人數（與專案內橫幅一致） -->
         <div
-          class="mt-auto flex items-center justify-between gap-1.5 pt-0.5"
+          class="mt-auto flex items-center justify-between gap-1.5 border-t border-slate-200/80 pt-1.5 dark:border-white/10"
           :title="orderedMembers.map((m) => m.name).join('、')"
         >
-          <div
-            v-if="dateRangeLabel"
-            class="inline-flex min-w-0 items-center gap-1 truncate text-[10px] font-medium tabular-nums text-slate-500 dark:text-slate-400"
-          >
-            <CalendarDays class="h-2.5 w-2.5 shrink-0 text-slate-400" />
-            <span class="truncate">{{ dateRangeLabel }}</span>
-          </div>
-          <div v-else />
-
-          <div class="flex shrink-0 items-center gap-1">
+          <div class="flex min-w-0 items-center gap-1.5">
             <div class="flex items-center -space-x-1">
               <MemberAvatar
-                v-for="(m, mIdx) in orderedMembers.slice(0, 3)"
+                v-for="(m, mIdx) in orderedMembers.slice(0, 4)"
                 :key="m.id"
                 :name="m.name"
                 :color="m.avatarColor"
@@ -399,10 +385,10 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() => {
                 ring
               />
               <span
-                v-if="orderedMembers.length > 3"
+                v-if="orderedMembers.length > 4"
                 class="inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-slate-200 px-1 text-[8px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-900"
               >
-                +{{ orderedMembers.length - 3 }}
+                +{{ orderedMembers.length - 4 }}
               </span>
             </div>
             <span class="shrink-0 text-[10px] font-semibold text-slate-600 dark:text-slate-300">

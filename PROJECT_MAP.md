@@ -116,7 +116,7 @@
 |---|---|---|---|---|
 | SettingsModal.vue | 304 | 設定側欄容器：五大分頁導覽（個人／外觀／匯率／分類／資料）、頂部四外觀快速切換、可點擊版本號手動檢查更新鈕與 7 個設定子元件串接 | useModalLayer、core/theme、core/projectCardLayout、platform/pwaUpdater、ui/BaseButton、ui/SegmentedTabs、settings/*.vue（7 檔） | App（lazy） |
 | settings/SettingsProfileSection.vue | 284 | 個人檔案（頭像壓縮、色票、收款資訊）與三語系切換 | store、imageCompressor、i18n、MemberAvatar | SettingsModal |
-| settings/SettingsAppearanceSection.vue | 222 | 四種外觀主題預覽選擇與首頁專案小卡顯示模式切換（1×1／1×2／2×1／2×2／1×n／2×n） | core/theme、core/projectCardLayout | SettingsModal |
+| settings/SettingsAppearanceSection.vue | 222 | 四種外觀主題預覽選擇與首頁專案小卡顯示模式切換（1×1／2×1／1×2／2×2／1×n／2×n） | core/theme、core/projectCardLayout | SettingsModal |
 | settings/SettingsCloudSyncSection.vue | 557 | Google Drive 帳號連結、自動同步開關、Client ID／配對連結與手動同步 | store、googleConnectLink、useClipboardShare、ui/BaseButton、ui/BaseInput、ui/BaseSwitch | SettingsModal |
 | settings/SettingsRatesSection.vue | 379 | 即時匯率看板、自訂匯率覆寫、預設與常用幣別管理 | store、currencyCatalog | SettingsModal |
 | settings/SettingsCategoriesSection.vue | 706 | 明細收支圖案配色自訂（底色／圖案與 V／X）、分類圖案配色群組（新增、行內編輯、刪除與還原預設） | store、categoryIcons、CategoryIconBadge | SettingsModal |
@@ -139,8 +139,8 @@
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
 | TransactionListSection.vue | 863 | 交易明細清單與展開詳情卡片 UI（支援四主題與自訂收支配色對比自適應） | store、currency、core/theme、useTxFilters、TxFilterBar | HomeView、ProjectView |
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar、ui/BaseButton、ui/BaseInput、ui/FilterChip | TransactionListSection |
-| ProjectCard.vue | 416 | 首頁專案小卡共用元件（上半封面滿版＋國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排與 1.5:1／1:1 圖片資訊比例切換、日期與成員頁尾；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
-| ProjectHeroCard.vue | 401 | 專案內頂部主卡共用元件（依比例延伸小卡樣式：上半封面橫幅＋國旗與同步膠囊、下半並排累計支出與公費餘額數據卡、成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
+| ProjectCard.vue | 402 | 首頁專案小卡共用元件（與 `ProjectHeroCard` 統一版型：上半封面＋標題日期膠囊與國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排與 1.5:1／1:1 比例切換、分隔線頁尾成員列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
+| ProjectHeroCard.vue | 512 | 專案內頂部主卡共用元件（與 `ProjectCard` 統一版型與 1.5:1／1:1 動態並排／分排模式：上半封面＋標題日期膠囊與國旗同步膠囊、下半累計支出與公費餘額數據卡、頁尾成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
 | ProjectSettingsTab.vue | 537 | 專案基本資訊（含時間區段）、外觀預覽協調與預設拆帳草稿協調容器 | store、ProjectCardAppearanceEditor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
 | settings/ProjectCardAppearanceEditor.vue | 328 | 專案外觀編輯器：依目前裝置顯示比例並排預覽首頁小卡與專案內主卡，並整合選色票與封面縮放裁切上傳 | ProjectCard、ProjectHeroCard、CoverImageCropModal、imageCompressor、projectCardHelpers | ProjectSettingsTab |

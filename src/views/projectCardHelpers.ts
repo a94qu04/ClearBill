@@ -112,6 +112,32 @@ export function hasCustomProjectCardBg(proj: ProjectCardAppearance): boolean {
   return Boolean(proj.cardCoverImage || proj.cardColor)
 }
 
+/** 判斷 6 碼 Hex 色票是否為高亮度淺色，供圖示底色文字反色使用 */
+export function isLightHexColor(hex: string): boolean {
+  const raw = hex.trim().replace('#', '')
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return false
+  const r = parseInt(raw.slice(0, 2), 16)
+  const g = parseInt(raw.slice(2, 4), 16)
+  const b = parseInt(raw.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 210
+}
+
+/** 專案小卡與專案內橫幅共用之封面底色漸層樣式（有封面圖時回傳 undefined） */
+export function getProjectCardCoverBgStyle(
+  coverImage?: string,
+  cardColor?: string,
+): Record<string, string> | undefined {
+  if (coverImage) return undefined
+  if (cardColor) {
+    return {
+      backgroundColor: cardColor,
+      backgroundImage:
+        'linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(16,24,36,0.45) 100%)',
+    }
+  }
+  return undefined
+}
+
 /**
  * 依目前裝置視窗寬度計算「首頁專案小卡」與「專案內頂部主卡」實際呈現寬度（px），
  * 供設定頁雙狀態並排預覽精準還原當前裝置之真實比例。

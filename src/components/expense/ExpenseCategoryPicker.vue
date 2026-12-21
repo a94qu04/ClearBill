@@ -95,10 +95,10 @@ function handleCategoryClickCapture(event: MouseEvent) {
 function handleCategoryWheel(event: WheelEvent) {
   const el = categoryScrollRef.value
   if (!el || el.scrollWidth <= el.clientWidth) return
-  const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-  if (delta !== 0) {
+  // 僅支援左右橫向滑動，不將垂直滾動轉為分類滑動
+  if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && event.deltaX !== 0) {
     event.preventDefault()
-    el.scrollLeft += delta
+    el.scrollLeft += event.deltaX
     updateScrollButtons()
   }
 }
@@ -127,7 +127,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="space-y-2 px-3.5 py-2.5">
+  <div class="space-y-2 px-3.5 py-1.5">
     <div class="relative flex items-center gap-1">
       <button
         v-if="canScrollCatLeft"
@@ -141,7 +141,7 @@ defineExpose({
 
       <div
         ref="categoryScrollRef"
-        class="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 select-none"
+        class="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x py-1.5 select-none"
         :class="isDraggingCategoryBar ? 'cursor-grabbing' : 'cursor-grab'"
         @pointerdown="handleCategoryPointerDown"
         @pointermove="handleCategoryPointerMove"

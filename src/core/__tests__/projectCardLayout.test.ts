@@ -13,8 +13,8 @@ describe('core/projectCardLayout', () => {
   it('支援六種顯示模式並可容錯正規化', () => {
     expect(HOME_PROJECT_CARD_LAYOUTS).toEqual([
       '1x1',
-      '1x2',
       '2x1',
+      '1x2',
       '2x2',
       '1xn',
       '2xn',

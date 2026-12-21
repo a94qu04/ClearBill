@@ -143,7 +143,7 @@ const { t } = useI18n()
       </div>
     </section>
 
-    <!-- 首頁專案小卡顯示模式（1×1 / 1×2 / 2×1 / 2×2 / 1×n / 2×n） -->
+    <!-- 首頁專案小卡顯示模式（1×1 / 2×1 / 1×2 / 2×2 / 1×n / 2×n） -->
     <section>
       <div
         class="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"

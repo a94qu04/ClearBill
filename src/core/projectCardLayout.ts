@@ -1,7 +1,7 @@
 export const HOME_PROJECT_CARD_LAYOUTS = [
   '1x1',
-  '1x2',
   '2x1',
+  '1x2',
   '2x2',
   '1xn',
   '2xn',
@@ -28,8 +28,8 @@ export interface HomeProjectCardLayoutMeta {
 const LAYOUT_META_MAP: Record<HomeProjectCardLayout, HomeProjectCardLayoutMeta> =
   {
     '1x1': { id: '1x1', columns: 1, rows: 1, maxItems: 1, label: '1×1' },
-    '1x2': { id: '1x2', columns: 1, rows: 2, maxItems: 2, label: '1×2' },
     '2x1': { id: '2x1', columns: 2, rows: 1, maxItems: 2, label: '2×1' },
+    '1x2': { id: '1x2', columns: 1, rows: 2, maxItems: 2, label: '1×2' },
     '2x2': { id: '2x2', columns: 2, rows: 2, maxItems: 4, label: '2×2' },
     '1xn': { id: '1xn', columns: 1, rows: null, maxItems: null, label: '1×n' },
     '2xn': { id: '2xn', columns: 2, rows: null, maxItems: null, label: '2×n' },
