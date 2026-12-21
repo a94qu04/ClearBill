@@ -1036,13 +1036,15 @@ onBeforeUnmount(() => {
       @select-project="openProjectWorkspace($event)"
     />
 
-    <!-- 所有分帳專案清單（桌機拖曳＋觸控友善上移/下移排序） -->
+    <!-- 所有分帳專案清單（桌機拖曳＋觸控友善上移/下移排序＋首頁小卡顯示模式） -->
     <AllProjectsModal
       :open="allProjectsSheetOpen"
       :is-touch-device="isTouchDevice"
+      :card-layout="homeCardLayout"
       @close="allProjectsSheetOpen = false"
       @select-project="openProjectWorkspace($event)"
       @create-project="openCreateProjectView"
+      @set-card-layout="setHomeCardLayout"
       @toast="showToast($event)"
     />
 

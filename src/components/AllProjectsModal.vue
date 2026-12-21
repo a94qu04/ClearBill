@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Archive,
@@ -8,30 +8,45 @@ import {
   ChevronDown,
   ChevronUp,
   GripVertical,
+  LayoutGrid,
   Plus,
   X,
 } from 'lucide-vue-next'
 import { useLedgerStore } from '@/stores/ledgerStore'
 import { useModalLayer } from '@/composables/useModalLayer'
+import {
+  DEFAULT_HOME_PROJECT_CARD_LAYOUT,
+  HOME_PROJECT_CARD_LAYOUT_OPTIONS,
+  getHomeProjectCardLayoutMeta,
+  type HomeProjectCardLayout,
+} from '@/core/projectCardLayout'
 import MemberAvatar from '@/components/MemberAvatar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 
 interface Props {
   open: boolean
   isTouchDevice?: boolean
+  cardLayout?: HomeProjectCardLayout
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  cardLayout: DEFAULT_HOME_PROJECT_CARD_LAYOUT,
+})
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'selectProject', projectId: string): void
   (e: 'createProject'): void
+  (e: 'setCardLayout', layout: HomeProjectCardLayout): void
   (e: 'toast', message: string): void
 }>()
 
 const { t } = useI18n()
 const store = useLedgerStore()
+
+const activeLayoutMeta = computed(() =>
+  getHomeProjectCardLayoutMeta(props.cardLayout),
+)
 
 const dialogRef = ref<HTMLElement | null>(null)
 
@@ -116,6 +131,89 @@ function onDragEnd() {
           >
             <X class="h-5 w-5" />
           </button>
+        </div>
+
+        <!-- 首頁專案小卡顯示模式快速切換 -->
+        <div
+          class="mb-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-2.5 dark:border-slate-800 dark:bg-slate-800/50"
+        >
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <span
+              class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+            >
+              <LayoutGrid class="h-3.5 w-3.5 text-slate-400" />
+              <span>{{ t('settings.projectCardLayoutTitle') }}</span>
+            </span>
+            <span class="text-[10px] font-medium text-slate-400 dark:text-slate-400">
+              {{
+                activeLayoutMeta.rows === null
+                  ? t('settings.projectCardLayoutAllRows', {
+                      cols: activeLayoutMeta.columns,
+                    })
+                  : t('settings.projectCardLayoutFixedRows', {
+                      cols: activeLayoutMeta.columns,
+                      rows: activeLayoutMeta.rows,
+                    })
+              }}
+            </span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5">
+            <button
+              v-for="opt in HOME_PROJECT_CARD_LAYOUT_OPTIONS"
+              :key="opt.id"
+              type="button"
+              :aria-pressed="cardLayout === opt.id"
+              :title="
+                opt.rows === null
+                  ? `${opt.label} · ${t('settings.projectCardLayoutAllRows', { cols: opt.columns })}`
+                  : `${opt.label} · ${t('settings.projectCardLayoutFixedRows', { cols: opt.columns, rows: opt.rows })}`
+              "
+              class="flex flex-col items-center justify-center gap-1 rounded-xl border py-1.5 transition active:scale-95"
+              :class="
+                cardLayout === opt.id
+                  ? 'border-emerald-500 bg-emerald-50/90 text-emerald-700 ring-1 ring-emerald-500/30 dark:border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+              "
+              @click="emit('setCardLayout', opt.id)"
+            >
+              <span
+                class="inline-flex h-5 w-6 flex-col justify-center gap-0.5 rounded-[4px] border p-0.5"
+                :class="
+                  cardLayout === opt.id
+                    ? 'border-emerald-300 bg-white dark:border-emerald-700 dark:bg-slate-900'
+                    : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80'
+                "
+              >
+                <span
+                  v-for="rowIdx in opt.rows ?? 3"
+                  :key="rowIdx"
+                  class="grid gap-0.5"
+                  :class="opt.columns === 2 ? 'grid-cols-2' : 'grid-cols-1'"
+                >
+                  <span
+                    v-for="colIdx in opt.columns"
+                    :key="colIdx"
+                    class="rounded-[1px]"
+                    :class="[
+                      opt.rows === 1
+                        ? 'h-2'
+                        : opt.rows === 2
+                          ? 'h-1.5'
+                          : rowIdx === 3
+                            ? 'h-[2px] opacity-45'
+                            : 'h-[3px]',
+                      cardLayout === opt.id
+                        ? 'bg-emerald-500 dark:bg-emerald-400'
+                        : 'bg-slate-400/80 dark:bg-slate-500',
+                    ]"
+                  />
+                </span>
+              </span>
+              <span class="text-[10px] font-bold leading-none tabular-nums">
+                {{ opt.label }}
+              </span>
+            </button>
+          </div>
         </div>
 
         <p

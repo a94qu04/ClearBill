@@ -207,7 +207,7 @@
     "backToHome": "返回",
     "myProjects": "分帳專案",
     "dragProjectHint": "可拖曳卡片調整順序",
-    "dragProjectHintTouch": "點「全部」可上下調整順序",
+    "dragProjectHintTouch": "點擊可調整順序",
     "moveProjectUp": "上移專案",
     "moveProjectDown": "下移專案",
     "createFirstProject": "建立第一個分帳專案",

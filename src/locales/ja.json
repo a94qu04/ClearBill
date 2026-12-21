@@ -207,7 +207,7 @@
     "backToHome": "戻る",
     "myProjects": "プロジェクト",
     "dragProjectHint": "ドラッグで並び替え可能",
-    "dragProjectHintTouch": "「一覧」から上下に並び替え可能",
+    "dragProjectHintTouch": "タップで並び替え可能",
     "moveProjectUp": "上へ移動",
     "moveProjectDown": "下へ移動",
     "createFirstProject": "最初のプロジェクトを作成",

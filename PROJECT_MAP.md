@@ -159,7 +159,7 @@
 | PoolCollectModal.vue | 598 | 公費袋批次收款 | store、ledgerHelpers、ModalProjectDateHeader、ui/BaseButton | App（lazy） |
 | PhotoLightboxModal.vue | 501 | 收據圖片燈箱檢視 | useModalLayer | App（lazy） |
 | JoinSharedProjectModal.vue | 366 | 加入共享專案 | store | App（lazy） |
-| AllProjectsModal.vue | 329 | 全部專案清單 | store | App（lazy） |
+| AllProjectsModal.vue | 427 | 全部專案清單（支援拖曳與上下排序、已封存折疊與首頁專案小卡顯示模式切換） | store、core/projectCardLayout | App（lazy） |
 | CategoryPieChart.vue | 307 | 分類圓餅圖 | categoryStats、store | ProjectSettleTab |
 | ui/BaseButton / FilterChip / SegmentedTabs / BaseSwitch / BaseInput | 108/73/72/55/99 | 統一設計規範基礎互動元件（零 Store 依賴；內建 `rounded-xl`、`focus-visible:ring`、停用態與手機 44px 隱形觸控擴展） | lucide-vue-next | 全站核心視圖、彈窗、篩選、結算與設定子元件（第 1–4 批全數完成） |
 | SwipeableTxRow / SyncDeletionGuardModal / CurrencyQuickAddPicker / ConfirmDialog / CategoryIconBadge / MemberAvatar | 297/156/122/84/67/59 | 小型通用 UI 元件 | — | 各視圖與彈窗 |

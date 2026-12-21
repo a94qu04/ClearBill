@@ -207,7 +207,7 @@
     "backToHome": "Back",
     "myProjects": "Split Projects",
     "dragProjectHint": "Drag projects to reorder",
-    "dragProjectHintTouch": "Tap 'All' to reorder projects",
+    "dragProjectHintTouch": "Tap to reorder projects",
     "moveProjectUp": "Move project up",
     "moveProjectDown": "Move project down",
     "createFirstProject": "Create Your First Split Project",
