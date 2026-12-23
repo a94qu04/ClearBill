@@ -60,15 +60,13 @@ const deviceWidths = computed(() =>
 
 const previewScale = computed(() => {
   const available = Math.max(180, previewContainerWidth.value)
-  const homeRowReal =
-    deviceWidths.value.homeCard1x1Width + deviceWidths.value.homeCard2x1Width
-  const homeRowScale =
-    homeRowReal > 0 ? Math.max(0.1, (available - PREVIEW_GAP) / homeRowReal) : 0.5
-  const heroScale =
-    deviceWidths.value.projectHeroWidth > 0
-      ? available / deviceWidths.value.projectHeroWidth
-      : 0.5
-  return Math.min(1, homeRowScale, heroScale)
+  const maxCardWidth = Math.max(
+    deviceWidths.value.homeCard1x1Width,
+    deviceWidths.value.homeCard2x1Width,
+    deviceWidths.value.projectHeroWidth,
+  )
+  if (maxCardWidth <= 0) return 0.5
+  return Math.min(1, (available * 0.86) / maxCardWidth)
 })
 
 const home1x1BoxStyle = computed(() => ({
@@ -211,9 +209,14 @@ function handleCustomColorInput(event: Event) {
 <template>
   <div class="space-y-2.5">
     <div class="flex items-center justify-between gap-2">
-      <label class="text-xs font-bold text-slate-700 dark:text-slate-200">
-        {{ t('project.cardBgLabel') }}
-      </label>
+      <div class="flex items-center gap-2">
+        <label class="text-xs font-bold text-slate-700 dark:text-slate-200">
+          {{ t('project.cardBgLabel') }}
+        </label>
+        <span class="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+          {{ t('project.cardBgSwipeHint') }}
+        </span>
+      </div>
       <button
         v-if="cardColor || cardCoverImage"
         type="button"
@@ -224,97 +227,93 @@ function handleCustomColorInput(event: Event) {
       </button>
     </div>
 
-    <!-- 三視圖依目前裝置顯示比例統一縮放預覽：上排首頁小卡（1×1 ＋ 2×1）、下排專案內頁主卡 -->
+    <!-- 三視圖同列橫向滑動預覽（1×1、2×1、專案內頁），依目前裝置顯示比例統一縮放 -->
     <div
+      ref="previewContainerRef"
       class="rounded-2xl border border-slate-200/80 bg-slate-100/80 p-3 dark:border-slate-800 dark:bg-slate-900/60"
     >
-      <div ref="previewContainerRef" class="space-y-3">
-        <!-- 上排：首頁小卡 1×1（單欄）＋ 首頁小卡 2×1（雙欄） -->
-        <div
-          class="flex items-start justify-center"
-          :style="{ gap: `${PREVIEW_GAP}px` }"
-        >
-          <!-- 首頁小卡 1×1 -->
-          <div class="flex shrink-0 flex-col items-start gap-1.5">
-            <span
-              class="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
-            >
-              <span>{{ t('project.previewHomeCardLabel') }}</span>
-              <span class="font-extrabold text-emerald-600 dark:text-emerald-400">1×1</span>
-            </span>
-            <div class="relative overflow-hidden" :style="home1x1BoxStyle">
-              <div ref="home1x1InnerRef" :style="home1x1InnerStyle">
-                <ProjectCard
-                  :project="project"
-                  :total-expense="totalExpense"
-                  :pool-balance="poolBalance"
-                  :override-name="projectName"
-                  :override-currency="projectCurrency"
-                  :override-start-date="startDate"
-                  :override-end-date="endDate"
-                  :override-card-color="cardColor"
-                  :override-card-cover-image="cardCoverImage"
-                  use-appearance-overrides
-                  preview
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- 首頁小卡 2×1 -->
-          <div class="flex shrink-0 flex-col items-start gap-1.5">
-            <span
-              class="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
-            >
-              <span>{{ t('project.previewHomeCardLabel') }}</span>
-              <span class="font-extrabold text-emerald-600 dark:text-emerald-400">2×1</span>
-            </span>
-            <div class="relative overflow-hidden" :style="home2x1BoxStyle">
-              <div ref="home2x1InnerRef" :style="home2x1InnerStyle">
-                <ProjectCard
-                  :project="project"
-                  :total-expense="totalExpense"
-                  :pool-balance="poolBalance"
-                  :override-name="projectName"
-                  :override-currency="projectCurrency"
-                  :override-start-date="startDate"
-                  :override-end-date="endDate"
-                  :override-card-color="cardColor"
-                  :override-card-cover-image="cardCoverImage"
-                  use-appearance-overrides
-                  preview
-                />
-              </div>
+      <div
+        class="flex snap-x snap-mandatory items-start overflow-x-auto pb-1.5"
+        :style="{ gap: `${PREVIEW_GAP}px`, WebkitOverflowScrolling: 'touch' }"
+      >
+        <!-- 首頁小卡 1×1 -->
+        <div class="flex shrink-0 snap-start flex-col items-start gap-1.5">
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+          >
+            <span>{{ t('project.previewHomeCardLabel') }}</span>
+            <span class="font-extrabold text-emerald-600 dark:text-emerald-400">1×1</span>
+          </span>
+          <div class="relative overflow-hidden" :style="home1x1BoxStyle">
+            <div ref="home1x1InnerRef" :style="home1x1InnerStyle">
+              <ProjectCard
+                :project="project"
+                :total-expense="totalExpense"
+                :pool-balance="poolBalance"
+                :override-name="projectName"
+                :override-currency="projectCurrency"
+                :override-start-date="startDate"
+                :override-end-date="endDate"
+                :override-card-color="cardColor"
+                :override-card-cover-image="cardCoverImage"
+                use-appearance-overrides
+                preview
+              />
             </div>
           </div>
         </div>
 
-        <!-- 下排：專案內頁主卡 -->
-        <div class="flex justify-center">
-          <div class="flex shrink-0 flex-col items-start gap-1.5">
-            <span
-              class="inline-flex items-center rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
-            >
-              {{ t('project.previewProjectViewLabel') }}
-            </span>
-            <div class="relative overflow-hidden" :style="heroBoxStyle">
-              <div ref="heroInnerRef" :style="heroInnerStyle">
-                <ProjectHeroCard
-                  :project="project"
-                  :total-expense="totalExpense"
-                  :pool-balance="poolBalance"
-                  :prefer-pool-payer="preferPoolPayer"
-                  :default-payers="defaultPayers"
-                  :override-name="projectName"
-                  :override-currency="projectCurrency"
-                  :override-start-date="startDate"
-                  :override-end-date="endDate"
-                  :override-card-color="cardColor"
-                  :override-card-cover-image="cardCoverImage"
-                  use-appearance-overrides
-                  preview
-                />
-              </div>
+        <!-- 首頁小卡 2×1 -->
+        <div class="flex shrink-0 snap-start flex-col items-start gap-1.5">
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+          >
+            <span>{{ t('project.previewHomeCardLabel') }}</span>
+            <span class="font-extrabold text-emerald-600 dark:text-emerald-400">2×1</span>
+          </span>
+          <div class="relative overflow-hidden" :style="home2x1BoxStyle">
+            <div ref="home2x1InnerRef" :style="home2x1InnerStyle">
+              <ProjectCard
+                :project="project"
+                :total-expense="totalExpense"
+                :pool-balance="poolBalance"
+                :override-name="projectName"
+                :override-currency="projectCurrency"
+                :override-start-date="startDate"
+                :override-end-date="endDate"
+                :override-card-color="cardColor"
+                :override-card-cover-image="cardCoverImage"
+                use-appearance-overrides
+                preview
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 專案內頁主卡 -->
+        <div class="flex shrink-0 snap-start flex-col items-start gap-1.5">
+          <span
+            class="inline-flex items-center rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+          >
+            {{ t('project.previewProjectViewLabel') }}
+          </span>
+          <div class="relative overflow-hidden" :style="heroBoxStyle">
+            <div ref="heroInnerRef" :style="heroInnerStyle">
+              <ProjectHeroCard
+                :project="project"
+                :total-expense="totalExpense"
+                :pool-balance="poolBalance"
+                :prefer-pool-payer="preferPoolPayer"
+                :default-payers="defaultPayers"
+                :override-name="projectName"
+                :override-currency="projectCurrency"
+                :override-start-date="startDate"
+                :override-end-date="endDate"
+                :override-card-color="cardColor"
+                :override-card-cover-image="cardCoverImage"
+                use-appearance-overrides
+                preview
+              />
             </div>
           </div>
         </div>

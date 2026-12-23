@@ -5,7 +5,6 @@ import {
   Camera,
   Check,
   ChevronDown,
-  Info,
   Lock,
   LockOpen,
   MoreHorizontal,
@@ -35,8 +34,6 @@ interface Props {
   defaultWeights: Record<string, number>
   defaultPercents: Record<string, number | null>
   defaultPayerIds: string[]
-  switchingFromPoolPayer: ProjectMember | null
-  isSaving?: boolean
 }
 
 const props = defineProps<Props>()
@@ -47,7 +44,6 @@ const emit = defineEmits<{
   (e: 'updatePercent', payload: { key: string; value: number | null }): void
   (e: 'resetSplitEqual'): void
   (e: 'toggleDefaultPayer', memberId: string): void
-  (e: 'saveProjectSettings'): void
   (e: 'toast', message: string): void
 }>()
 
@@ -403,17 +399,6 @@ async function handleRemoveMember(member: ProjectMember) {
         <RotateCcw class="h-3 w-3" />
         <span>{{ t('split.resetShares') }}</span>
       </button>
-    </div>
-
-    <div
-      v-if="switchingFromPoolPayer"
-      role="status"
-      class="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
-    >
-      <Info class="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-      <span>
-        {{ t('pool.switchedFromPoolNotice', { name: switchingFromPoolPayer.name }) }}
-      </span>
     </div>
 
     <ul class="divide-y divide-slate-100 dark:divide-white/10">
@@ -858,32 +843,29 @@ async function handleRemoveMember(member: ProjectMember) {
       {{ t('split.errPercentTotal', { total: totalEditPercent }) }}
     </p>
 
-    <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-      <input
-        v-model="newMemberName"
-        type="text"
-        maxlength="50"
-        :placeholder="t('project.addMemberPlaceholder')"
-        class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-        @keyup.enter="handleAddMember"
-      />
-      <button
-        type="button"
-        :disabled="isBusy || !newMemberName.trim()"
-        class="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-40 dark:bg-emerald-500 dark:text-slate-950"
-        @click="handleAddMember"
-      >
-        <UserPlus class="h-3.5 w-3.5" />
-        <span>{{ t('project.addMemberButton') }}</span>
-      </button>
-      <button
-        type="button"
-        :disabled="isSaving"
-        class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
-        @click="emit('saveProjectSettings')"
-      >
-        {{ t('project.saveProjectSettings') }}
-      </button>
+    <div class="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+      <div class="flex items-center gap-2">
+        <input
+          v-model="newMemberName"
+          type="text"
+          maxlength="50"
+          :placeholder="t('project.addMemberPlaceholder')"
+          class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          @keyup.enter="handleAddMember"
+        />
+        <button
+          type="button"
+          :disabled="isBusy || !newMemberName.trim()"
+          class="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-40 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+          @click="handleAddMember"
+        >
+          <UserPlus class="h-3.5 w-3.5" />
+          <span>{{ t('project.addMemberButton') }}</span>
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400 dark:text-slate-500">
+        {{ t('project.membersInstantSaveHint') }}
+      </p>
     </div>
   </section>
 </template>

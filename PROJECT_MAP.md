@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | src/main.ts | 34 | 建立 App、Pinia、i18n、PWA 更新協調器與持久化儲存申請 | App.vue、i18n、ledgerStore、platform/pwaUpdater、style.css、themes.css | — |
 | src/themes.css | 343 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）、語意表面色變數與明細收支著色自適應規則 | — | main |
-| src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 710 行） | main、SettingsProfileSection |
+| src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 769 行） | main、SettingsProfileSection |
 | src/App.vue | 1136 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
 ### 2.2 Store（依領域拆分，由 `ledgerStore` 門面組合）
@@ -142,13 +142,13 @@
 | ProjectCard.vue | 415 | 首頁專案小卡共用元件（與 `ProjectHeroCard` 統一版型：上半封面高度固定為累計支出欄位兩倍＋標題日期與國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排、分隔線頁尾成員列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
 | ProjectHeroCard.vue | 525 | 專案內頂部主卡共用元件（與 `ProjectCard` 統一版型：上半封面高度固定為累計支出欄位兩倍＋標題日期與國旗同步膠囊、下半累計支出與公費餘額動態並排／分排、頁尾成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
-| ProjectSettingsTab.vue | 537 | 專案基本資訊（含時間區段）、外觀預覽協調與預設拆帳草稿協調容器 | store、ProjectCardAppearanceEditor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
-| settings/ProjectCardAppearanceEditor.vue | 401 | 專案外觀編輯器：依目前裝置顯示比例統一縮放預覽首頁小卡（1×1 與 2×1 模式）與專案內主卡，並整合與分類一致之選色票＋自訂調色盤與封面縮放裁切上傳 | ProjectCard、ProjectHeroCard、CoverImageCropModal、imageCompressor、projectCardHelpers | ProjectSettingsTab、ProjectCreateView |
+| ProjectSettingsTab.vue | 577 | 專案設定三分頁協調容器（基本與外觀含記帳／結帳幣別、成員管理即時生效、資料與管理） | store、SegmentedTabs、ProjectCardAppearanceEditor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
+| settings/ProjectCardAppearanceEditor.vue | 400 | 專案外觀編輯器：同列左右滑動預覽首頁小卡（1×1 與 2×1）與專案內主卡，並整合選色票＋自訂調色盤與封面縮放裁切上傳 | ProjectCard、ProjectHeroCard、CoverImageCropModal、imageCompressor、projectCardHelpers | ProjectSettingsTab、ProjectCreateView |
 | shared/CoverImageCropModal.vue | 416 | 專案封面圖片上傳裁切彈窗（支援拖曳平移、滑桿／滾輪／雙指縮放與 Canvas 壓縮輸出，接入 `useModalLayer`） | useModalLayer、imageCompressor | ProjectCardAppearanceEditor、ProjectCreateView |
 | shared/CurrencyFlag.vue | 304 | 跨平台彩色國旗 SVG／Emoji 元件（對應 ISO 4217 幣別代碼，離線零外部請求） | currencyCatalog | ProjectCard、ProjectHeroCard、ProjectCreateView |
 | settings/ProjectDateRangeInput.vue | 142 | 專案時間區段（開始日、結束日）輸入與日期區間／4 碼年份防呆元件 | ledgerHelpers | ProjectCreateView、ProjectSettingsTab |
-| settings/ProjectDataActionsSection.vue | 130 | 單一專案本地 JSON 備份下載與刪除全部明細操作區 | store、useConfirm、ledgerHelpers、platform/download、ui/BaseButton | ProjectSettingsTab |
-| settings/ProjectMemberManager.vue | 889 | 專案成員新增、行內編輯、身份綁定、刪除與預設拆帳／預設墊付人設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab |
+| settings/ProjectDataActionsSection.vue | 250 | 資料與管理分頁：專案本地 JSON 備份、專案生命週期（封存／取消封存）與危險區域（刪除全部明細、刪除此專案） | store、useConfirm、ledgerHelpers、platform/download、ui/BaseButton | ProjectSettingsTab |
+| settings/ProjectMemberManager.vue | 871 | 專案成員新增、行內編輯、身份綁定、刪除與預設拆帳／預設墊付人即時生效設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab |
 | ProjectDefaultSplitEditor.vue | 162 | 專案預設「按份數比例／按百分比」各成員設定編輯器 | ledgerSchema | ProjectCreateView |
 | CurrencyAmountInput.vue | 474 | 金額輸入與四則算式求值（`=` 回填與向上浮動算式列） | expressionEvaluator、currency、FeeAddonPopover | PoolCollect、ProjectExpense、QuickSplit、SettlementPayment |
 | shared/FeeAddonPopover.vue | 470 | 服務費與刷卡手續費設定抽屜（自訂 % 持久化與可反悔還原） | currency、ledgerHelpers、userPrefsSchema | CurrencyAmountInput |
