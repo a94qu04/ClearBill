@@ -69,6 +69,14 @@ const displayedMembers = computed(() =>
   sortMembersWithPoolLast(props.project.members),
 )
 
+const splitModeOptions = computed<Array<{ value: SplitMode; label: string }>>(
+  () => [
+    { value: 'equal', label: t('split.tabEqualShort') },
+    { value: 'weight', label: t('split.tabWeight') },
+    { value: 'percentage', label: t('split.tabPercent') },
+  ],
+)
+
 function toggleMemberMenu(memberId: string) {
   openMemberMenuId.value = openMemberMenuId.value === memberId ? null : memberId
 }
@@ -348,26 +356,33 @@ async function handleRemoveMember(member: ProjectMember) {
         {{ t('project.membersManageTitle') }}
       </h3>
 
-      <!-- 整合：預設拆帳方式切換 -->
-      <div class="flex items-center gap-1.5">
+      <!-- 整合：預設拆帳方式切換（膠囊選取） -->
+      <div class="flex flex-wrap items-center gap-1.5">
         <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
           {{ t('project.defaultSplitModeLabel') }}
         </span>
-        <select
-          :value="defaultSplitMode"
+        <div
+          role="radiogroup"
           :aria-label="t('project.defaultSplitModeLabel')"
-          class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          @change="
-            emit(
-              'update:defaultSplitMode',
-              ($event.target as HTMLSelectElement).value as SplitMode,
-            )
-          "
+          class="inline-flex flex-wrap items-center gap-1"
         >
-          <option value="equal">{{ t('split.tabEqualShort') }}</option>
-          <option value="weight">{{ t('split.tabWeight') }}</option>
-          <option value="percentage">{{ t('split.tabPercent') }}</option>
-        </select>
+          <button
+            v-for="opt in splitModeOptions"
+            :key="opt.value"
+            type="button"
+            role="radio"
+            :aria-checked="defaultSplitMode === opt.value"
+            class="touch-hit-expand inline-flex min-h-[28px] items-center rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+            :class="
+              defaultSplitMode === opt.value
+                ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 dark:bg-[var(--surface-elevated)] dark:text-slate-300 dark:hover:bg-[var(--surface-subtle)]'
+            "
+            @click="emit('update:defaultSplitMode', opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
       </div>
     </div>
 

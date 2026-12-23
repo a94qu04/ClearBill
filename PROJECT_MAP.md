@@ -133,8 +133,9 @@
 | expense/ExpenseExchangeRatePanel.vue | 205 | 外幣匯率摘要與展開面板（即時參考匯率、現金價／刷卡價預設） | CurrencyAmountInput、currency | ProjectExpenseModal |
 | expense/ExpenseCategoryPicker.vue | 228 | 單行橫滑分類膠囊與行內快速新增分類 | CategoryIconBadge、ui/BaseButton、ui/BaseInput | ProjectExpenseModal |
 | expense/ExpenseReceiptSection.vue | 62 | 收據照片上傳、縮圖預覽、移除與燈箱觸發 | — | ProjectExpenseModal |
-| QuickSplitPanel.vue | 1011 | 四模式拆帳協調器與即時試算 | splitCalculator、currency、ui/BaseButton、ui/SegmentedTabs、split/*.vue | ProjectExpenseModal |
-| split/MultiPayerEditor.vue | 224 | 單人／多人墊付切換、快選膠囊與多人墊付金額輸入 | currency、CurrencyAmountInput、MemberAvatar | QuickSplitPanel |
+| QuickSplitPanel.vue | 1051 | 四模式拆帳協調器與即時試算（平均分攤採膠囊選取成員後才列入清單） | splitCalculator、currency、ui/BaseButton、ui/SegmentedTabs、split/*.vue | ProjectExpenseModal |
+| split/MemberPillPicker.vue | 114 | 成員膠囊多選元件（支援全選／全不選、公費袋圖示與頭像膠囊） | MemberAvatar、ui/BaseButton | MultiPayerEditor、QuickSplitPanel |
+| split/MultiPayerEditor.vue | 306 | 單人／多人墊付切換、多人墊付膠囊選取與已選成員金額輸入 | currency、CurrencyAmountInput、MemberAvatar、MemberPillPicker | QuickSplitPanel |
 | split/SplitGroupToolbar.vue | 172 | 大團快選與常用拆帳子群組儲存／套用／刪除列 | — | QuickSplitPanel |
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
 | TransactionListSection.vue | 863 | 交易明細清單與展開詳情卡片 UI（支援四主題與自訂收支配色對比自適應） | store、currency、core/theme、useTxFilters、TxFilterBar | HomeView、ProjectView |
@@ -148,7 +149,7 @@
 | shared/CurrencyFlag.vue | 304 | 跨平台彩色國旗 SVG／Emoji 元件（對應 ISO 4217 幣別代碼，離線零外部請求） | currencyCatalog | ProjectCard、ProjectHeroCard、ProjectCreateView |
 | settings/ProjectDateRangeInput.vue | 142 | 專案時間區段（開始日、結束日）輸入與日期區間／4 碼年份防呆元件 | ledgerHelpers | ProjectCreateView、ProjectSettingsTab |
 | settings/ProjectDataActionsSection.vue | 250 | 資料與管理分頁：專案本地 JSON 備份、專案生命週期（封存／取消封存）與危險區域（刪除全部明細、刪除此專案） | store、useConfirm、ledgerHelpers、platform/download、ui/BaseButton | ProjectSettingsTab |
-| settings/ProjectMemberManager.vue | 871 | 專案成員新增、行內編輯、身份綁定、刪除與預設拆帳／預設墊付人即時生效設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab |
+| settings/ProjectMemberManager.vue | 886 | 專案成員新增、行內編輯、身份綁定、刪除與預設拆帳（膠囊選取）／預設墊付人即時生效設定 | store、platform/imageCompressor、useConfirm、MemberAvatar | ProjectSettingsTab |
 | ProjectDefaultSplitEditor.vue | 162 | 專案預設「按份數比例／按百分比」各成員設定編輯器 | ledgerSchema | ProjectCreateView |
 | CurrencyAmountInput.vue | 474 | 金額輸入與四則算式求值（`=` 回填與向上浮動算式列） | expressionEvaluator、currency、FeeAddonPopover | PoolCollect、ProjectExpense、QuickSplit、SettlementPayment |
 | shared/FeeAddonPopover.vue | 470 | 服務費與刷卡手續費設定抽屜（自訂 % 持久化與可反悔還原） | currency、ledgerHelpers、userPrefsSchema | CurrencyAmountInput |

@@ -25,6 +25,7 @@ import {
   toMinorUnits,
 } from '@/core/currency'
 import { stepWeightToHalfStep } from '@/core/ledgerHelpers'
+import MemberPillPicker from '@/components/split/MemberPillPicker.vue'
 import MultiPayerEditor from '@/components/split/MultiPayerEditor.vue'
 import SplitGroupToolbar from '@/components/split/SplitGroupToolbar.vue'
 import SplitMemberList, {
@@ -88,6 +89,7 @@ function normalizeTabMode(raw: SplitMode | undefined): SplitTabMode {
 const mode = ref<SplitTabMode>(normalizeTabMode(props.initialMode))
 const payerId = ref<string>(props.defaultPayerId || props.members[0]?.id || '')
 const isMultiPayer = ref(false)
+const selectedMultiPayerIds = ref<string[]>([])
 const multiPayerAmounts = reactive<Record<string, number | null>>({})
 const autoDistributePayerIds = ref<string[]>([])
 const hasUserEditedMultiPayer = ref(false)
@@ -201,6 +203,7 @@ function applyPresetFromConfig(config: SplitConfig | null | undefined) {
     )
     if (activePayers.length > 1) {
       isMultiPayer.value = true
+      selectedMultiPayerIds.value = activePayers.map((p) => p.memberId)
       for (const p of activePayers) {
         multiPayerAmounts[p.memberId] = p.amount
       }
@@ -210,6 +213,7 @@ function applyPresetFromConfig(config: SplitConfig | null | undefined) {
         payerId.value = activePayers[0].memberId
         multiPayerAmounts[activePayers[0].memberId] = activePayers[0].amount
       }
+      selectedMultiPayerIds.value = payerId.value ? [payerId.value] : []
     }
 
     const shareMap = new Map(config.shares.map((s) => [s.memberId, s]))
@@ -305,6 +309,7 @@ function applyPresetFromConfig(config: SplitConfig | null | undefined) {
   if (resolvedDefaultPayerIds.length > 1) {
     isMultiPayer.value = true
     payerId.value = resolvedDefaultPayerIds[0]
+    selectedMultiPayerIds.value = [...resolvedDefaultPayerIds]
     autoDistributePayerIds.value = resolvedDefaultPayerIds
     hasUserEditedMultiPayer.value = false
     distributeTotalToDefaultPayers(
@@ -317,6 +322,7 @@ function applyPresetFromConfig(config: SplitConfig | null | undefined) {
     autoDistributePayerIds.value = []
     hasUserEditedMultiPayer.value = false
     payerId.value = resolvedDefaultPayerIds[0] ?? ''
+    selectedMultiPayerIds.value = payerId.value ? [payerId.value] : []
   }
 
   props.members.forEach((member, idx) => {
@@ -369,6 +375,11 @@ watch(
   },
 )
 
+function handleUpdateSelectedMultiPayerIds(ids: string[]) {
+  hasUserEditedMultiPayer.value = true
+  selectedMultiPayerIds.value = ids
+}
+
 function handleUpdateMultiPayerAmount(payload: {
   memberId: string
   amount: number | null
@@ -406,6 +417,23 @@ const selectedSplitMemberIds = computed<string[]>(() =>
     })
     .map((m) => m.id),
 )
+
+const displayedSplitMembers = computed<ProjectMember[]>(() => {
+  if (mode.value !== 'equal') return props.members
+  const selectedSet = new Set(selectedSplitMemberIds.value)
+  return props.members.filter((m) => selectedSet.has(m.id))
+})
+
+function toggleSplitMember(memberId: string) {
+  const st = memberStateMap[memberId]
+  if (!st) return
+  if (selectedSplitMemberIds.value.includes(memberId)) {
+    st.isIncludedInRemainder = false
+    st.customAmount = null
+  } else {
+    st.isIncludedInRemainder = true
+  }
+}
 
 function applyMemberSelection(targetIds: Set<string>) {
   if (mode.value === 'weight') {
@@ -908,10 +936,12 @@ const splitTabOptions = computed<
           :paid-total="multiPayerCheck.paidTotal"
           :payer-id="payerId"
           :is-multi-payer="isMultiPayer"
+          :selected-payer-ids="selectedMultiPayerIds"
           :multi-payer-amounts="multiPayerAmounts"
           :is-refund="isRefund"
           @update:payer-id="payerId = $event"
           @update:is-multi-payer="isMultiPayer = $event"
+          @update:selected-payer-ids="handleUpdateSelectedMultiPayerIds"
           @update:member-amount="handleUpdateMultiPayerAmount"
         />
         <slot name="payer-footer" />
@@ -992,8 +1022,18 @@ const splitTabOptions = computed<
           @remove-group="emit('removeSplitGroup', $event)"
         />
 
-        <SplitMemberList
+        <MemberPillPicker
+          v-if="mode === 'equal'"
           :members="members"
+          :selected-ids="selectedSplitMemberIds"
+          :show-header="false"
+          class="mb-2.5"
+          @toggle="toggleSplitMember"
+        />
+
+        <SplitMemberList
+          v-if="displayedSplitMembers.length > 0"
+          :members="displayedSplitMembers"
           :mode="effectiveSplitMode"
           :currency="currency"
           :member-state-map="memberStateMap"

@@ -10,6 +10,7 @@ import {
 } from '@/core/currency'
 import CurrencyAmountInput from '@/components/CurrencyAmountInput.vue'
 import MemberAvatar from '@/components/MemberAvatar.vue'
+import MemberPillPicker from '@/components/split/MemberPillPicker.vue'
 
 interface Props {
   members: ProjectMember[]
@@ -18,6 +19,7 @@ interface Props {
   paidTotal: number
   payerId: string
   isMultiPayer: boolean
+  selectedPayerIds: string[]
   multiPayerAmounts: Record<string, number | null>
   isRefund?: boolean
 }
@@ -29,6 +31,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'update:payerId', value: string): void
   (e: 'update:isMultiPayer', value: boolean): void
+  (e: 'update:selectedPayerIds', value: string[]): void
   (
     e: 'update:memberAmount',
     payload: { memberId: string; amount: number | null },
@@ -39,6 +42,12 @@ const { t, locale } = useI18n()
 
 const selectedSinglePayer = computed(
   () => props.members.find((m) => m.id === props.payerId) ?? props.members[0] ?? null,
+)
+
+const selectedPayerSet = computed(() => new Set(props.selectedPayerIds))
+
+const selectedPayerMembers = computed(() =>
+  props.members.filter((m) => selectedPayerSet.value.has(m.id)),
 )
 
 function handleSelectSinglePayer(event: Event) {
@@ -55,12 +64,18 @@ function fmt(amount: number): string {
 function setMultiPayerMode(nextIsMulti: boolean) {
   if (nextIsMulti === props.isMultiPayer) return
   if (nextIsMulti) {
-    const hasAnyAmount = props.members.some(
-      (m) => (props.multiPayerAmounts[m.id] ?? 0) > 0,
-    )
-    if (!hasAnyAmount && props.payerId && props.totalAmount > 0) {
+    const defaultId = props.members.some((m) => m.id === props.payerId)
+      ? props.payerId
+      : props.members[0]?.id ?? ''
+    for (const member of props.members) {
+      if (member.id !== defaultId && props.multiPayerAmounts[member.id] != null) {
+        emit('update:memberAmount', { memberId: member.id, amount: null })
+      }
+    }
+    emit('update:selectedPayerIds', defaultId ? [defaultId] : [])
+    if (defaultId && props.totalAmount > 0 && !(props.multiPayerAmounts[defaultId] ?? 0)) {
       emit('update:memberAmount', {
-        memberId: props.payerId,
+        memberId: defaultId,
         amount: props.totalAmount,
       })
     }
@@ -71,9 +86,41 @@ function setMultiPayerMode(nextIsMulti: boolean) {
       .sort((a, b) => b.amt - a.amt)[0]
     if (topPayer && topPayer.amt > 0) {
       emit('update:payerId', topPayer.id)
+    } else if (props.selectedPayerIds[0]) {
+      emit('update:payerId', props.selectedPayerIds[0])
     }
   }
   emit('update:isMultiPayer', nextIsMulti)
+}
+
+function togglePayerMember(memberId: string) {
+  if (selectedPayerSet.value.has(memberId)) {
+    emit(
+      'update:selectedPayerIds',
+      props.selectedPayerIds.filter((id) => id !== memberId),
+    )
+    if (props.multiPayerAmounts[memberId] != null) {
+      emit('update:memberAmount', { memberId, amount: null })
+    }
+  } else {
+    emit('update:selectedPayerIds', [...props.selectedPayerIds, memberId])
+  }
+}
+
+function selectAllPayers() {
+  emit(
+    'update:selectedPayerIds',
+    props.members.map((m) => m.id),
+  )
+}
+
+function selectNonePayers() {
+  emit('update:selectedPayerIds', [])
+  for (const member of props.members) {
+    if (props.multiPayerAmounts[member.id] != null) {
+      emit('update:memberAmount', { memberId: member.id, amount: null })
+    }
+  }
 }
 
 function fillRemainingToPayer(memberId: string) {
@@ -186,58 +233,72 @@ function fillRemainingToPayer(memberId: string) {
       </div>
     </div>
 
-    <!-- 多人墊付金額輸入列（同步顯示每位成員專屬色標） -->
+    <!-- 多人墊付膠囊選取與已選成員金額輸入列 -->
     <div
       v-if="isMultiPayer"
-      class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50"
+      class="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50"
     >
-      <div
-        class="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400"
-      >
-        <span>{{ isRefund ? t('split.multiReceiverHint') : t('split.multiPayerHint') }}</span>
-        <span class="tabular-nums font-semibold">
-          {{ fmt(paidTotal) }} / {{ fmt(totalAmount) }}
-        </span>
-      </div>
+      <MemberPillPicker
+        :members="members"
+        :selected-ids="selectedPayerIds"
+        :label="isRefund ? t('split.receiverLabel') : t('split.payerLabel')"
+        @toggle="togglePayerMember"
+        @select-all="selectAllPayers"
+        @select-none="selectNonePayers"
+      />
 
       <div
-        v-for="member in members"
-        :key="`payer-${member.id}`"
-        class="flex items-center justify-between gap-2"
+        v-if="selectedPayerMembers.length > 0"
+        class="space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800"
       >
-        <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-          <span
-            class="h-2.5 w-2.5 shrink-0 rounded-full"
-            :style="{ backgroundColor: member.avatarColor || '#10b981' }"
-          />
-          <span
-            class="truncate text-xs font-medium text-slate-700 dark:text-slate-200"
-          >
-            {{ member.name }}
+        <div
+          class="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400"
+        >
+          <span>{{ isRefund ? t('split.multiReceiverHint') : t('split.multiPayerHint') }}</span>
+          <span class="tabular-nums font-semibold">
+            {{ fmt(paidTotal) }} / {{ fmt(totalAmount) }}
           </span>
         </div>
-        <div class="flex shrink-0 items-center gap-1.5">
-          <CurrencyAmountInput
-            :model-value="multiPayerAmounts[member.id] ?? null"
-            :currency="currency"
-            enable-expression
-            size="sm"
-            placeholder="0"
-            class="w-28"
-            @update:model-value="
-              emit('update:memberAmount', {
-                memberId: member.id,
-                amount: $event,
-              })
-            "
-          />
-          <button
-            type="button"
-            class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-            @click="fillRemainingToPayer(member.id)"
-          >
-            {{ t('split.fillRemaining') }}
-          </button>
+
+        <div
+          v-for="member in selectedPayerMembers"
+          :key="`payer-${member.id}`"
+          class="flex items-center justify-between gap-2"
+        >
+          <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+            <span
+              class="h-2.5 w-2.5 shrink-0 rounded-full"
+              :style="{ backgroundColor: member.avatarColor || '#10b981' }"
+            />
+            <span
+              class="truncate text-xs font-medium text-slate-700 dark:text-slate-200"
+            >
+              {{ member.name }}
+            </span>
+          </div>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <CurrencyAmountInput
+              :model-value="multiPayerAmounts[member.id] ?? null"
+              :currency="currency"
+              enable-expression
+              size="sm"
+              placeholder="0"
+              class="w-28"
+              @update:model-value="
+                emit('update:memberAmount', {
+                  memberId: member.id,
+                  amount: $event,
+                })
+              "
+            />
+            <button
+              type="button"
+              class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              @click="fillRemainingToPayer(member.id)"
+            >
+              {{ t('split.fillRemaining') }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
