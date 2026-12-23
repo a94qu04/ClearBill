@@ -494,7 +494,9 @@
     "groupNamePlaceholder": "子群組名稱（如：A 車、喝酒組）...",
     "groupSavedToast": "已儲存常用群組「{name}」",
     "groupRemovedToast": "已移除該子群組",
-    "noMemberSelectedShort": "未選擇"
+    "noMemberSelectedShort": "未選擇",
+    "collapseMembers": "收合",
+    "expandMembers": "展開"
   },
   "categories": {
     "cat_food": "餐飲",

@@ -242,6 +242,8 @@ function fillRemainingToPayer(memberId: string) {
         :members="members"
         :selected-ids="selectedPayerIds"
         :label="isRefund ? t('split.receiverLabel') : t('split.payerLabel')"
+        collapsible
+        prioritize-selected
         @toggle="togglePayerMember"
         @select-all="selectAllPayers"
         @select-none="selectNonePayers"

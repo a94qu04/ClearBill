@@ -494,7 +494,9 @@
     "groupNamePlaceholder": "サブグループ名（例：A車、お酒組）...",
     "groupSavedToast": "よく使うグループ「{name}」を保存しました",
     "groupRemovedToast": "サブグループを削除しました",
-    "noMemberSelectedShort": "未選択"
+    "noMemberSelectedShort": "未選択",
+    "collapseMembers": "折りたたむ",
+    "expandMembers": "展開"
   },
   "categories": {
     "cat_food": "飲食",

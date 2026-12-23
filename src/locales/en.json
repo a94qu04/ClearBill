@@ -494,7 +494,9 @@
     "groupNamePlaceholder": "Subgroup name (e.g. Car A, Drinks)...",
     "groupSavedToast": "Saved split group \"{name}\"",
     "groupRemovedToast": "Removed split group",
-    "noMemberSelectedShort": "None"
+    "noMemberSelectedShort": "None",
+    "collapseMembers": "Collapse",
+    "expandMembers": "Expand"
   },
   "categories": {
     "cat_food": "Food",

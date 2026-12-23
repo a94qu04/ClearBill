@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | src/main.ts | 34 | 建立 App、Pinia、i18n、PWA 更新協調器與持久化儲存申請 | App.vue、i18n、ledgerStore、platform/pwaUpdater、style.css、themes.css | — |
 | src/themes.css | 343 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）、語意表面色變數與明細收支著色自適應規則 | — | main |
-| src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 769 行） | main、SettingsProfileSection |
+| src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 771 行） | main、SettingsProfileSection |
 | src/App.vue | 1136 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
 ### 2.2 Store（依領域拆分，由 `ledgerStore` 門面組合）
@@ -134,7 +134,7 @@
 | expense/ExpenseCategoryPicker.vue | 228 | 單行橫滑分類膠囊與行內快速新增分類 | CategoryIconBadge、ui/BaseButton、ui/BaseInput | ProjectExpenseModal |
 | expense/ExpenseReceiptSection.vue | 62 | 收據照片上傳、縮圖預覽、移除與燈箱觸發 | — | ProjectExpenseModal |
 | QuickSplitPanel.vue | 1051 | 四模式拆帳協調器與即時試算（平均分攤採膠囊選取成員後才列入清單） | splitCalculator、currency、ui/BaseButton、ui/SegmentedTabs、split/*.vue | ProjectExpenseModal |
-| split/MemberPillPicker.vue | 114 | 成員膠囊多選元件（支援全選／全不選、公費袋圖示與頭像膠囊） | MemberAvatar、ui/BaseButton | MultiPayerEditor、QuickSplitPanel |
+| split/MemberPillPicker.vue | 163 | 成員膠囊多選元件（支援全選／全不選、展開／收成一列、已選成員置前與公費袋／頭像膠囊） | MemberAvatar、ui/BaseButton | MultiPayerEditor、QuickSplitPanel |
 | split/MultiPayerEditor.vue | 306 | 單人／多人墊付切換、多人墊付膠囊選取與已選成員金額輸入 | currency、CurrencyAmountInput、MemberAvatar、MemberPillPicker | QuickSplitPanel |
 | split/SplitGroupToolbar.vue | 172 | 大團快選與常用拆帳子群組儲存／套用／刪除列 | — | QuickSplitPanel |
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |

@@ -1027,6 +1027,8 @@ const splitTabOptions = computed<
           :members="members"
           :selected-ids="selectedSplitMemberIds"
           :show-header="false"
+          collapsible
+          prioritize-selected
           class="mb-2.5"
           @toggle="toggleSplitMember"
         />
