@@ -19,6 +19,8 @@ import { useLedgerStore } from '@/stores/ledgerStore'
 import type { Project, ProjectMember } from '@/schemas/ledgerSchema'
 import {
   canProjectCardStatsFitSideBySide,
+  computeProjectCardCoverHeight,
+  DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX,
   formatProjectDateRange,
   getOrderedHumanMembersForCard,
   getProjectCardCoverBgStyle,
@@ -63,9 +65,7 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const store = useLedgerStore()
 
-// 與首頁專案小卡完全一致的動態偵測：
-// 並排可完整顯示 → 並排顯示，封面與資訊採 1.5:1 高度比
-// 並排會超出遮擋 → 分排顯示，封面與資訊採 1:1 高度比
+// 與首頁專案小卡完全一致的動態偵測，並同步封面高度為累計支出欄位高度的兩倍
 const statsContainerRef = ref<HTMLElement | null>(null)
 const expenseStatRef = ref<HTMLElement | null>(null)
 const expenseIconRef = ref<HTMLElement | null>(null)
@@ -77,6 +77,7 @@ const poolLabelRef = ref<HTMLElement | null>(null)
 const poolAmountRef = ref<HTMLElement | null>(null)
 
 const isStatsSideBySide = ref(true)
+const coverHeightPx = ref(DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX)
 let statsResizeObserver: ResizeObserver | null = null
 
 function measureStatNeededWidth(
@@ -133,13 +134,23 @@ function measureStatsLayout() {
     expenseStatNeededWidth,
     poolStatNeededWidth,
   })
+
+  const expenseHeight = expenseStatRef.value?.offsetHeight ?? 0
+  if (expenseHeight > 0) {
+    coverHeightPx.value = computeProjectCardCoverHeight(expenseHeight)
+  }
 }
 
 onMounted(() => {
   void nextTick(() => measureStatsLayout())
-  if (typeof ResizeObserver !== 'undefined' && statsContainerRef.value) {
+  if (typeof ResizeObserver !== 'undefined') {
     statsResizeObserver = new ResizeObserver(() => measureStatsLayout())
-    statsResizeObserver.observe(statsContainerRef.value)
+    if (statsContainerRef.value) {
+      statsResizeObserver.observe(statsContainerRef.value)
+    }
+    if (expenseStatRef.value) {
+      statsResizeObserver.observe(expenseStatRef.value)
+    }
   }
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     void document.fonts.ready.then(() => measureStatsLayout())
@@ -214,6 +225,11 @@ const poolColor = computed(() => store.entryTypeColors.pool || '#f59e0b')
 const headerBgStyle = computed<Record<string, string> | undefined>(() =>
   getProjectCardCoverBgStyle(displayCoverImage.value, displayCardColor.value),
 )
+
+const coverSectionStyle = computed<Record<string, string>>(() => ({
+  ...(headerBgStyle.value ?? {}),
+  height: `${coverHeightPx.value}px`,
+}))
 </script>
 
 <template>
@@ -221,19 +237,16 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() =>
     class="project-hero-card flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-sm dark:border-white/10 dark:bg-[#141B26] dark:text-white"
     :class="preview ? 'pointer-events-none select-none' : ''"
   >
-    <div
-      class="grid w-full flex-1"
-      :class="isStatsSideBySide ? 'grid-rows-[3fr_2fr]' : 'grid-rows-[1fr_1fr]'"
-    >
-      <!-- 上半部：專案封面橫幅區（與首頁小卡相同比例：並排時 1.5:1，分排時 1:1） -->
+    <div class="flex w-full flex-1 flex-col">
+      <!-- 上半部：專案封面橫幅區（高度統一為累計支出欄位高度的兩倍） -->
       <div
-        class="project-card-cover relative min-h-0 w-full overflow-hidden"
+        class="project-card-cover relative w-full shrink-0 overflow-hidden"
         :class="
           !displayCoverImage && !displayCardColor
             ? 'bg-gradient-to-br from-teal-500 via-emerald-600 to-cyan-700 dark:from-slate-700 dark:via-teal-900/90 dark:to-slate-900'
             : ''
         "
-        :style="headerBgStyle"
+        :style="coverSectionStyle"
       >
         <img
           v-if="displayCoverImage"
@@ -319,7 +332,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() =>
       </div>
 
       <!-- 下半部：累計支出與公費餘額數據列（與首頁小卡相同之動態並排／分排）＋ 頁尾成員與操作列 -->
-      <div class="project-card-body flex min-w-0 flex-col justify-between gap-2 bg-white p-2.5 dark:bg-[#141B26] sm:gap-2.5 sm:p-3.5">
+      <div class="project-card-body flex min-w-0 flex-1 flex-col justify-between gap-2 bg-white p-2.5 dark:bg-[#141B26] sm:gap-2.5 sm:p-3.5">
         <div
           ref="statsContainerRef"
           class="grid min-w-0 gap-1.5 sm:gap-2"

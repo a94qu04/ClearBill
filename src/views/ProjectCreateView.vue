@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ImagePlus, Plus, X } from 'lucide-vue-next'
-import {
-  AVATAR_PALETTE,
-  PROJECT_CARD_PALETTE,
-  useLedgerStore,
-} from '@/stores/ledgerStore'
-import { readImageFileAsDataUrl } from '@/platform/imageCompressor'
-import type { SplitMode } from '@/schemas/ledgerSchema'
-import CoverImageCropModal from '@/components/shared/CoverImageCropModal.vue'
-import CurrencyFlag from '@/components/shared/CurrencyFlag.vue'
+import { Plus, X } from 'lucide-vue-next'
+import { AVATAR_PALETTE, useLedgerStore } from '@/stores/ledgerStore'
+import type { Project, SplitMode } from '@/schemas/ledgerSchema'
 import CurrencyQuickAddPicker from '@/components/CurrencyQuickAddPicker.vue'
+import ProjectCardAppearanceEditor from '@/components/settings/ProjectCardAppearanceEditor.vue'
 import ProjectDateRangeInput from '@/components/settings/ProjectDateRangeInput.vue'
 import ProjectDefaultSplitEditor, {
   type DefaultSplitMemberItem,
@@ -19,10 +13,7 @@ import ProjectDefaultSplitEditor, {
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { askConfirm } from '@/composables/useConfirm'
 import { useBeforeUnloadGuard } from '@/composables/useModalLayer'
-import {
-  getHumanMembers,
-  getProjectCardStyle,
-} from '@/views/projectCardHelpers'
+import { getHumanMembers } from '@/views/projectCardHelpers'
 
 const emit = defineEmits<{
   created: []
@@ -44,11 +35,30 @@ const projectStartDate = ref('')
 const projectEndDate = ref('')
 const projectCardColor = ref<string | undefined>(undefined)
 const projectCardCoverImage = ref<string | undefined>(undefined)
-const cropModalOpen = ref(false)
-const cropSourceDataUrl = ref('')
 const projectFormError = ref('')
 const createNewCurrencyOpen = ref(false)
 const createProjectInitialSnapshot = ref('')
+
+const previewDraftProject = computed<Project>(() => ({
+  id: '__draft__',
+  name: projectName.value.trim() || t('project.namePlaceholder'),
+  baseCurrency: projectCurrency.value,
+  members: projectMembersList.value.map((name, idx) => ({
+    id: `draft-member-${idx}`,
+    name,
+    avatarColor: AVATAR_PALETTE[idx % AVATAR_PALETTE.length],
+  })),
+  defaultSplitMode: projectDefaultSplitMode.value,
+  startDate: projectStartDate.value || undefined,
+  endDate: projectEndDate.value || undefined,
+  cardColor: projectCardColor.value,
+  cardCoverImage: projectCardCoverImage.value,
+  createdAt: 0,
+  updatedAt: 0,
+  isActive: true,
+  isDeleted: false,
+  schemaVersion: 1,
+}))
 
 const defaultSplitMemberItems = computed<DefaultSplitMemberItem[]>(() =>
   projectMembersList.value.map((name, idx) => ({
@@ -187,31 +197,6 @@ async function confirmLeaveIfDirty(): Promise<boolean> {
 function handleCurrencyAdded(code: string) {
   projectCurrency.value = code
   createNewCurrencyOpen.value = false
-}
-
-async function handleCoverUpload(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  try {
-    cropSourceDataUrl.value = await readImageFileAsDataUrl(file)
-    cropModalOpen.value = true
-  } catch {
-    emit('toast', t('photo.uploadError'))
-  } finally {
-    input.value = ''
-  }
-}
-
-function handleCropConfirm(croppedDataUrl: string) {
-  projectCardCoverImage.value = croppedDataUrl
-  cropModalOpen.value = false
-  cropSourceDataUrl.value = ''
-}
-
-function handleCropCancel() {
-  cropModalOpen.value = false
-  cropSourceDataUrl.value = ''
 }
 
 function copyMembersFromProject(sourceProjectId: string) {
@@ -546,97 +531,23 @@ defineExpose({
           </div>
         </div>
 
-        <!-- 專案小卡背景自訂（選色或上傳封面照片） -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">
-              {{ t('project.cardBgLabel') }}
-            </label>
-            <button
-              v-if="projectCardColor || projectCardCoverImage"
-              type="button"
-              class="text-[11px] font-semibold text-slate-400 hover:text-rose-500"
-              @click="
-                projectCardColor = undefined;
-                projectCardCoverImage = undefined
-              "
-            >
-              {{ t('project.cardBgReset') }}
-            </button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              v-for="color in PROJECT_CARD_PALETTE"
-              :key="color"
-              type="button"
-              class="h-6 w-6 rounded-full transition"
-              :style="{ backgroundColor: color }"
-              :class="
-                !projectCardCoverImage && projectCardColor === color
-                  ? 'ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-slate-900'
-                  : 'opacity-80 hover:opacity-100'
-              "
-              @click="
-                projectCardColor = color;
-                projectCardCoverImage = undefined
-              "
-            />
-            <label
-              class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-            >
-              <ImagePlus class="h-3.5 w-3.5" />
-              <span>{{ t('project.cardBgUploadPhoto') }}</span>
-              <input
-                type="file"
-                accept="image/*"
-                class="hidden"
-                @change="handleCoverUpload"
-              />
-            </label>
-          </div>
-
-          <div
-            v-if="projectCardColor || projectCardCoverImage"
-            class="relative aspect-[16/9] max-w-[260px] overflow-hidden rounded-2xl border border-teal-400/35 bg-[#101824] text-white shadow-sm"
-            :style="
-              !projectCardCoverImage
-                ? getProjectCardStyle({
-                    cardColor: projectCardColor,
-                  })
-                : undefined
-            "
-          >
-            <img
-              v-if="projectCardCoverImage"
-              :src="projectCardCoverImage"
-              alt=""
-              class="h-full w-full object-cover object-center"
-            />
-            <div
-              class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/15 to-[#101824]/85"
-            />
-            <div class="absolute inset-0 z-10 flex flex-col justify-between p-3">
-              <div class="flex items-start justify-between gap-2 text-xs font-extrabold">
-                <span class="truncate drop-shadow-sm">{{ projectName || t('project.namePlaceholder') }}</span>
-                <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-900/70 px-2 py-0.5 text-[10px] font-bold ring-1 ring-white/20 backdrop-blur-md">
-                  <CurrencyFlag :currency="projectCurrency" size="xs" />
-                  <span>{{ projectCurrency }}</span>
-                </span>
-              </div>
-              <div class="text-[11px] font-semibold text-emerald-300">
-                {{ t('project.cardBgPreviewHint') }}
-              </div>
-            </div>
-          </div>
-
-          <CoverImageCropModal
-            :open="cropModalOpen"
-            :image-src="cropSourceDataUrl"
-            @cancel="handleCropCancel"
-            @confirm="handleCropConfirm"
-          />
-        </div>
+        <!-- 專案小卡背景自訂（共用雙狀態預覽、與分類一致之選色方式與封面縮放裁切上傳） -->
+        <ProjectCardAppearanceEditor
+          :project="previewDraftProject"
+          :project-name="projectName.trim() || t('project.namePlaceholder')"
+          :project-currency="projectCurrency"
+          :start-date="projectStartDate"
+          :end-date="projectEndDate"
+          :card-color="projectCardColor"
+          :card-cover-image="projectCardCoverImage"
+          :total-expense="0"
+          :pool-balance="0"
+          :prefer-pool-payer="false"
+          :default-payers="[]"
+          @update:card-color="projectCardColor = $event"
+          @update:card-cover-image="projectCardCoverImage = $event"
+          @toast="emit('toast', $event)"
+        />
 
         <p v-if="projectFormError" class="text-xs font-medium text-rose-500">
           {{ projectFormError }}

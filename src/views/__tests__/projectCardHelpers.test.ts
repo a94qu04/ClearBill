@@ -6,6 +6,8 @@ import {
 import {
   canProjectCardStatsFitSideBySide,
   computeDevicePreviewCardWidths,
+  computeProjectCardCoverHeight,
+  DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX,
   formatProjectDateRange,
   getOrderedHumanMembersForCard,
   resolveProjectOwnerMemberId,
@@ -119,5 +121,17 @@ describe('projectCardHelpers', () => {
         poolStatNeededWidth: 100,
       }),
     ).toBe(false)
+  })
+
+  it('computeProjectCardCoverHeight 回傳累計支出欄位高度的兩倍，異常值安全回退預設高度', () => {
+    expect(computeProjectCardCoverHeight(44)).toBe(88)
+    expect(computeProjectCardCoverHeight(50.4)).toBe(101)
+    expect(computeProjectCardCoverHeight(0)).toBe(
+      DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX,
+    )
+    expect(computeProjectCardCoverHeight(-10)).toBe(
+      DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX,
+    )
+    expect(computeProjectCardCoverHeight(Number.NaN, 96)).toBe(96)
   })
 })

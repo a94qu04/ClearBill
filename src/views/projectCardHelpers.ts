@@ -171,6 +171,22 @@ export function computeDevicePreviewCardWidths(viewportWidth: number): {
   }
 }
 
+export const PROJECT_CARD_COVER_HEIGHT_MULTIPLIER = 2
+export const DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX = 88
+
+/**
+ * 計算專案小卡與專案內標題之封面圖片高度（統一為「累計支出＋金額顯示」欄位高度的兩倍）
+ */
+export function computeProjectCardCoverHeight(
+  expenseStatHeight: number,
+  fallback = DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX,
+): number {
+  if (!Number.isFinite(expenseStatHeight) || expenseStatHeight <= 0) {
+    return fallback
+  }
+  return Math.round(expenseStatHeight * PROJECT_CARD_COVER_HEIGHT_MULTIPLIER)
+}
+
 export interface ProjectCardStatLayoutMetrics {
   /** 統計區塊容器可用寬度（px） */
   containerWidth: number

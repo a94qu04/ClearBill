@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, ImagePlus } from 'lucide-vue-next'
+import { ChevronDown, ImagePlus, Palette } from 'lucide-vue-next'
 import ProjectCard from '@/components/ProjectCard.vue'
 import ProjectHeroCard from '@/components/ProjectHeroCard.vue'
 import CoverImageCropModal from '@/components/shared/CoverImageCropModal.vue'
 import { readImageFileAsDataUrl } from '@/platform/imageCompressor'
-import { PROJECT_CARD_PALETTE } from '@/stores/ledgerStore'
+import { AVATAR_PALETTE } from '@/stores/ledgerStore'
 import type { Project, ProjectMember } from '@/schemas/ledgerSchema'
 import { computeDevicePreviewCardWidths } from '@/views/projectCardHelpers'
 
@@ -177,6 +177,12 @@ function handleSelectColor(color: string) {
   emit('update:cardColor', color)
   emit('update:cardCoverImage', undefined)
 }
+
+function handleCustomColorInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  if (!input.value) return
+  handleSelectColor(input.value)
+}
 </script>
 
 <template>
@@ -274,7 +280,7 @@ function handleSelectColor(color: string) {
       >
         <span
           class="h-3 w-3 rounded-full ring-1 ring-black/15"
-          :style="{ backgroundColor: cardColor || '#0f172a' }"
+          :style="{ backgroundColor: cardColor || AVATAR_PALETTE[0] }"
         />
         <span>{{ t('project.cardBgPickColor') }}</span>
         <ChevronDown
@@ -297,24 +303,36 @@ function handleSelectColor(color: string) {
       </label>
     </div>
 
-    <!-- 點擊「選色」膠囊後展開之色票列 -->
+    <!-- 點擊「選色」膠囊後展開之色票與自訂調色盤（與設定→分類選色方式一致） -->
     <div
       v-if="isCardColorPickerOpen"
       class="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70"
     >
       <button
-        v-for="color in PROJECT_CARD_PALETTE"
+        v-for="color in AVATAR_PALETTE"
         :key="color"
         type="button"
         class="h-6 w-6 rounded-full transition"
         :style="{ backgroundColor: color }"
         :class="
-          !cardCoverImage && cardColor === color
-            ? 'scale-110 ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-slate-900'
+          !cardCoverImage && cardColor?.toLowerCase() === color.toLowerCase()
+            ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900'
             : 'opacity-80 hover:opacity-100'
         "
         @click="handleSelectColor(color)"
       />
+      <label
+        class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-600 dark:text-slate-300"
+      >
+        <Palette class="h-3 w-3" />
+        <span>{{ t('settings.customColorPicker') }}</span>
+        <input
+          :value="cardColor || AVATAR_PALETTE[0]"
+          type="color"
+          class="sr-only"
+          @input="handleCustomColorInput"
+        />
+      </label>
     </div>
 
     <!-- 封面圖片縮放裁切彈窗 -->

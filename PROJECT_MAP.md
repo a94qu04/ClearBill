@@ -106,9 +106,9 @@
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
 | views/HomeView.vue | 266 | 首頁專案卡片網格（支援 6 種專案小卡顯示模式、`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、core/projectCardLayout、ProjectCard、TransactionListSection | App |
-| views/ProjectCreateView.vue | 657 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、封面裁切上傳與離頁確認 | ledgerStore、imageCompressor、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、CurrencyFlag、CoverImageCropModal、ProjectDateRangeInput、ui/BaseButton | App |
+| views/ProjectCreateView.vue | 568 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、外觀預覽與選色上傳（共用 `ProjectCardAppearanceEditor`）與離頁確認 | ledgerStore、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、ProjectCardAppearanceEditor、ProjectDateRangeInput、ui/BaseButton | App |
 | views/ProjectView.vue | 242 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectSettleTab、ui/SegmentedTabs、ui/FilterChip | App |
-| views/projectCardHelpers.ts | 191 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定與裝置並排預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
+| views/projectCardHelpers.ts | 233 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定、封面兩倍高度計算與裝置並排預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
 
 ### 2.7 Components
 
@@ -139,11 +139,11 @@
 | split/SplitMemberList.vue | 179 | 四模式成員分攤清單（指定金額、份數、百分比、均攤勾選） | CurrencyAmountInput、MemberAvatar、MoneyText | QuickSplitPanel |
 | TransactionListSection.vue | 863 | 交易明細清單與展開詳情卡片 UI（支援四主題與自訂收支配色對比自適應） | store、currency、core/theme、useTxFilters、TxFilterBar | HomeView、ProjectView |
 | tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar、ui/BaseButton、ui/BaseInput、ui/FilterChip | TransactionListSection |
-| ProjectCard.vue | 402 | 首頁專案小卡共用元件（與 `ProjectHeroCard` 統一版型：上半封面＋標題日期膠囊與國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排與 1.5:1／1:1 比例切換、分隔線頁尾成員列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
-| ProjectHeroCard.vue | 512 | 專案內頂部主卡共用元件（與 `ProjectCard` 統一版型與 1.5:1／1:1 動態並排／分排模式：上半封面＋標題日期膠囊與國旗同步膠囊、下半累計支出與公費餘額數據卡、頁尾成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
+| ProjectCard.vue | 415 | 首頁專案小卡共用元件（與 `ProjectHeroCard` 統一版型：上半封面高度固定為累計支出欄位兩倍＋標題日期與國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排、分隔線頁尾成員列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
+| ProjectHeroCard.vue | 525 | 專案內頂部主卡共用元件（與 `ProjectCard` 統一版型：上半封面高度固定為累計支出欄位兩倍＋標題日期與國旗同步膠囊、下半累計支出與公費餘額動態並排／分排、頁尾成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
 | ProjectSettingsTab.vue | 537 | 專案基本資訊（含時間區段）、外觀預覽協調與預設拆帳草稿協調容器 | store、ProjectCardAppearanceEditor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
-| settings/ProjectCardAppearanceEditor.vue | 328 | 專案外觀編輯器：依目前裝置顯示比例並排預覽首頁小卡與專案內主卡，並整合選色票與封面縮放裁切上傳 | ProjectCard、ProjectHeroCard、CoverImageCropModal、imageCompressor、projectCardHelpers | ProjectSettingsTab |
+| settings/ProjectCardAppearanceEditor.vue | 346 | 專案外觀編輯器：依目前裝置顯示比例並排預覽首頁小卡與專案內主卡，並整合與分類一致之選色票＋自訂調色盤與封面縮放裁切上傳 | ProjectCard、ProjectHeroCard、CoverImageCropModal、imageCompressor、projectCardHelpers | ProjectSettingsTab、ProjectCreateView |
 | shared/CoverImageCropModal.vue | 416 | 專案封面圖片上傳裁切彈窗（支援拖曳平移、滑桿／滾輪／雙指縮放與 Canvas 壓縮輸出，接入 `useModalLayer`） | useModalLayer、imageCompressor | ProjectCardAppearanceEditor、ProjectCreateView |
 | shared/CurrencyFlag.vue | 304 | 跨平台彩色國旗 SVG／Emoji 元件（對應 ISO 4217 幣別代碼，離線零外部請求） | currencyCatalog | ProjectCard、ProjectHeroCard、ProjectCreateView |
 | settings/ProjectDateRangeInput.vue | 142 | 專案時間區段（開始日、結束日）輸入與日期區間／4 碼年份防呆元件 | ledgerHelpers | ProjectCreateView、ProjectSettingsTab |

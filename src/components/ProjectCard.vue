@@ -10,6 +10,8 @@ import { useLedgerStore } from '@/stores/ledgerStore'
 import type { Project } from '@/schemas/ledgerSchema'
 import {
   canProjectCardStatsFitSideBySide,
+  computeProjectCardCoverHeight,
+  DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX,
   formatProjectDateRange,
   getOrderedHumanMembersForCard,
   getProjectCardCoverBgStyle,
@@ -54,9 +56,7 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const store = useLedgerStore()
 
-// 動態偵測「累計支出」與「公費餘額」並排時是否會互相遮住：
-// 並排可完整顯示 → 並排顯示，圖片與資訊採 1.5:1 高度比
-// 並排會超出遮擋 → 分排顯示，圖片與資訊採 1:1 高度比
+// 動態偵測「累計支出」與「公費餘額」並排時是否會互相遮住，並同步封面高度為累計支出欄位高度的兩倍
 const statsContainerRef = ref<HTMLElement | null>(null)
 const expenseStatRef = ref<HTMLElement | null>(null)
 const expenseIconRef = ref<HTMLElement | null>(null)
@@ -68,6 +68,7 @@ const poolLabelRef = ref<HTMLElement | null>(null)
 const poolAmountRef = ref<HTMLElement | null>(null)
 
 const isStatsSideBySide = ref(false)
+const coverHeightPx = ref(DEFAULT_PROJECT_CARD_COVER_HEIGHT_PX)
 let statsResizeObserver: ResizeObserver | null = null
 
 function measureStatNeededWidth(
@@ -124,13 +125,23 @@ function measureStatsLayout() {
     expenseStatNeededWidth,
     poolStatNeededWidth,
   })
+
+  const expenseHeight = expenseStatRef.value?.offsetHeight ?? 0
+  if (expenseHeight > 0) {
+    coverHeightPx.value = computeProjectCardCoverHeight(expenseHeight)
+  }
 }
 
 onMounted(() => {
   void nextTick(() => measureStatsLayout())
-  if (typeof ResizeObserver !== 'undefined' && statsContainerRef.value) {
+  if (typeof ResizeObserver !== 'undefined') {
     statsResizeObserver = new ResizeObserver(() => measureStatsLayout())
-    statsResizeObserver.observe(statsContainerRef.value)
+    if (statsContainerRef.value) {
+      statsResizeObserver.observe(statsContainerRef.value)
+    }
+    if (expenseStatRef.value) {
+      statsResizeObserver.observe(expenseStatRef.value)
+    }
   }
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     void document.fonts.ready.then(() => measureStatsLayout())
@@ -205,6 +216,11 @@ const poolColor = computed(() => store.entryTypeColors.pool || '#f59e0b')
 const headerBgStyle = computed<Record<string, string> | undefined>(() =>
   getProjectCardCoverBgStyle(displayCoverImage.value, displayCardColor.value),
 )
+
+const coverSectionStyle = computed<Record<string, string>>(() => ({
+  ...(headerBgStyle.value ?? {}),
+  height: `${coverHeightPx.value}px`,
+}))
 </script>
 
 <template>
@@ -220,19 +236,16 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() =>
     ]"
     @click="!preview && emit('click')"
   >
-    <div
-      class="grid w-full flex-1"
-      :class="isStatsSideBySide ? 'grid-rows-[3fr_2fr]' : 'grid-rows-[1fr_1fr]'"
-    >
-      <!-- 上半部：使用者上傳之封面圖片填滿（並排時與資訊 1.5:1，分排時與資訊 1:1；無圖時套用底色或預設漸層） -->
+    <div class="flex w-full flex-1 flex-col">
+      <!-- 上半部：使用者上傳之封面圖片填滿（高度統一為累計支出欄位高度的兩倍；無圖時套用底色或預設漸層） -->
       <div
-        class="project-card-cover relative min-h-0 w-full overflow-hidden"
+        class="project-card-cover relative w-full shrink-0 overflow-hidden"
         :class="
           !displayCoverImage && !displayCardColor
             ? 'bg-gradient-to-br from-teal-500 via-emerald-600 to-cyan-700 dark:from-slate-700 dark:via-teal-900/90 dark:to-slate-900'
             : ''
         "
-        :style="headerBgStyle"
+        :style="coverSectionStyle"
       >
         <img
           v-if="displayCoverImage"
@@ -284,7 +297,7 @@ const headerBgStyle = computed<Record<string, string> | undefined>(() =>
       </div>
 
       <!-- 下半部：累計支出、公費餘額數據列（可並排時並排，會遮住時分排）＋ 頁尾成員列 -->
-      <div class="project-card-body flex min-w-0 flex-col justify-between gap-1.5 bg-white p-2.5 dark:bg-[#141B26] sm:gap-2 sm:p-3">
+      <div class="project-card-body flex min-w-0 flex-1 flex-col justify-between gap-1.5 bg-white p-2.5 dark:bg-[#141B26] sm:gap-2 sm:p-3">
         <div
           ref="statsContainerRef"
           class="grid min-w-0 gap-1.5 sm:gap-2"
