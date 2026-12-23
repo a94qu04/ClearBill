@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  Camera,
-  ChevronRight,
-  Trash2,
-  Wallet,
-} from 'lucide-vue-next'
-import BaseButton from '@/components/ui/BaseButton.vue'
+import { Camera } from 'lucide-vue-next'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import { useExpenseForm } from '@/composables/useExpenseForm'
 import { useModalLayer } from '@/composables/useModalLayer'
@@ -18,10 +12,9 @@ import CurrencyAmountInput from '@/components/CurrencyAmountInput.vue'
 import type { EntryMode } from '@/components/EntryModeSelector.vue'
 import ExpenseCategoryPicker from '@/components/expense/ExpenseCategoryPicker.vue'
 import ExpenseExchangeRatePanel from '@/components/expense/ExpenseExchangeRatePanel.vue'
+import ExpenseModalFooter from '@/components/expense/ExpenseModalFooter.vue'
 import ExpenseReceiptSection from '@/components/expense/ExpenseReceiptSection.vue'
-import MemberAvatar from '@/components/MemberAvatar.vue'
-import MoneyText from '@/components/MoneyText.vue'
-import QuickSplitPanel from '@/components/QuickSplitPanel.vue'
+import ExpenseSplitSummaryCard from '@/components/expense/ExpenseSplitSummaryCard.vue'
 import ModalProjectDateHeader from '@/components/shared/ModalProjectDateHeader.vue'
 
 interface Props {
@@ -265,137 +258,24 @@ useModalLayer(
               @preview="emit('previewPhotos', $event)"
             />
 
-            <!-- 分組 3：墊付人（常駐展開不收合）與分攤人員（按需展開；移除 overflow-hidden 以免裁切浮動算式列） -->
-            <div
-              class="rounded-2xl border bg-[var(--surface-card)] shadow-sm transition-colors"
-              :class="
-                splitPanelExpanded
-                  ? 'border-emerald-500/40 dark:border-emerald-400/35'
-                  : 'border-slate-200/80 dark:border-white/15'
-              "
-            >
-              <QuickSplitPanel
-                :total-amount="amount ?? 0"
-                :currency="currency"
-                :members="project.members"
-                :split-groups="project.splitGroups"
-                :default-payer-id="project.defaultPayerId"
-                :default-payer-ids="project.defaultPayerIds"
-                :initial-mode="project.defaultSplitMode"
-                :initial-split-config="splitPreset"
-                :default-split-weights="project.defaultSplitWeights"
-                :default-split-percents="project.defaultSplitPercents"
-                :show-payer-section="true"
-                :show-split-section="splitPanelExpanded"
-                :is-refund="txType === 'refund'"
-                :reset-key="splitResetKey"
-                @update:split-config="splitConfig = $event"
-                @update:split-preview="splitDraftPreview = $event"
-                @validity-change="splitValid = $event"
-                @error-change="splitErrorText = $event"
-                @save-split-group="handleSaveSplitGroup"
-                @remove-split-group="handleRemoveSplitGroup"
-                @toast="emit('toast', $event)"
-              >
-                <template #payer-footer>
-                  <!-- 若為公費付款，於墊付人區塊下方顯示公費餘額 -->
-                  <div
-                    v-if="poolBalanceInfo.hasPoolPayer"
-                    class="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums"
-                    :class="
-                      poolBalanceInfo.remainingAmount < 0
-                        ? 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
-                        : 'bg-teal-500/10 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400'
-                    "
-                  >
-                    <Wallet class="h-3 w-3 shrink-0" />
-                    <span>{{ t('pool.balanceShort') }}</span>
-                    <MoneyText
-                      :amount="poolBalanceInfo.remainingAmount"
-                      :currency="poolBalanceInfo.currency"
-                    />
-                  </div>
-                </template>
-
-                <template #split-header>
-                  <button
-                    type="button"
-                    :aria-expanded="splitPanelExpanded"
-                    class="flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-[#2C2C2E]"
-                    @click="splitPanelExpanded = !splitPanelExpanded"
-                  >
-                    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-                      <span class="font-semibold text-slate-800 dark:text-slate-100">
-                        {{ splitSummaryMeta.modeLabel }}
-                      </span>
-                      <span
-                        v-if="splitSummaryMeta.equalPerPersonAmount !== null"
-                        class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
-                      >
-                        <MoneyText
-                          :amount="splitSummaryMeta.equalPerPersonAmount"
-                          :currency="currency"
-                        />
-                      </span>
-                      <span
-                        v-else-if="splitSummaryMeta.weightPerShareAmount !== null"
-                        class="inline-flex items-center gap-1 font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
-                      >
-                        <span>{{ t('split.perShareShort') }}</span>
-                        <MoneyText
-                          :amount="splitSummaryMeta.weightPerShareAmount"
-                          :currency="currency"
-                        />
-                      </span>
-                      <span
-                        v-if="splitSummaryMeta.groupBadgeLabel"
-                        class="font-medium text-slate-500 dark:text-slate-400"
-                      >
-                        ({{ splitSummaryMeta.groupBadgeLabel }})
-                      </span>
-                      <span
-                        v-else
-                        class="inline-flex items-center -space-x-1"
-                      >
-                        <template
-                          v-for="member in splitSummaryMeta.shareMembers.slice(0, 5)"
-                          :key="member.id"
-                        >
-                          <span
-                            v-if="member.isPool"
-                            class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white ring-1 ring-white dark:ring-[#1C1C1E]"
-                          >
-                            <Wallet class="h-2.5 w-2.5" />
-                          </span>
-                          <MemberAvatar
-                            v-else
-                            :name="member.name"
-                            :color="member.avatarColor"
-                            :text="member.avatarText"
-                            :image="member.avatarImage"
-                            size="xs"
-                            ring
-                          />
-                        </template>
-                        <span
-                          v-if="splitSummaryMeta.shareMembers.length > 5"
-                          class="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-slate-200 px-1 text-[9px] font-bold text-slate-700 ring-1 ring-white dark:bg-slate-700 dark:text-slate-200 dark:ring-[#1C1C1E]"
-                        >
-                          +{{ splitSummaryMeta.shareMembers.length - 5 }}
-                        </span>
-                      </span>
-                    </div>
-                    <span class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-                      <span>{{ splitPanelExpanded ? t('home.showLess') : t('project.adjustShort') }}</span>
-                      <ChevronRight
-                        class="h-3 w-3 transition-transform"
-                        :class="splitPanelExpanded ? 'rotate-90' : ''"
-                      />
-                    </span>
-                  </button>
-                </template>
-              </QuickSplitPanel>
-            </div>
+            <ExpenseSplitSummaryCard
+              v-model:expanded="splitPanelExpanded"
+              :project="project"
+              :amount="amount"
+              :currency="currency"
+              :tx-type="txType"
+              :split-preset="splitPreset"
+              :split-reset-key="splitResetKey"
+              :split-summary-meta="splitSummaryMeta"
+              :pool-balance-info="poolBalanceInfo"
+              @update:split-config="splitConfig = $event"
+              @update:split-preview="splitDraftPreview = $event"
+              @validity-change="splitValid = $event"
+              @error-change="splitErrorText = $event"
+              @save-split-group="handleSaveSplitGroup"
+              @remove-split-group="handleRemoveSplitGroup"
+              @toast="emit('toast', $event)"
+            />
 
             <p
               v-if="errorText"
@@ -407,64 +287,17 @@ useModalLayer(
             </p>
           </form>
 
-          <!-- Sticky 固定底部儲存按鈕列 -->
-          <div
-            class="safe-sticky-pb shrink-0 border-t border-black/5 bg-white/95 px-4 pt-3 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95"
-          >
-            <div class="flex items-center gap-2">
-              <BaseButton
-                v-if="!editingTx"
-                variant="secondary"
-                size="lg"
-                :loading="isSubmitting"
-                :disabled="isCompressingImages"
-                class="shrink-0 px-3.5 text-xs"
-                :class="!splitValid || (amount ?? 0) <= 0 ? 'opacity-65' : ''"
-                @click="handleSubmit(true)"
-              >
-                <span>{{ t('project.saveAndContinueButton') }}</span>
-              </BaseButton>
-              <BaseButton
-                type="submit"
-                form="project-expense-form"
-                variant="primary"
-                size="lg"
-                :loading="isSubmitting"
-                :disabled="isCompressingImages"
-                class="min-w-0 flex-1 px-3"
-                :class="!splitValid || (amount ?? 0) <= 0 ? 'opacity-70' : ''"
-              >
-                <span class="shrink-0">
-                  {{
-                    editingTx
-                      ? t('project.updateExpenseButton')
-                      : txType === 'refund'
-                        ? t('project.saveRefundButton')
-                        : t('project.saveExpenseButton')
-                  }}
-                </span>
-                <span
-                  v-if="(amount ?? 0) > 0 && (amount ?? 0) <= 1e12"
-                  class="min-w-0 truncate tabular-nums opacity-90"
-                >
-                  · <MoneyText :amount="amount ?? 0" :currency="currency" />
-                </span>
-              </BaseButton>
-              <BaseButton
-                v-if="editingTx"
-                variant="danger-soft"
-                size="lg"
-                :disabled="isSubmitting"
-                :aria-label="t('home.deleteTx')"
-                :title="t('home.deleteTx')"
-                class="shrink-0 px-3.5 text-xs"
-                @click="handleDeleteEditingTx"
-              >
-                <Trash2 class="h-4 w-4" />
-                <span>{{ t('home.deleteTx') }}</span>
-              </BaseButton>
-            </div>
-          </div>
+          <ExpenseModalFooter
+            :is-editing="Boolean(editingTx)"
+            :tx-type="txType"
+            :amount="amount"
+            :currency="currency"
+            :split-valid="splitValid"
+            :is-submitting="isSubmitting"
+            :is-compressing-images="isCompressingImages"
+            @save-and-continue="handleSubmit(true)"
+            @delete="handleDeleteEditingTx"
+          />
         </div>
       </div>
     </Transition>

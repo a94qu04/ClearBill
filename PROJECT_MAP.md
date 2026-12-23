@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
 > 產出基準：2026-12-01 低 Token 瘦身重構階段 4（精簡開發規範與壓縮常駐地圖；詳細重構歷程見 `REFACTOR_PLAN.md`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/platform/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 40 個測試檔、306 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 單元測試分布於 `src/core/__tests__/`、`src/platform/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 41 個測試檔、323 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 
 ## 1. 根目錄設定檔與文件
 
@@ -106,6 +106,8 @@
 | composables/useSettlementPaymentForm.ts | 465 | 還款記錄／編輯表單狀態、雙向結算匯率解析、切換幣別建議金額折算、防呆驗證與送出／刪除流程 | SettlementPaymentModal |
 | composables/quickSplitHelpers.ts | 744 | 四模式拆帳純函式引擎：預設比例與多墊付人餘數均分、編輯狀態還原、多墊付人與分攤驗證、動態白話提示與輸出封包組裝 | useQuickSplit |
 | composables/useQuickSplit.ts | 498 | 四模式拆帳響應式狀態機：模式切換與回補、成員勾選／子群組套用、份數步進、多人墊付追蹤與即時驗證同步 | QuickSplitPanel |
+| composables/expenseFormHelpers.ts | 676 | 記帳表單純函式引擎：四模式表單初始化、跨幣別匯率優先序解析、切專案草稿保留、收合拆帳摘要、表單驗證與精度 payload 組裝及底部紅字自動清除判定 | useExpenseForm |
+| composables/useExpenseForm.ts | 758 | 記帳表單響應式狀態與流程協調：Store 記憶同步、髒表單與離頁守衛、收據圖片壓縮防競態、錯誤自動清除監聽、重複記帳防呆與送出／存並續記／刪除 | ProjectExpenseModal |
 
 ### 2.6 Views（頂層頁面視圖）
 
@@ -140,11 +142,13 @@
 | settle/MemberStatementPanel.vue | 180 | 單一成員個人對帳明細展開面板與對帳單複製 | currency、poolFund、MemberAvatar | ProjectSettleTab |
 | settle/PoolSummaryCard.vue | 143 | 公費袋餘額卡片、批次收公費入口與最近批次撤銷確認 | currency、poolFund、useConfirm | ProjectSettleTab |
 | settle/SettleShareSheet.vue | 138 | Action Sheet 分享與匯出選單（文字、PNG 長圖、Excel） | useModalLayer | ProjectSettleTab |
-| ProjectExpenseModal.vue | 1291 | 記帳表單協調容器（存並續記、髒表單保護與重複記帳偵測） | store、QuickSplitPanel、CurrencyAmountInput、ModalProjectDateHeader、ui/BaseButton、ui/BaseInput、expense/*.vue、quickIntakeParser、duplicateDetector | App |
+| ProjectExpenseModal.vue | 305 | 記帳彈窗薄容器（接入 `useExpenseForm`、`useModalLayer`、`ModalProjectDateHeader` 與 `expense/*.vue` 子元件） | useExpenseForm、useModalLayer、CurrencyAmountInput、ModalProjectDateHeader、ui/BaseInput、expense/*.vue（5 檔） | App |
 | expense/ExpenseExchangeRatePanel.vue | 205 | 外幣匯率摘要與展開面板（即時參考匯率、現金價／刷卡價預設） | CurrencyAmountInput、currency | ProjectExpenseModal |
 | expense/ExpenseCategoryPicker.vue | 228 | 單行橫滑分類膠囊與行內快速新增分類 | CategoryIconBadge、ui/BaseButton、ui/BaseInput | ProjectExpenseModal |
 | expense/ExpenseReceiptSection.vue | 62 | 收據照片上傳、縮圖預覽、移除與燈箱觸發 | — | ProjectExpenseModal |
-| QuickSplitPanel.vue | 215 | 四模式拆帳薄容器（串接 `useQuickSplit`、`SplitModeHeader`、`MultiPayerEditor`、`SplitGroupToolbar`、`MemberPillPicker` 與 `SplitMemberList`） | useQuickSplit、split/*.vue | ProjectExpenseModal |
+| expense/ExpenseSplitSummaryCard.vue | 174 | 記帳拆帳卡片容器：整合 `QuickSplitPanel`、公費餘額膠囊與收合摘要列（拆帳模式、每人／每份金額與群組／頭像堆疊） | QuickSplitPanel、MemberAvatar、MoneyText | ProjectExpenseModal |
+| expense/ExpenseModalFooter.vue | 90 | 記帳彈窗 Sticky 底部操作列（存並續記、主儲存／更新鈕含金額預覽與編輯刪除鈕） | ui/BaseButton、MoneyText | ProjectExpenseModal |
+| QuickSplitPanel.vue | 215 | 四模式拆帳薄容器（串接 `useQuickSplit`、`SplitModeHeader`、`MultiPayerEditor`、`SplitGroupToolbar`、`MemberPillPicker` 與 `SplitMemberList`） | useQuickSplit、split/*.vue | ExpenseSplitSummaryCard |
 | split/SplitModeHeader.vue | 81 | 三模式頁籤切換列、重設為均攤按鈕與動態白話提示橫幅（`info`／`success`／`error`） | ui/BaseButton、ui/SegmentedTabs | QuickSplitPanel |
 | split/MemberPillPicker.vue | 163 | 成員膠囊多選元件（支援全選／全不選、展開／收成一列、已選成員置前與公費袋／頭像膠囊） | MemberAvatar、ui/BaseButton | MultiPayerEditor、QuickSplitPanel |
 | split/MultiPayerEditor.vue | 306 | 單人／多人墊付切換、多人墊付膠囊選取與已選成員金額輸入 | currency、CurrencyAmountInput、MemberAvatar、MemberPillPicker | QuickSplitPanel |
