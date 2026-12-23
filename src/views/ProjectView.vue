@@ -11,7 +11,6 @@ import ProjectHeroCard from '@/components/ProjectHeroCard.vue'
 import ProjectSettleTab from '@/components/ProjectSettleTab.vue'
 import ProjectStatsTab from '@/components/ProjectStatsTab.vue'
 import TransactionListSection from '@/components/TransactionListSection.vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import type { SegmentedTabOption } from '@/components/ui/SegmentedTabs.vue'
@@ -53,8 +52,8 @@ const projectTxListRef = ref<InstanceType<typeof TransactionListSection> | null>
 
 const projectTabOptions = computed<SegmentedTabOption<ProjectTab>[]>(() => [
   { value: 'expenses', label: t('project.tabExpenses') },
-  { value: 'stats', label: t('project.tabStats') },
   { value: 'settle', label: t('project.tabSettle') },
+  { value: 'stats', label: t('project.tabStats') },
 ])
 
 const activeProjectTotalSpent = computed(() =>
@@ -185,17 +184,6 @@ defineExpose({
         <Search class="h-3.5 w-3.5" />
         <span>{{ t('search.searchToggleShort') }}</span>
       </FilterChip>
-
-      <BaseButton
-        v-else-if="activeTab === 'settle'"
-        variant="primary"
-        size="sm"
-        class="shrink-0"
-        @click="emit('openAddExpense')"
-      >
-        <Plus class="h-3.5 w-3.5" />
-        <span>{{ t('project.fabAdd') }}</span>
-      </BaseButton>
     </div>
 
     <!-- 分頁 A：專案明細（含消費、退款與統一收斂之繳公費帳目） -->
@@ -247,9 +235,9 @@ defineExpose({
       @toast="emit('toast', $event)"
     />
 
-    <!-- 浮動「+」按鈕（僅於明細分頁顯示，避免在結算分頁遮擋右側「轉帳」按鈕） -->
+    <!-- 浮動「+」按鈕（於明細與結算分頁顯示，與首頁樣式一致） -->
     <div
-      v-if="activeTab === 'expenses'"
+      v-if="activeTab === 'expenses' || activeTab === 'settle'"
       class="safe-fab-bottom pointer-events-none fixed inset-x-0 z-40"
     >
       <div class="safe-x mx-auto flex max-w-xl justify-end md:max-w-3xl lg:max-w-5xl">

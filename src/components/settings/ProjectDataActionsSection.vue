@@ -160,117 +160,120 @@ async function handleDeleteProject() {
 
 <template>
   <div class="space-y-4">
-    <!-- 1. 匯出備份（匯出 JSON 備份檔） -->
-    <section
-      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface-card)] p-4 shadow-sm"
-    >
-      <div class="flex min-w-0 flex-1 items-center gap-1.5">
-        <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200">
-          {{ t('export.projectBackupTitle') }}
-        </h3>
-        <div
-          ref="backupHintRef"
-          class="relative inline-flex items-center"
-          @mouseenter="hoveredHint = 'backup'"
-          @mouseleave="hoveredHint = hoveredHint === 'backup' ? null : hoveredHint"
-        >
-          <button
-            type="button"
-            :aria-label="t('export.projectBackupDesc')"
-            :aria-expanded="isHintVisible('backup')"
-            class="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
-            :class="isHintVisible('backup') ? 'text-emerald-600 dark:text-emerald-400' : ''"
-            @click.stop="toggleHint('backup')"
-            @focus="hoveredHint = 'backup'"
-            @blur="hoveredHint = hoveredHint === 'backup' ? null : hoveredHint"
-          >
-            <CircleAlert class="h-3.5 w-3.5" />
-          </button>
+    <!-- 1 & 2. 匯出備份 ＋ 封存專案（並排） -->
+    <div class="grid grid-cols-2 gap-3">
+      <!-- 匯出備份（匯出 JSON 備份檔） -->
+      <section
+        class="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[var(--surface-card)] p-3.5 shadow-sm sm:p-4"
+      >
+        <div class="flex min-w-0 items-center gap-1">
+          <h3 class="truncate text-xs font-bold text-slate-700 dark:text-slate-200">
+            {{ t('export.projectBackupTitle') }}
+          </h3>
           <div
-            v-if="isHintVisible('backup')"
-            role="tooltip"
-            class="absolute left-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-slate-200/90 bg-[var(--surface-card)] px-3 py-2 text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[var(--surface-elevated)] dark:text-slate-200"
+            ref="backupHintRef"
+            class="relative inline-flex shrink-0 items-center"
+            @mouseenter="hoveredHint = 'backup'"
+            @mouseleave="hoveredHint = hoveredHint === 'backup' ? null : hoveredHint"
           >
-            {{ t('export.projectBackupDesc') }}
+            <button
+              type="button"
+              :aria-label="t('export.projectBackupDesc')"
+              :aria-expanded="isHintVisible('backup')"
+              class="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
+              :class="isHintVisible('backup') ? 'text-emerald-600 dark:text-emerald-400' : ''"
+              @click.stop="toggleHint('backup')"
+              @focus="hoveredHint = 'backup'"
+              @blur="hoveredHint = hoveredHint === 'backup' ? null : hoveredHint"
+            >
+              <CircleAlert class="h-3.5 w-3.5" />
+            </button>
+            <div
+              v-if="isHintVisible('backup')"
+              role="tooltip"
+              class="absolute left-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-slate-200/90 bg-[var(--surface-card)] px-3 py-2 text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[var(--surface-elevated)] dark:text-slate-200 sm:w-56"
+            >
+              {{ t('export.projectBackupDesc') }}
+            </div>
           </div>
         </div>
-      </div>
-      <BaseButton
-        variant="secondary"
-        size="md"
-        class="shrink-0"
-        @click="handleExportProjectJson"
-      >
-        <FileJson class="h-4 w-4 text-sky-600 dark:text-sky-400" />
-        <span>{{ t('export.projectJsonButton') }}</span>
-      </BaseButton>
-    </section>
+        <BaseButton
+          variant="secondary"
+          size="md"
+          class="shrink-0"
+          @click="handleExportProjectJson"
+        >
+          <FileJson class="h-4 w-4 text-sky-600 dark:text-sky-400" />
+          <span>{{ t('export.projectJsonButton') }}</span>
+        </BaseButton>
+      </section>
 
-    <!-- 2. 封存專案 -->
-    <section
-      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface-card)] p-4 shadow-sm"
-    >
-      <div class="flex min-w-0 flex-1 items-center gap-1.5">
-        <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200">
-          {{ t('project.lifecycleTitle') }}
-        </h3>
-        <div
-          ref="archiveHintRef"
-          class="relative inline-flex items-center"
-          @mouseenter="hoveredHint = 'archive'"
-          @mouseleave="hoveredHint = hoveredHint === 'archive' ? null : hoveredHint"
-        >
-          <button
-            type="button"
-            :aria-label="
-              project.isArchived
-                ? t('project.unarchiveDesc')
-                : t('project.archiveDesc')
-            "
-            :aria-expanded="isHintVisible('archive')"
-            class="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
-            :class="isHintVisible('archive') ? 'text-emerald-600 dark:text-emerald-400' : ''"
-            @click.stop="toggleHint('archive')"
-            @focus="hoveredHint = 'archive'"
-            @blur="hoveredHint = hoveredHint === 'archive' ? null : hoveredHint"
-          >
-            <CircleAlert class="h-3.5 w-3.5" />
-          </button>
+      <!-- 封存專案 -->
+      <section
+        class="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[var(--surface-card)] p-3.5 shadow-sm sm:p-4"
+      >
+        <div class="flex min-w-0 items-center gap-1">
+          <h3 class="truncate text-xs font-bold text-slate-700 dark:text-slate-200">
+            {{ t('project.lifecycleTitle') }}
+          </h3>
           <div
-            v-if="isHintVisible('archive')"
-            role="tooltip"
-            class="absolute left-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-slate-200/90 bg-[var(--surface-card)] px-3 py-2 text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[var(--surface-elevated)] dark:text-slate-200"
+            ref="archiveHintRef"
+            class="relative inline-flex shrink-0 items-center"
+            @mouseenter="hoveredHint = 'archive'"
+            @mouseleave="hoveredHint = hoveredHint === 'archive' ? null : hoveredHint"
           >
-            {{
-              project.isArchived
-                ? t('project.unarchiveDesc')
-                : t('project.archiveDesc')
-            }}
+            <button
+              type="button"
+              :aria-label="
+                project.isArchived
+                  ? t('project.unarchiveDesc')
+                  : t('project.archiveDesc')
+              "
+              :aria-expanded="isHintVisible('archive')"
+              class="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
+              :class="isHintVisible('archive') ? 'text-emerald-600 dark:text-emerald-400' : ''"
+              @click.stop="toggleHint('archive')"
+              @focus="hoveredHint = 'archive'"
+              @blur="hoveredHint = hoveredHint === 'archive' ? null : hoveredHint"
+            >
+              <CircleAlert class="h-3.5 w-3.5" />
+            </button>
+            <div
+              v-if="isHintVisible('archive')"
+              role="tooltip"
+              class="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-slate-200/90 bg-[var(--surface-card)] px-3 py-2 text-[11px] leading-relaxed text-slate-600 shadow-lg dark:border-white/10 dark:bg-[var(--surface-elevated)] dark:text-slate-200 sm:left-0 sm:right-auto sm:w-56"
+            >
+              {{
+                project.isArchived
+                  ? t('project.unarchiveDesc')
+                  : t('project.archiveDesc')
+              }}
+            </div>
           </div>
         </div>
-      </div>
-      <BaseButton
-        variant="secondary"
-        size="md"
-        :loading="isTogglingArchive"
-        class="shrink-0"
-        @click="handleToggleArchive"
-      >
-        <ArchiveRestore
-          v-if="!isTogglingArchive && project.isArchived"
-          class="h-4 w-4 text-amber-600 dark:text-amber-400"
-        />
-        <Archive
-          v-else-if="!isTogglingArchive"
-          class="h-4 w-4 text-amber-600 dark:text-amber-400"
-        />
-        <span>{{
-          project.isArchived
-            ? t('project.unarchiveButton')
-            : t('project.archiveButton')
-        }}</span>
-      </BaseButton>
-    </section>
+        <BaseButton
+          variant="secondary"
+          size="md"
+          :loading="isTogglingArchive"
+          class="shrink-0"
+          @click="handleToggleArchive"
+        >
+          <ArchiveRestore
+            v-if="!isTogglingArchive && project.isArchived"
+            class="h-4 w-4 text-amber-600 dark:text-amber-400"
+          />
+          <Archive
+            v-else-if="!isTogglingArchive"
+            class="h-4 w-4 text-amber-600 dark:text-amber-400"
+          />
+          <span>{{
+            project.isArchived
+              ? t('project.unarchiveButton')
+              : t('project.archiveButton')
+          }}</span>
+        </BaseButton>
+      </section>
+    </div>
 
     <!-- 3. 危險區域（Danger Zone）：刪除全部明細 ＋ 刪除此專案 -->
     <section

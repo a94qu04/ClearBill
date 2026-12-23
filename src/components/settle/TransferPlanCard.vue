@@ -62,6 +62,10 @@ const isAllFilterMembersSelected = computed(() => {
 })
 
 function toggleFilterMember(memberId: string) {
+  if (isAllFilterMembersSelected.value && props.filterMembers.length > 1) {
+    emit('update:selectedMemberIds', [memberId])
+    return
+  }
   const next = new Set(props.selectedMemberIds)
   if (next.has(memberId)) {
     next.delete(memberId)
