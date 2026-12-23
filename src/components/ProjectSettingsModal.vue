@@ -22,10 +22,20 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const dialogRef = ref<HTMLElement | null>(null)
+const settingsTabRef = ref<InstanceType<typeof ProjectSettingsTab> | null>(null)
+
+async function requestClose() {
+  const canClose =
+    (await settingsTabRef.value?.confirmDiscardIfDirty('close_modal')) ?? true
+  if (!canClose) return
+  emit('close')
+}
 
 useModalLayer(
   () => props.open && Boolean(props.project),
-  () => emit('close'),
+  () => {
+    void requestClose()
+  },
   dialogRef,
 )
 
@@ -57,7 +67,7 @@ function handleProjectArchived() {
         aria-modal="true"
         :aria-label="t('project.tabSettings')"
         class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 backdrop-blur-sm sm:items-center sm:p-4"
-        @click.self="emit('close')"
+        @click.self="requestClose"
       >
         <div
           class="safe-bottom flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-[#F2F2F7] shadow-2xl dark:bg-black sm:max-h-[88dvh] sm:rounded-3xl"
@@ -78,7 +88,7 @@ function handleProjectArchived() {
               type="button"
               :aria-label="t('settings.close')"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-              @click="emit('close')"
+              @click="requestClose"
             >
               <X class="h-4 w-4" />
             </button>
@@ -87,6 +97,7 @@ function handleProjectArchived() {
           <!-- 內容捲動區 -->
           <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
             <ProjectSettingsTab
+              ref="settingsTabRef"
               :project="project"
               @project-deleted="handleProjectDeleted"
               @project-archived="handleProjectArchived"

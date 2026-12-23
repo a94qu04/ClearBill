@@ -5,10 +5,12 @@ import { Pencil, Trash2 } from 'lucide-vue-next'
 
 interface Props {
   allowOverflowWhenIdle?: boolean
+  disabled?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   allowOverflowWhenIdle: false,
+  disabled: false,
 })
 
 const emit = defineEmits<{
@@ -105,6 +107,7 @@ function clearActionTimers() {
 }
 
 function onPointerDown(event: PointerEvent) {
+  if (props.disabled) return
   if (isDragging.value || actionPhase.value !== 'idle') return
   // 僅於觸控／手寫筆啟用滑動手勢，桌機滑鼠保留自由選字複製與展開操作按鈕
   if (event.pointerType === 'mouse') return
