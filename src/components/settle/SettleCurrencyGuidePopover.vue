@@ -31,8 +31,16 @@ function handleDocumentPointerDown(event: MouseEvent) {
 }
 
 function handleDocumentKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && currencyGuidePinned.value) {
+  if (event.key === 'Escape' && isCurrencyGuideVisible.value) {
     currencyGuidePinned.value = false
+    currencyGuideHovered.value = false
+    const active = document.activeElement
+    if (
+      active instanceof HTMLElement &&
+      currencyGuideRef.value?.contains(active)
+    ) {
+      active.blur()
+    }
   }
 }
 
