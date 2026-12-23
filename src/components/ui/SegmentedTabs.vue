@@ -52,7 +52,7 @@ function handleSelect(option: SegmentedTabOption<T>) {
       class="inline-flex select-none items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 disabled:pointer-events-none disabled:opacity-45"
       :class="[
         size === 'sm'
-          ? 'min-h-[32px] px-2.5 py-1 text-xs touch-hit-expand'
+          ? 'min-h-[32px] px-1.5 sm:px-2.5 py-1 text-xs touch-hit-expand'
           : 'min-h-[38px] px-3 py-1.5 text-xs sm:text-sm',
         modelValue === opt.value
           ? 'bg-white text-slate-900 shadow-sm dark:bg-[var(--surface-elevated)] dark:text-white'
