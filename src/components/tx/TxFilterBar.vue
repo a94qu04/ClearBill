@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Camera,
+  ChevronDown,
+  ChevronUp,
   Search,
   SlidersHorizontal,
   Vault,
@@ -36,10 +39,10 @@ interface Props {
   hasActiveFilter: boolean
   selectedProjectFilter: string
   filterProjects?: Array<{ id: string; name: string }>
-  selectedMemberFilter: string
+  selectedMemberFilters: string[]
   orderedFilterMembers: ProjectMember[]
   myMemberId?: string
-  selectedMemberName?: string
+  selectedMemberNames?: string[]
   selectedCategoryFilters: string[]
   selectedEntryTypeFilters: TxEntryTypeFilter[]
   entryTypeColors: EntryTypeColors
@@ -51,11 +54,11 @@ interface Props {
   filteredMemberPaidSubtotal: number | null
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   title: undefined,
   filterProjects: undefined,
   myMemberId: undefined,
-  selectedMemberName: '',
+  selectedMemberNames: () => [],
   projectBaseCurrency: undefined,
 })
 
@@ -64,7 +67,8 @@ const emit = defineEmits<{
   (e: 'update:homeSearchOpen', value: boolean): void
   (e: 'update:filterDrawerOpen', value: boolean): void
   (e: 'update:selectedProjectFilter', value: string): void
-  (e: 'update:selectedMemberFilter', value: string): void
+  (e: 'update:selectedMemberFilters', value: string[]): void
+  (e: 'toggleMemberFilter', memberId: string): void
   (e: 'update:selectedCategoryFilters', value: string[]): void
   (e: 'toggleCategoryFilter', key: string): void
   (e: 'toggleEntryTypeFilter', type: TxEntryTypeFilter): void
@@ -83,6 +87,124 @@ const ENTRY_TYPE_FILTER_OPTIONS: Array<{
 ]
 
 const { t, locale } = useI18n()
+
+const isMembersCollapsed = ref(false)
+
+const isAllMembersSelected = computed(
+  () => props.selectedMemberFilters.length === 0,
+)
+
+const isAllCategoriesSelected = computed(
+  () => props.selectedCategoryFilters.length === 0,
+)
+
+const selectedMemberSet = computed(() => new Set(props.selectedMemberFilters))
+const selectedCategorySet = computed(
+  () => new Set(props.selectedCategoryFilters),
+)
+
+const displayedFilterMembers = computed<ProjectMember[]>(() => {
+  if (isAllMembersSelected.value) return props.orderedFilterMembers
+  const selected: ProjectMember[] = []
+  const unselected: ProjectMember[] = []
+  for (const member of props.orderedFilterMembers) {
+    if (selectedMemberSet.value.has(member.id)) {
+      selected.push(member)
+    } else {
+      unselected.push(member)
+    }
+  }
+  return [...selected, ...unselected]
+})
+
+function isMemberSelected(memberId: string): boolean {
+  return isAllMembersSelected.value || selectedMemberSet.value.has(memberId)
+}
+
+function isCategorySelected(categoryKey: string): boolean {
+  return isAllCategoriesSelected.value || selectedCategorySet.value.has(categoryKey)
+}
+
+interface HorizontalDragState {
+  active: boolean
+  startX: number
+  startScrollLeft: number
+  moved: boolean
+  suppressNextClick: boolean
+}
+
+function createHorizontalScrollHandlers() {
+  const state: HorizontalDragState = {
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+    suppressNextClick: false,
+  }
+  const isDragging = ref(false)
+
+  function onPointerDown(event: PointerEvent) {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return
+    const el = event.currentTarget as HTMLElement | null
+    if (!el) return
+    state.active = true
+    isDragging.value = true
+    state.startX = event.clientX
+    state.startScrollLeft = el.scrollLeft
+    state.moved = false
+    state.suppressNextClick = false
+  }
+
+  function onPointerMove(event: PointerEvent) {
+    if (!state.active) return
+    const el = event.currentTarget as HTMLElement | null
+    if (!el) return
+    const dx = event.clientX - state.startX
+    if (Math.abs(dx) > 5) {
+      state.moved = true
+      state.suppressNextClick = true
+    }
+    if (state.moved) {
+      el.scrollLeft = state.startScrollLeft - dx
+    }
+  }
+
+  function onPointerUp() {
+    state.active = false
+    isDragging.value = false
+    state.moved = false
+  }
+
+  function onClickCapture(event: MouseEvent) {
+    if (state.suppressNextClick) {
+      state.suppressNextClick = false
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  }
+
+  function onWheel(event: WheelEvent) {
+    const el = event.currentTarget as HTMLElement | null
+    if (!el || el.scrollWidth <= el.clientWidth) return
+    // 僅處理橫向滾動，避免垂直滾輪干擾或造成上下滑動
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && event.deltaX !== 0) {
+      event.preventDefault()
+      el.scrollLeft += event.deltaX
+    }
+  }
+
+  return {
+    isDragging,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onClickCapture,
+    onWheel,
+  }
+}
+
+const categoryRowScroll = createHorizontalScrollHandlers()
+const entryTypeRowScroll = createHorizontalScrollHandlers()
 
 function fmt(amount: number, currency: string): string {
   return formatCurrencyAmount(amount, currency, locale.value)
@@ -197,7 +319,7 @@ function isLightHexColor(hex: string): boolean {
         </div>
       </div>
 
-      <!-- 成員快速篩選 -->
+      <!-- 參與成員快速篩選（預設全選、同多人墊付選取模式、右側提供展開／收合鈕） -->
       <div
         v-if="context === 'project' && orderedFilterMembers.length > 0"
         class="space-y-1.5"
@@ -207,63 +329,97 @@ function isLightHexColor(hex: string): boolean {
             {{ t('project.membersLabel') }}
           </span>
           <FilterChip
-            :selected="selectedMemberFilter === 'all'"
+            :selected="isAllMembersSelected"
             tone="neutral"
             size="sm"
-            @click="emit('update:selectedMemberFilter', 'all')"
+            @click="emit('update:selectedMemberFilters', [])"
           >
             {{ t('search.allMembers') }}
           </FilterChip>
         </div>
-        <div class="flex flex-wrap gap-1.5">
-          <FilterChip
-            v-for="m in orderedFilterMembers"
-            :key="m.id"
-            :selected="selectedMemberFilter === m.id"
-            tone="primary"
-            size="sm"
-            class="pl-1.5"
-            @click="
-              emit(
-                'update:selectedMemberFilter',
-                selectedMemberFilter === m.id ? 'all' : m.id,
-              )
+        <div class="flex items-start gap-1.5">
+          <div
+            class="min-w-0 flex-1 gap-1.5"
+            :class="
+              isMembersCollapsed
+                ? 'no-scrollbar flex flex-nowrap items-center overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x py-0.5'
+                : 'flex flex-wrap'
             "
           >
-            <Vault v-if="m.isPool" class="ml-0.5 h-3.5 w-3.5 shrink-0" />
-            <MemberAvatar
-              v-else
-              :name="m.name"
-              :color="m.avatarColor"
-              :text="m.avatarText"
-              :image="m.avatarImage"
-              size="xxs"
-              ring
-            />
-            <span>{{ m.name }}</span>
-            <span
-              v-if="myMemberId && !m.isPool && m.id === myMemberId"
-              class="rounded-full bg-emerald-500/20 px-1 text-[9px] font-bold"
+            <button
+              v-for="m in displayedFilterMembers"
+              :key="m.id"
+              type="button"
+              :aria-pressed="isMemberSelected(m.id)"
+              class="touch-hit-expand inline-flex min-h-[32px] max-w-full min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
               :class="
-                selectedMemberFilter === m.id
-                  ? 'bg-white/25 text-white dark:bg-slate-950/20 dark:text-slate-950'
-                  : 'text-emerald-700 dark:text-emerald-300'
+                isMemberSelected(m.id)
+                  ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 dark:bg-[var(--surface-elevated)] dark:text-slate-300 dark:hover:bg-[var(--surface-subtle)]'
               "
+              @click="emit('toggleMemberFilter', m.id)"
             >
-              {{ t('settle.meBadge') }}
-            </span>
-          </FilterChip>
+              <Vault v-if="m.isPool" class="ml-0.5 h-3.5 w-3.5 shrink-0" />
+              <MemberAvatar
+                v-else
+                :name="m.name"
+                :color="m.avatarColor"
+                :text="m.avatarText"
+                :image="m.avatarImage"
+                size="xxs"
+                class="shrink-0"
+                ring
+              />
+              <span class="min-w-0 truncate">{{ m.name }}</span>
+              <span
+                v-if="myMemberId && !m.isPool && m.id === myMemberId"
+                class="shrink-0 rounded-full px-1 text-[9px] font-bold"
+                :class="
+                  isMemberSelected(m.id)
+                    ? 'bg-white/25 text-white dark:bg-slate-950/20 dark:text-slate-950'
+                    : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                "
+              >
+                {{ t('settle.meBadge') }}
+              </span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            :aria-expanded="!isMembersCollapsed"
+            :aria-label="
+              isMembersCollapsed
+                ? t('split.expandMembers')
+                : t('split.collapseMembers')
+            "
+            :title="
+              isMembersCollapsed
+                ? t('split.expandMembers')
+                : t('split.collapseMembers')
+            "
+            class="touch-hit-expand inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            @click="isMembersCollapsed = !isMembersCollapsed"
+          >
+            <span>{{
+              isMembersCollapsed
+                ? t('split.expandMembers')
+                : t('split.collapseMembers')
+            }}</span>
+            <ChevronDown v-if="isMembersCollapsed" class="h-3.5 w-3.5 shrink-0" />
+            <ChevronUp v-else class="h-3.5 w-3.5 shrink-0" />
+          </button>
         </div>
       </div>
 
-      <!-- 類別篩選（支援複選，不提供新增類別功能） -->
+      <!-- 類別篩選（預設全選、同多人墊付選取模式、單列左右滑動檢視） -->
       <div class="space-y-1.5">
         <div class="flex items-center gap-2 pr-12">
           <span class="text-[11px] font-semibold text-slate-400">
             {{ t('export.csvCategory') }}
           </span>
           <FilterChip
-            :selected="selectedCategoryFilters.length === 0"
+            :selected="isAllCategoriesSelected"
             tone="neutral"
             size="sm"
             @click="emit('update:selectedCategoryFilters', [])"
@@ -271,27 +427,37 @@ function isLightHexColor(hex: string): boolean {
             {{ t('search.allCategories') }}
           </FilterChip>
         </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div
+          class="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x py-0.5 select-none"
+          :class="categoryRowScroll.isDragging.value ? 'cursor-grabbing' : 'cursor-grab'"
+          @pointerdown="categoryRowScroll.onPointerDown"
+          @pointermove="categoryRowScroll.onPointerMove"
+          @pointerup="categoryRowScroll.onPointerUp"
+          @pointerleave="categoryRowScroll.onPointerUp"
+          @pointercancel="categoryRowScroll.onPointerUp"
+          @click.capture="categoryRowScroll.onClickCapture"
+          @wheel="categoryRowScroll.onWheel"
+        >
           <button
             v-for="cat in categories"
             :key="cat.key"
             type="button"
-            :aria-pressed="selectedCategoryFilters.includes(cat.key)"
-            class="touch-hit-expand inline-flex min-h-[32px] items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+            :aria-pressed="isCategorySelected(cat.key)"
+            class="touch-hit-expand inline-flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1.5 pr-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
             :style="
-              selectedCategoryFilters.includes(cat.key)
+              isCategorySelected(cat.key)
                 ? { backgroundColor: cat.color }
                 : undefined
             "
             :class="
-              selectedCategoryFilters.includes(cat.key)
+              isCategorySelected(cat.key)
                 ? 'text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 dark:bg-[var(--surface-elevated)] dark:text-slate-300 dark:hover:bg-[var(--surface-subtle)]'
             "
             @click="emit('toggleCategoryFilter', cat.key)"
           >
             <span
-              v-if="selectedCategoryFilters.includes(cat.key)"
+              v-if="isCategorySelected(cat.key)"
               class="inline-flex h-5 w-5 shrink-0 items-center justify-center"
             >
               <CategoryIconBadge
@@ -313,14 +479,24 @@ function isLightHexColor(hex: string): boolean {
         </div>
       </div>
 
-      <!-- 快捷條件 -->
-      <div class="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 dark:border-white/10">
+      <!-- 帳務類別與快捷條件（單列左右滑動檢視） -->
+      <div
+        class="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x border-t border-slate-100 pt-2.5 pb-0.5 select-none dark:border-white/10"
+        :class="entryTypeRowScroll.isDragging.value ? 'cursor-grabbing' : 'cursor-grab'"
+        @pointerdown="entryTypeRowScroll.onPointerDown"
+        @pointermove="entryTypeRowScroll.onPointerMove"
+        @pointerup="entryTypeRowScroll.onPointerUp"
+        @pointerleave="entryTypeRowScroll.onPointerUp"
+        @pointercancel="entryTypeRowScroll.onPointerUp"
+        @click.capture="entryTypeRowScroll.onClickCapture"
+        @wheel="entryTypeRowScroll.onWheel"
+      >
         <button
           v-for="opt in ENTRY_TYPE_FILTER_OPTIONS"
           :key="opt.key"
           type="button"
           :aria-pressed="selectedEntryTypeFilters.includes(opt.key)"
-          class="touch-hit-expand inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+          class="touch-hit-expand inline-flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
           :style="
             selectedEntryTypeFilters.includes(opt.key)
               ? { backgroundColor: entryTypeColors[opt.key] }
@@ -345,6 +521,7 @@ function isLightHexColor(hex: string): boolean {
           :selected="onlyWithPhotos"
           tone="primary"
           size="sm"
+          class="shrink-0 whitespace-nowrap"
           @click="emit('update:onlyWithPhotos', !onlyWithPhotos)"
         >
           <Camera class="h-3.5 w-3.5 shrink-0" />
@@ -369,10 +546,10 @@ function isLightHexColor(hex: string): boolean {
     >
       <div class="flex flex-wrap items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
         <span
-          v-if="selectedMemberFilter !== 'all'"
+          v-if="selectedMemberFilters.length > 0"
           class="rounded-full bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300"
         >
-          {{ selectedMemberName }}
+          {{ selectedMemberNames.join('、') }}
         </span>
         <span>{{ t('search.filteredCount', { count: filteredCount }) }}</span>
         <template

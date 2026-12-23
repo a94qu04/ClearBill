@@ -18,7 +18,8 @@ export type TxEntryTypeFilter = 'expense' | 'refund' | 'transfer' | 'pool'
 export interface TxFilterCriteria {
   searchQuery: string
   selectedCategoryFilters: readonly string[]
-  selectedMemberFilter: string
+  selectedMemberFilters?: readonly string[]
+  selectedMemberFilter?: string
   selectedProjectFilter: string
   selectedEntryTypeFilters?: readonly TxEntryTypeFilter[]
   onlyRefunds: boolean
@@ -47,10 +48,41 @@ export interface UseTxFiltersOptions extends TxFilterResolvers {
   transactions: () => Transaction[]
   projectBaseCurrency: () => string | undefined
   projectMembers: () => ProjectMember[] | undefined
+  categoryKeys?: () => string[]
   myMemberId: () => string | undefined
   collapsibleLimit: () => number
   locale: () => string
   onReset?: () => void
+}
+
+/**
+ * 預設全選（空陣列代表全選）模式下的多選膠囊切換邏輯：
+ * - 目前全選（[]）時：點擊任一項目改為只選取該項目 [targetKey]（總項數 <= 1 時維持全選 []）
+ * - 非全選時：點擊已選項目則移除（移除至空即回到全選 []）；
+ *   點擊未選項目則加入（若已涵蓋所有項目則歸回全選 []）
+ */
+export function toggleAllDefaultFilterSelection(
+  currentSelected: readonly string[],
+  targetKey: string,
+  allKeys: readonly string[],
+): string[] {
+  const uniqueAllKeys = Array.from(new Set(allKeys))
+  if (currentSelected.length === 0) {
+    if (uniqueAllKeys.length <= 1) return []
+    return [targetKey]
+  }
+  if (currentSelected.includes(targetKey)) {
+    const next = currentSelected.filter((key) => key !== targetKey)
+    return next.length === 0 ? [] : next
+  }
+  const next = [...currentSelected, targetKey]
+  if (
+    uniqueAllKeys.length > 0 &&
+    uniqueAllKeys.every((key) => next.includes(key))
+  ) {
+    return []
+  }
+  return next
 }
 
 /**
@@ -95,6 +127,18 @@ export function matchesTxFilter(
     return false
   }
   if (
+    criteria.selectedMemberFilters &&
+    criteria.selectedMemberFilters.length > 0
+  ) {
+    if (
+      !criteria.selectedMemberFilters.some((memberId) =>
+        isMemberInvolvedInTx(tx, memberId),
+      )
+    ) {
+      return false
+    }
+  } else if (
+    criteria.selectedMemberFilter &&
     criteria.selectedMemberFilter !== 'all' &&
     !isMemberInvolvedInTx(tx, criteria.selectedMemberFilter)
   ) {
@@ -251,7 +295,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
   const searchQuery = ref('')
   const selectedCategoryFilters = ref<string[]>([])
   const selectedEntryTypeFilters = ref<TxEntryTypeFilter[]>([])
-  const selectedMemberFilter = ref<string>('all')
+  const selectedMemberFilters = ref<string[]>([])
   const selectedProjectFilter = ref<string>('all')
   const onlyRefunds = ref(false)
   const onlyWithPhotos = ref(false)
@@ -264,7 +308,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     if (selectedProjectFilter.value !== 'all') count += 1
     count += selectedCategoryFilters.value.length
     count += selectedEntryTypeFilters.value.length
-    if (selectedMemberFilter.value !== 'all') count += 1
+    count += selectedMemberFilters.value.length
     if (onlyRefunds.value) count += 1
     if (onlyWithPhotos.value) count += 1
     return count
@@ -275,7 +319,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
       Boolean(searchQuery.value.trim()) ||
       selectedCategoryFilters.value.length > 0 ||
       selectedEntryTypeFilters.value.length > 0 ||
-      selectedMemberFilter.value !== 'all' ||
+      selectedMemberFilters.value.length > 0 ||
       selectedProjectFilter.value !== 'all' ||
       onlyRefunds.value ||
       onlyWithPhotos.value,
@@ -295,7 +339,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
       searchQuery: searchQuery.value,
       selectedCategoryFilters: selectedCategoryFilters.value,
       selectedEntryTypeFilters: selectedEntryTypeFilters.value,
-      selectedMemberFilter: selectedMemberFilter.value,
+      selectedMemberFilters: selectedMemberFilters.value,
       selectedProjectFilter: selectedProjectFilter.value,
       onlyRefunds: onlyRefunds.value,
       onlyWithPhotos: onlyWithPhotos.value,
@@ -317,7 +361,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
   const filteredMemberSummary = computed(() => {
     const baseCurrency = options.projectBaseCurrency()
     if (
-      selectedMemberFilter.value === 'all' ||
+      selectedMemberFilters.value.length !== 1 ||
       options.context() !== 'project' ||
       !baseCurrency
     ) {
@@ -325,7 +369,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     }
     return summarizeMemberTransactions(
       filteredTransactions.value,
-      selectedMemberFilter.value,
+      selectedMemberFilters.value[0],
       baseCurrency,
     )
   })
@@ -334,7 +378,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     () => filteredMemberSummary.value?.totalExpense ?? null,
   )
 
-  /** 成員篩選時同步計算該成員於篩選清單內實際墊付小計（方便核對刷卡帳單） */
+  /** 單一成員篩選時同步計算該成員於篩選清單內實際墊付小計（方便核對刷卡帳單） */
   const filteredMemberPaidSubtotal = computed<number | null>(
     () => filteredMemberSummary.value?.totalPaid ?? null,
   )
@@ -347,7 +391,28 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     }),
   )
 
-  function toggleCategoryFilter(categoryKey: string) {
+  function toggleMemberFilter(memberId: string) {
+    const allMemberIds = orderedFilterMembers.value.map((m) => m.id)
+    selectedMemberFilters.value = toggleAllDefaultFilterSelection(
+      selectedMemberFilters.value,
+      memberId,
+      allMemberIds,
+    )
+  }
+
+  function toggleCategoryFilter(
+    categoryKey: string,
+    allCategoryKeys?: readonly string[],
+  ) {
+    const keys = allCategoryKeys ?? options.categoryKeys?.() ?? []
+    if (keys.length > 0) {
+      selectedCategoryFilters.value = toggleAllDefaultFilterSelection(
+        selectedCategoryFilters.value,
+        categoryKey,
+        keys,
+      )
+      return
+    }
     if (selectedCategoryFilters.value.includes(categoryKey)) {
       selectedCategoryFilters.value = selectedCategoryFilters.value.filter(
         (key) => key !== categoryKey,
@@ -374,7 +439,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     searchQuery.value = ''
     selectedCategoryFilters.value = []
     selectedEntryTypeFilters.value = []
-    selectedMemberFilter.value = 'all'
+    selectedMemberFilters.value = []
     selectedProjectFilter.value = 'all'
     onlyRefunds.value = false
     onlyWithPhotos.value = false
@@ -382,17 +447,19 @@ export function useTxFilters(options: UseTxFiltersOptions) {
   }
 
   function setMemberFilter(memberId: string) {
-    selectedMemberFilter.value = memberId || 'all'
-    if (memberId && memberId !== 'all') {
-      filterDrawerOpen.value = false
+    if (!memberId || memberId === 'all') {
+      selectedMemberFilters.value = []
+      return
     }
+    selectedMemberFilters.value = [memberId]
+    filterDrawerOpen.value = false
   }
 
   return {
     searchQuery,
     selectedCategoryFilters,
     selectedEntryTypeFilters,
-    selectedMemberFilter,
+    selectedMemberFilters,
     selectedProjectFilter,
     onlyRefunds,
     onlyWithPhotos,
@@ -408,6 +475,7 @@ export function useTxFilters(options: UseTxFiltersOptions) {
     filteredMemberShareSubtotal,
     filteredMemberPaidSubtotal,
     groupedTransactions,
+    toggleMemberFilter,
     toggleCategoryFilter,
     toggleEntryTypeFilter,
     resetFilters,

@@ -62,7 +62,7 @@ const {
   searchQuery,
   selectedCategoryFilters,
   selectedEntryTypeFilters,
-  selectedMemberFilter,
+  selectedMemberFilters,
   selectedProjectFilter,
   onlyWithPhotos,
   filterDrawerOpen,
@@ -75,6 +75,7 @@ const {
   filteredMemberShareSubtotal,
   filteredMemberPaidSubtotal,
   groupedTransactions,
+  toggleMemberFilter,
   toggleCategoryFilter,
   toggleEntryTypeFilter,
   resetFilters,
@@ -84,6 +85,7 @@ const {
   transactions: () => props.transactions,
   projectBaseCurrency: () => props.projectBaseCurrency,
   projectMembers: () => props.projectMembers,
+  categoryKeys: () => presentation.allCategories.value.map((c) => c.key),
   myMemberId: () => props.myMemberId,
   collapsibleLimit: () => props.collapsibleLimit,
   locale: () => locale.value,
@@ -117,7 +119,7 @@ defineExpose({
       v-model:home-search-open="homeSearchOpen"
       v-model:filter-drawer-open="filterDrawerOpen"
       v-model:selected-project-filter="selectedProjectFilter"
-      v-model:selected-member-filter="selectedMemberFilter"
+      v-model:selected-member-filters="selectedMemberFilters"
       v-model:selected-category-filters="selectedCategoryFilters"
       v-model:only-with-photos="onlyWithPhotos"
       :selected-entry-type-filters="selectedEntryTypeFilters"
@@ -132,15 +134,14 @@ defineExpose({
       :filter-projects="filterProjects"
       :ordered-filter-members="orderedFilterMembers"
       :my-member-id="myMemberId"
-      :selected-member-name="
-        selectedMemberFilter !== 'all'
-          ? presentation.getMemberName(selectedMemberFilter)
-          : ''
+      :selected-member-names="
+        selectedMemberFilters.map((id) => presentation.getMemberName(id))
       "
       :categories="presentation.allCategories.value"
       :project-base-currency="projectBaseCurrency"
       :filtered-member-share-subtotal="filteredMemberShareSubtotal"
       :filtered-member-paid-subtotal="filteredMemberPaidSubtotal"
+      @toggle-member-filter="toggleMemberFilter"
       @toggle-category-filter="toggleCategoryFilter"
       @toggle-entry-type-filter="toggleEntryTypeFilter"
       @reset-filters="resetFilters"

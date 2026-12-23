@@ -6,6 +6,7 @@ import {
   isMemberInvolvedInTx,
   matchesTxFilter,
   sortTransactionsDesc,
+  toggleAllDefaultFilterSelection,
   useTxFilters,
   type TxFilterCriteria,
   type TxFilterResolvers,
@@ -273,8 +274,120 @@ describe('useTxFilters 純函式與 composable', () => {
     expect(filters.filteredTransactions.value).toHaveLength(1)
     filters.resetFilters()
     expect(filters.hasActiveFilter.value).toBe(false)
-    expect(filters.selectedMemberFilter.value).toBe('all')
+    expect(filters.selectedMemberFilters.value).toEqual([])
     expect(onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it('toggleAllDefaultFilterSelection 支援預設全選、點擊單選、複選與選滿／清空歸回全選', () => {
+    const all = ['a', 'b', 'c']
+    // 全選狀態點擊 a → 只選取 a
+    expect(toggleAllDefaultFilterSelection([], 'a', all)).toEqual(['a'])
+    // 非全選點擊 b → 複選 [a, b]
+    expect(toggleAllDefaultFilterSelection(['a'], 'b', all)).toEqual(['a', 'b'])
+    // 再點擊 c（涵蓋全部）→ 歸回全選 []
+    expect(toggleAllDefaultFilterSelection(['a', 'b'], 'c', all)).toEqual([])
+    // 非全選取消已選項目 b → 剩 [a]
+    expect(toggleAllDefaultFilterSelection(['a', 'b'], 'b', all)).toEqual(['a'])
+    // 取消最後一項 a → 歸回全選 []
+    expect(toggleAllDefaultFilterSelection(['a'], 'a', all)).toEqual([])
+    // 總項數 <= 1 時維持全選 []
+    expect(toggleAllDefaultFilterSelection([], 'a', ['a'])).toEqual([])
+  })
+
+  it('useTxFilters 參與成員與分類皆採預設全選多選模式', () => {
+    const members: ProjectMember[] = [
+      { id: 'm_alice', name: 'Alice', avatarColor: '#111' },
+      { id: 'm_bob', name: 'Bob', avatarColor: '#222' },
+      { id: 'm_charlie', name: 'Charlie', avatarColor: '#333' },
+    ]
+    const transactions = ref<Transaction[]>([
+      makeTx({
+        id: 'tx_alice',
+        categoryKey: 'cat_food',
+        amount: 500,
+        exchangeRateToBase: 1,
+        currency: 'TWD',
+        splitConfig: {
+          payerId: 'm_alice',
+          mode: 'equal',
+          shares: [{ memberId: 'm_alice', finalAmount: 500 }],
+        },
+      }),
+      makeTx({
+        id: 'tx_bob',
+        categoryKey: 'cat_transport',
+        amount: 300,
+        exchangeRateToBase: 1,
+        currency: 'TWD',
+        splitConfig: {
+          payerId: 'm_bob',
+          mode: 'equal',
+          shares: [{ memberId: 'm_bob', finalAmount: 300 }],
+        },
+      }),
+      makeTx({
+        id: 'tx_charlie',
+        categoryKey: 'cat_shopping',
+        amount: 200,
+        exchangeRateToBase: 1,
+        currency: 'TWD',
+        splitConfig: {
+          payerId: 'm_charlie',
+          mode: 'equal',
+          shares: [{ memberId: 'm_charlie', finalAmount: 200 }],
+        },
+      }),
+    ])
+
+    const filters = useTxFilters({
+      context: () => 'project',
+      transactions: () => transactions.value,
+      projectBaseCurrency: () => 'TWD',
+      projectMembers: () => members,
+      categoryKeys: () => ['cat_food', 'cat_transport', 'cat_shopping'],
+      myMemberId: () => undefined,
+      collapsibleLimit: () => 0,
+      locale: () => 'zh-TW',
+      ...defaultResolvers,
+    })
+
+    // 預設全選：顯示全部 3 筆，無啟用篩選
+    expect(filters.selectedMemberFilters.value).toEqual([])
+    expect(filters.selectedCategoryFilters.value).toEqual([])
+    expect(filters.hasActiveFilter.value).toBe(false)
+    expect(filters.filteredTransactions.value).toHaveLength(3)
+
+    // 成員全選狀態點擊 Alice → 只選 Alice，且計算單人小計
+    filters.toggleMemberFilter('m_alice')
+    expect(filters.selectedMemberFilters.value).toEqual(['m_alice'])
+    expect(filters.filteredTransactions.value.map((t) => t.id)).toEqual(['tx_alice'])
+    expect(filters.filteredMemberShareSubtotal.value).toBe(500)
+
+    // 再點擊 Bob → 複選 [Alice, Bob]，單人小計清空
+    filters.toggleMemberFilter('m_bob')
+    expect(filters.selectedMemberFilters.value).toEqual(['m_alice', 'm_bob'])
+    expect(filters.filteredTransactions.value).toHaveLength(2)
+    expect(filters.filteredMemberShareSubtotal.value).toBeNull()
+
+    // 再點擊 Charlie（選滿全員）→ 自動歸回全選 []
+    filters.toggleMemberFilter('m_charlie')
+    expect(filters.selectedMemberFilters.value).toEqual([])
+    expect(filters.filteredTransactions.value).toHaveLength(3)
+
+    // 分類全選狀態點擊 cat_food → 只選 cat_food
+    filters.toggleCategoryFilter('cat_food')
+    expect(filters.selectedCategoryFilters.value).toEqual(['cat_food'])
+    expect(filters.filteredTransactions.value.map((t) => t.id)).toEqual(['tx_alice'])
+
+    // 再點擊 cat_transport → 複選兩類
+    filters.toggleCategoryFilter('cat_transport')
+    expect(filters.selectedCategoryFilters.value).toEqual(['cat_food', 'cat_transport'])
+    expect(filters.filteredTransactions.value).toHaveLength(2)
+
+    // 再點擊 cat_shopping → 選滿全部分類，歸回全選 []
+    filters.toggleCategoryFilter('cat_shopping')
+    expect(filters.selectedCategoryFilters.value).toEqual([])
+    expect(filters.filteredTransactions.value).toHaveLength(3)
   })
 
   it('matchesTxFilter 支援支出、退款、轉帳與公費多選收支類型篩選', () => {

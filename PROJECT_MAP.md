@@ -99,7 +99,7 @@
 | composables/useSettleExports.ts | 327 | 結算頁文字摘要、對帳單、Excel 與 PNG 長圖匯出分享協調 | ProjectSettleTab |
 | composables/useHashRoute.ts | 136 | 外部 Hash 路由解析與分發（`#/connect-google`、`#/join`、`#/quick-add`） | App |
 | composables/usePwaLifecycle.ts | 165 | 四外觀主題與專案小卡顯示模式同步、觸控／內建瀏覽器偵測、DB 啟動、前景喚醒同步（Firestore＋Google Drive）與匯率定時器 | App |
-| composables/useTxFilters.ts | 376 | 交易明細搜尋、多條件篩選、日期分組與每日／成員小計計算 | TransactionListSection |
+| composables/useTxFilters.ts | 484 | 交易明細搜尋、多條件篩選（成員與分類預設全選複選）、日期分組與每日／成員小計計算 | TransactionListSection |
 | composables/useTxRowPresentation.ts | 389 | 交易明細單筆列與展開詳情卡之類型判定、四主題配色變數、墊付／分攤頭像與標籤組字及匯率格式化 | TransactionListSection、TxRowCard、TxExpandedDetailPanel |
 | composables/useSettleRatePanel.ts | 522 | 結算頁成員總支出篩選、幣別與原始匯率範圍彙總、三模式切換、自訂匯率草稿同步與防呆驗證 | SettleRatePanel |
 | composables/useProjectMemberPrefs.ts | 290 | 專案成員預設拆帳方式（平均／份數／百分比）與預設墊付人即時生效狀態同步 | ProjectMemberManager、ProjectBasicSettingsSection |
@@ -158,7 +158,7 @@
 | TransactionListSection.vue | 215 | 交易明細清單薄容器（串接 `useTxFilters`、`useTxRowPresentation`、`TxFilterBar`、日期分組與 `TxRowCard`） | store、useTxFilters、useTxRowPresentation、TxFilterBar、TxRowCard | HomeView、ProjectView |
 | tx/TxRowCard.vue | 368 | 單筆交易明細列（整合 `SwipeableTxRow`、收合態配色自適應主列、分攤頭像圈與展開詳情面板） | categoryIcons、currency、CategoryIconBadge、MemberAvatar、MoneyText、SwipeableTxRow、TxExpandedDetailPanel | TransactionListSection |
 | tx/TxExpandedDetailPanel.vue | 216 | 交易明細展開詳情卡片（墊付／公費明細、分攤網格、跨幣別匯率、收據縮圖、外部連結與快捷操作鈕） | MemberAvatar、MoneyText | TxRowCard |
-| tx/TxFilterBar.vue | 408 | 明細搜尋框、多條件篩選膠囊抽屜與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar、ui/BaseButton、ui/BaseInput、ui/FilterChip | TransactionListSection |
+| tx/TxFilterBar.vue | 585 | 明細搜尋框、多條件篩選膠囊抽屜（成員展開收合、分類／帳務類別單列橫滑）與已篩選成員小計摘要條 | currency、CategoryIconBadge、MemberAvatar、ui/BaseButton、ui/BaseInput、ui/FilterChip | TransactionListSection |
 | ProjectCard.vue | 415 | 首頁專案小卡共用元件（與 `ProjectHeroCard` 統一版型：上半封面高度固定為累計支出欄位兩倍＋標題日期與國旗幣別膠囊、下半累計支出與公費餘額自適應並排／分排、分隔線頁尾成員列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | HomeView、ProjectCardAppearanceEditor |
 | ProjectHeroCard.vue | 525 | 專案內頂部主卡共用元件（與 `ProjectCard` 統一版型：上半封面高度固定為累計支出欄位兩倍＋標題日期與國旗同步膠囊、下半累計支出與公費餘額動態並排／分排、頁尾成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 111 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 並串接未儲存離開確認） | useModalLayer、ProjectSettingsTab | App（lazy） |
