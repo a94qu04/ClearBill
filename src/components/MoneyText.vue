@@ -10,11 +10,14 @@ interface Props {
   prefix?: string
   /** 選填：讓幣別文字與金額數字維持相同字級 */
   sameSizeCurrency?: boolean
+  /** 選填：將負號置於幣別符號之前（例如 -NT$100） */
+  signBeforeCurrency?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   prefix: '',
   sameSizeCurrency: true,
+  signBeforeCurrency: false,
 })
 
 const { locale } = useI18n()
@@ -23,11 +26,25 @@ const isMinusPrefix = computed(
   () => props.prefix === '-' || props.prefix === '−',
 )
 
-const leadingPrefix = computed(() =>
-  isMinusPrefix.value ? '' : props.prefix,
+const isNegativeAmount = computed(
+  () => props.amount < 0 || isMinusPrefix.value,
 )
 
+const leadingPrefix = computed(() => {
+  if (props.signBeforeCurrency && isNegativeAmount.value) {
+    return isMinusPrefix.value ? props.prefix : '-'
+  }
+  return isMinusPrefix.value ? '' : props.prefix
+})
+
 const parts = computed(() => {
+  if (props.signBeforeCurrency && isNegativeAmount.value) {
+    return formatCurrencyParts(
+      Math.abs(props.amount),
+      props.currency,
+      locale.value,
+    )
+  }
   const effectiveAmount =
     isMinusPrefix.value && props.amount > 0 ? -props.amount : props.amount
   const rawParts = formatCurrencyParts(

@@ -25,11 +25,14 @@ interface Props {
   baseToSettlementRate: number | null
   baseToSettlementRateSource: SettlementRateSource
   selectedStatsMemberIds?: string[]
+  /** 'stats' 顯示消費結構統計與成員圓圈濾鏡；'settle' 顯示結算總支出與分享控制列 */
+  mode?: 'stats' | 'settle'
 }
 
 const props = withDefaults(defineProps<Props>(), {
   baseSettleUp: null,
   selectedStatsMemberIds: undefined,
+  mode: 'settle',
 })
 
 const emit = defineEmits<{
@@ -118,11 +121,16 @@ function onCurrencySelectChange(event: Event) {
   <section
     class="space-y-2.5 rounded-2xl bg-[var(--surface-card)] px-3.5 py-3 shadow-sm sm:p-4"
   >
-    <!-- 頂端整合標題與控制列：消費結構統計 ＋ 結帳幣別／換算基準 Tooltip／匯率模式 ＋ 一鍵分享 -->
+    <!-- 頂端整合標題與控制列：標題 ＋ 換算基準 Tooltip／匯率模式 ＋（結算頁）一鍵分享 -->
     <div class="relative flex flex-wrap items-center justify-between gap-2">
       <div class="flex min-w-0 items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
-        <PieChart class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-        <span class="truncate">{{ t('stats.title') }}</span>
+        <PieChart
+          v-if="mode === 'stats'"
+          class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+        />
+        <span class="truncate">
+          {{ mode === 'stats' ? t('stats.title') : t('settle.projectTotalSpend') }}
+        </span>
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-1.5">
@@ -148,6 +156,7 @@ function onCurrencySelectChange(event: Event) {
         </FilterChip>
 
         <BaseButton
+          v-if="mode === 'settle'"
           variant="primary"
           size="sm"
           class="shrink-0"
@@ -159,10 +168,13 @@ function onCurrencySelectChange(event: Event) {
       </div>
     </div>
 
-    <!-- 緊湊專案總支出摘要列（同列右側顯示成員頭像圓圈複選與全選／全不選） -->
+    <!-- 緊湊專案總支出摘要列（統計模式右側顯示成員頭像圓圈複選與全選／全不選） -->
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+        <span
+          v-if="mode === 'stats'"
+          class="text-[11px] font-medium text-slate-400 dark:text-slate-500"
+        >
           {{ t('settle.projectTotalSpend') }}
         </span>
         <span class="inline-flex max-w-full flex-wrap items-center gap-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-2xl">
@@ -199,9 +211,9 @@ function onCurrencySelectChange(event: Event) {
         </span>
       </div>
 
-      <!-- 同列右側：成員圓圈複選 ＋ 全選／全不選 -->
+      <!-- 同列右側（僅統計模式）：成員圓圈複選 ＋ 全選／全不選 -->
       <div
-        v-if="humanMembers.length > 0"
+        v-if="mode === 'stats' && humanMembers.length > 0"
         class="flex flex-wrap items-center justify-end gap-1.5"
       >
         <div class="flex flex-wrap items-center gap-1">

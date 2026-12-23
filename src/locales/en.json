@@ -257,6 +257,7 @@
     "memberChipPlaceholder": "Type a member name and press Enter...",
     "createButton": "Create Project",
     "tabExpenses": "Entries",
+    "tabStats": "Stats",
     "tabSettle": "Settle Up",
     "tabSettings": "Members & Settings",
     "settingsTabBasic": "Basic & Look",
@@ -267,10 +268,10 @@
     "settlementCurrencyLocalHint": "Only affects the settlement view on this device",
     "cardBgSwipeHint": "Swipe to preview",
     "membersInstantSaveHint": "Adding/removing members and toggling default payer take effect immediately",
-    "lifecycleTitle": "Project Lifecycle",
-    "archiveDesc": "Archived projects are hidden from the active list and can be restored anytime in Settings.",
+    "lifecycleTitle": "Archive Project",
+    "archiveDesc": "Moves out of the active list on Home; restore anytime in Settings.",
     "unarchiveDesc": "This project is currently archived. Unarchive it to return it to the active list.",
-    "dangerZoneTitle": "Danger Zone",
+    "dangerZoneTitle": "Clear & Delete",
     "deleteProjectDesc": "Delete this project and all of its entries (recoverable from Trash).",
     "addExpenseTitle": "Add Project Entry",
     "editExpenseTitle": "Edit Project Entry",
@@ -445,7 +446,8 @@
     "planModeHub": "Central Hub",
     "hubMemberLabel": "Collector / Treasurer",
     "onlyMyTransfersButton": "Mine Only",
-    "noMyTransfers": "No pending transfers involving you!"
+    "noMyTransfers": "No pending transfers involving you!",
+    "noFilteredTransfers": "No pending transfers for the selected members!"
   },
   "split": {
     "payerLabel": "Payer",
@@ -530,7 +532,7 @@
     "longImageButton": "Long Report (PNG)",
     "longImageExportedToast": "High-res PNG report saved!",
     "longImageFailedToast": "Failed to generate report image.",
-    "projectJsonButton": "Export Project Backup",
+    "projectJsonButton": "Export",
     "projectJsonExportedToast": "Project local backup exported for sharing & merging!",
     "csvDate": "Date",
     "csvTime": "Time",
@@ -544,8 +546,8 @@
     "csvBaseCurrency": "Base Currency",
     "csvPayers": "Paid By",
     "csvShares": "Split Shares",
-    "projectBackupTitle": "Project Local Backup",
-    "projectBackupDesc": "Export this project as a JSON backup file to share & merge offline. Excel and PNG reports are in the Settle Up tab.",
+    "projectBackupTitle": "Export Backup",
+    "projectBackupDesc": "Export this project as a local JSON backup file.",
     "longImageOmittedNotice": "{count} more entries omitted to keep image crisp on mobile. Export Excel (.xlsx) for full list."
   },
   "demo": {

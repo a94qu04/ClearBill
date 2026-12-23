@@ -2,16 +2,21 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from 'lucide-vue-next'
-import ProjectSettingsTab from '@/components/ProjectSettingsTab.vue'
+import ProjectSettingsTab, {
+  type ProjectSettingsSectionTab,
+} from '@/components/ProjectSettingsTab.vue'
 import { useModalLayer } from '@/composables/useModalLayer'
 import type { Project } from '@/schemas/ledgerSchema'
 
 interface Props {
   open: boolean
   project: Project | null
+  initialTab?: ProjectSettingsSectionTab
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  initialTab: 'basic',
+})
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -99,6 +104,7 @@ function handleProjectArchived() {
             <ProjectSettingsTab
               ref="settingsTabRef"
               :project="project"
+              :initial-tab="initialTab"
               @project-deleted="handleProjectDeleted"
               @project-archived="handleProjectArchived"
               @toast="emit('toast', $event)"

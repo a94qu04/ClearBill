@@ -9,13 +9,15 @@ import { useLedgerStore } from '@/stores/ledgerStore'
 import type { Project, ProjectMember, Transaction } from '@/schemas/ledgerSchema'
 import ProjectHeroCard from '@/components/ProjectHeroCard.vue'
 import ProjectSettleTab from '@/components/ProjectSettleTab.vue'
+import ProjectStatsTab from '@/components/ProjectStatsTab.vue'
 import TransactionListSection from '@/components/TransactionListSection.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import type { SegmentedTabOption } from '@/components/ui/SegmentedTabs.vue'
 import { resolveProjectOwnerMemberId } from '@/views/projectCardHelpers'
 
-export type ProjectTab = 'expenses' | 'settle'
+export type ProjectTab = 'expenses' | 'stats' | 'settle'
 
 const props = defineProps<{
   project: Project
@@ -25,7 +27,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:activeTab': [tab: ProjectTab]
   openShare: []
-  openSettings: []
+  openSettings: [tab?: 'basic' | 'members' | 'data']
   openPoolCollect: []
   openAddExpense: []
   recordPayment: [
@@ -51,6 +53,7 @@ const projectTxListRef = ref<InstanceType<typeof TransactionListSection> | null>
 
 const projectTabOptions = computed<SegmentedTabOption<ProjectTab>[]>(() => [
   { value: 'expenses', label: t('project.tabExpenses') },
+  { value: 'stats', label: t('project.tabStats') },
   { value: 'settle', label: t('project.tabSettle') },
 ])
 
@@ -158,7 +161,7 @@ defineExpose({
       :prefer-pool-payer="activeProjectPoolSummary.preferPoolPayer"
       :default-payers="activeProjectDefaultPayers"
       @open-share="emit('openShare')"
-      @open-settings="emit('openSettings')"
+      @open-settings="emit('openSettings', $event)"
       @open-pool-collect="emit('openPoolCollect')"
       @toggle-prefer-pool-payer="handleTogglePreferPoolPayer"
     />
@@ -182,6 +185,17 @@ defineExpose({
         <Search class="h-3.5 w-3.5" />
         <span>{{ t('search.searchToggleShort') }}</span>
       </FilterChip>
+
+      <BaseButton
+        v-else-if="activeTab === 'settle'"
+        variant="primary"
+        size="sm"
+        class="shrink-0"
+        @click="emit('openAddExpense')"
+      >
+        <Plus class="h-3.5 w-3.5" />
+        <span>{{ t('project.fabAdd') }}</span>
+      </BaseButton>
     </div>
 
     <!-- 分頁 A：專案明細（含消費、退款與統一收斂之繳公費帳目） -->
@@ -201,7 +215,19 @@ defineExpose({
       @toast="emit('toast', $event)"
     />
 
-    <!-- 分頁 B：結算、圓餅圖統計、結算匯率切換與一鍵分享 -->
+    <!-- 分頁 B：統計（消費結構圓餅圖、成員圓圈篩選與分類佔比明細） -->
+    <ProjectStatsTab
+      v-else-if="activeTab === 'stats' && store.activeProjectSettleUp"
+      :project="project"
+      :settle-up="store.activeProjectSettleUp"
+      :base-settle-up="store.activeProjectBaseSettleUp"
+      :expenses="store.activeProjectEffectiveExpenses"
+      :raw-expenses="store.activeProjectExpenses"
+      :settlements="store.activeProjectSettlements"
+      @toast="emit('toast', $event)"
+    />
+
+    <!-- 分頁 C：結算、待轉帳方案、各成員餘額、結算匯率切換與一鍵分享 -->
     <ProjectSettleTab
       v-else-if="activeTab === 'settle' && store.activeProjectSettleUp"
       :project="project"

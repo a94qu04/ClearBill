@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProjectBasicSettingsSection from '@/components/settings/ProjectBasicSettingsSection.vue'
 import ProjectDataActionsSection from '@/components/settings/ProjectDataActionsSection.vue'
@@ -10,13 +10,16 @@ import SegmentedTabs, {
 import { askConfirm } from '@/composables/useConfirm'
 import type { Project } from '@/schemas/ledgerSchema'
 
-type ProjectSettingsSectionTab = 'basic' | 'members' | 'data'
+export type ProjectSettingsSectionTab = 'basic' | 'members' | 'data'
 
 interface Props {
   project: Project
+  initialTab?: ProjectSettingsSectionTab
 }
 
-defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  initialTab: 'basic',
+})
 
 const emit = defineEmits<{
   (e: 'projectDeleted'): void
@@ -26,7 +29,14 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const activeTab = ref<ProjectSettingsSectionTab>('basic')
+const activeTab = ref<ProjectSettingsSectionTab>(props.initialTab)
+
+watch(
+  () => props.initialTab,
+  (nextTab) => {
+    activeTab.value = nextTab
+  },
+)
 const basicSectionRef = ref<InstanceType<
   typeof ProjectBasicSettingsSection
 > | null>(null)

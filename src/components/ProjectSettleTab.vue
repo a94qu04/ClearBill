@@ -23,7 +23,6 @@ import {
   useSettleExports,
   type SettleMemberStatementEntry,
 } from '@/composables/useSettleExports'
-import CategoryPieChart from '@/components/CategoryPieChart.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import SettleRatePanel from '@/components/settle/SettleRatePanel.vue'
 import PoolSummaryCard from '@/components/settle/PoolSummaryCard.vue'
@@ -76,38 +75,7 @@ const selectedMemberDetailId = ref<string | null>(null)
 const memberSortMode = ref<'project' | 'net_desc'>('project')
 const transferPlanMode = ref<'min_transfers' | 'hub'>('min_transfers')
 const hubMemberId = ref<string>('')
-const onlyMyTransfers = ref(false)
-
-/** 頂部「專案總支出與消費結構統計」成員圓圈複選濾鏡（預設全選所有真人成員） */
-const humanMembersForStats = computed(() => {
-  const humans = props.project.members.filter((m) => !m.isPool)
-  return humans.length > 0 ? humans : props.project.members
-})
-const selectedStatsMemberIds = ref<string[]>(
-  humanMembersForStats.value.map((m) => m.id),
-)
-
-watch(
-  () => [props.project.id, humanMembersForStats.value.map((m) => m.id).join(',')] as const,
-  ([nextProjectId], prev) => {
-    selectedStatsMemberIds.value = humanMembersForStats.value.map((m) => m.id)
-    if (prev && prev[0] !== nextProjectId) {
-      selectedMemberDetailId.value = null
-      hubMemberId.value = ''
-      onlyMyTransfers.value = false
-      shareSheetOpen.value = false
-    }
-  },
-)
-
-const effectiveStatsFilterMemberSet = computed<ReadonlySet<string> | undefined>(() => {
-  const allIds = humanMembersForStats.value.map((m) => m.id)
-  const selectedSet = new Set(selectedStatsMemberIds.value)
-  if (allIds.length > 0 && allIds.every((id) => selectedSet.has(id))) {
-    return undefined
-  }
-  return selectedSet
-})
+const selectedTransferMemberIds = ref<string[]>([])
 
 const sourceRawExpenses = computed<Transaction[]>(
   () => props.rawExpenses ?? props.expenses,
@@ -214,13 +182,50 @@ const effectiveTransfers = computed(() => {
   return props.settleUp.transfers
 })
 
+/** 待轉帳結算成員圓圈篩選名單（真人成員，若公費袋參與待轉帳亦一併納入） */
+const transferFilterMembers = computed(() => {
+  const transferMemberIds = new Set<string>()
+  for (const tr of effectiveTransfers.value) {
+    transferMemberIds.add(tr.fromMemberId)
+    transferMemberIds.add(tr.toMemberId)
+  }
+  const list = props.project.members.filter(
+    (m) => !m.isPool || transferMemberIds.has(m.id),
+  )
+  return list.length > 0 ? list : props.project.members
+})
+
+watch(
+  () =>
+    [
+      props.project.id,
+      transferFilterMembers.value.map((m) => m.id).join(','),
+    ] as const,
+  ([nextProjectId], prev) => {
+    selectedTransferMemberIds.value = transferFilterMembers.value.map(
+      (m) => m.id,
+    )
+    if (prev && prev[0] !== nextProjectId) {
+      selectedMemberDetailId.value = null
+      hubMemberId.value = ''
+      shareSheetOpen.value = false
+    }
+  },
+  { immediate: true },
+)
+
 const visibleTransfers = computed(() => {
-  if (!onlyMyTransfers.value || !props.myMemberId) {
+  const allIds = transferFilterMembers.value.map((m) => m.id)
+  const selectedSet = new Set(selectedTransferMemberIds.value)
+  if (allIds.length > 0 && allIds.every((id) => selectedSet.has(id))) {
     return effectiveTransfers.value
+  }
+  if (selectedSet.size === 0) {
+    return []
   }
   return effectiveTransfers.value.filter(
     (tr) =>
-      tr.fromMemberId === props.myMemberId || tr.toMemberId === props.myMemberId,
+      selectedSet.has(tr.fromMemberId) || selectedSet.has(tr.toMemberId),
   )
 })
 
@@ -370,9 +375,9 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
 
 <template>
   <div class="space-y-4">
-    <!-- 頂部整合卡片：消費結構統計 ＋ 專案總支出 ＋ 結帳幣別／按需展開匯率設定 ＋ 一鍵分享 -->
+    <!-- 頂部結算控制列：專案總支出 ＋ 結帳幣別／按需展開匯率設定 ＋ 一鍵分享 -->
     <SettleRatePanel
-      v-model:selected-stats-member-ids="selectedStatsMemberIds"
+      mode="settle"
       :project="project"
       :settle-up="settleUp"
       :base-settle-up="baseSettleUp"
@@ -385,19 +390,7 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
       :base-to-settlement-rate-source="resolvedSettlement.baseToSettlement.source"
       @open-share-sheet="shareSheetOpen = true"
       @toast="emit('toast', $event)"
-    >
-      <template #stats>
-        <CategoryPieChart
-          embedded
-          :transactions="expenses"
-          :raw-transactions="sourceRawExpenses"
-          :base-currency="settlementCurrency"
-          :project-base-currency="project.baseCurrency"
-          :members="project.members"
-          :filter-member-ids="effectiveStatsFilterMemberSet"
-        />
-      </template>
-    </SettleRatePanel>
+    />
 
     <!-- 雙欄響應式主區：待還款與還款紀錄 ＋ 各成員總支出與公費餘額 -->
     <div class="space-y-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:space-y-0">
@@ -406,13 +399,13 @@ async function handleRequestDeleteSettlement(tx: Transaction) {
         <!-- 1. 待還款結算（Action First） -->
         <TransferPlanCard
           v-model:transfer-plan-mode="transferPlanMode"
-          v-model:only-my-transfers="onlyMyTransfers"
+          v-model:selected-member-ids="selectedTransferMemberIds"
           :project="project"
+          :filter-members="transferFilterMembers"
           :effective-transfers="effectiveTransfers"
           :visible-transfers="visibleTransfers"
           :is-cross-currency-settlement="isCrossCurrencySettlement"
           :settlement-to-base-rate="resolvedSettlement.settlementToBase.rate"
-          :my-member-id="myMemberId"
           :has-pool-balances="poolBalances.length > 0"
           :resolved-hub-member-id="resolvedHubMemberId"
           @update:hub-member-id="hubMemberId = $event"

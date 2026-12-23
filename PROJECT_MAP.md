@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | src/main.ts | 34 | 建立 App、Pinia、i18n、PWA 更新協調器與持久化儲存申請 | App.vue、i18n、ledgerStore、platform/pwaUpdater、style.css、themes.css | — |
 | src/themes.css | 343 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）、語意表面色變數與明細收支著色自適應規則 | — | main |
-| src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 775 行） | main、SettingsProfileSection |
+| src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 777 行） | main、SettingsProfileSection |
 | src/App.vue | 1136 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
 ### 2.2 Store（依領域拆分，由 `ledgerStore` 門面組合）
@@ -115,7 +115,7 @@
 |---|---|---|---|---|
 | views/HomeView.vue | 266 | 首頁專案卡片網格（支援 6 種專案小卡顯示模式、`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、core/projectCardLayout、ProjectCard、TransactionListSection | App |
 | views/ProjectCreateView.vue | 568 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、外觀預覽與選色上傳（共用 `ProjectCardAppearanceEditor`）與離頁確認 | ledgerStore、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、ProjectCardAppearanceEditor、ProjectDateRangeInput、ui/BaseButton | App |
-| views/ProjectView.vue | 242 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectSettleTab、ui/SegmentedTabs、ui/FilterChip | App |
+| views/ProjectView.vue | 268 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、三分頁切換（明細／統計／結算）、結算頁記一筆按鈕、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectStatsTab、ProjectSettleTab、ui/BaseButton、ui/SegmentedTabs、ui/FilterChip | App |
 | views/projectCardHelpers.ts | 247 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定、封面兩倍高度計算與裝置 1×1／2×1／主卡預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
 
 ### 2.7 Components
@@ -133,14 +133,15 @@
 | settings/CategoryListSection.vue | 292 | 分類新增、行內編輯、刪除防呆與還原預設清單 | store、useConfirm、categoryIcons、CategoryIconBadge、ColorIconPickerPanel | SettingsCategoriesSection |
 | settings/SettingsBackupSection.vue | 152 | 本機儲存量統計、完整／輕量 JSON 備份匯出與合併匯入 | store、ledgerHelpers | SettingsModal |
 | settings/SettingsTrashSection.vue | 408 | 已封存專案管理與最近刪除回收桶（復原、永久刪除、清空） | store、currency、useConfirm、MemberAvatar、ui/BaseButton | SettingsModal |
-| ProjectSettleTab.vue | 505 | 結算頁容器：結算視角、餘額分區、個人對帳明細、還款紀錄與 6 個子元件協調 | store、settleUpEngine、memberLedger、poolFund、txPresentation、useSettleExports、settle/*.vue、CategoryPieChart | ProjectView |
-| settle/SettleRatePanel.vue | 272 | 結算頁頂部總支出、結帳幣別切換與成員圓圈篩選薄容器（串接 `useSettleRatePanel`、`SettleCurrencyGuidePopover` 與 `SettleRateDrawer`） | store、currency、useSettleRatePanel、SettleCurrencyGuidePopover、SettleRateDrawer、ui/BaseButton、ui/FilterChip | ProjectSettleTab |
+| ProjectStatsTab.vue | 106 | 統計分頁容器：整合專案總支出、結帳幣別／匯率切換、成員圓圈篩選與消費結構圓餅圖 | store、SettleRatePanel、CategoryPieChart | ProjectView |
+| ProjectSettleTab.vue | 584 | 結算頁容器：結算視角、餘額分區、個人對帳明細、還款紀錄與 6 個子元件協調 | store、settleUpEngine、memberLedger、poolFund、txPresentation、useSettleExports、settle/*.vue | ProjectView |
+| settle/SettleRatePanel.vue | 284 | 統計／結算頂部總支出、結帳幣別切換與成員圓圈篩選薄容器（串接 `useSettleRatePanel`、`SettleCurrencyGuidePopover` 與 `SettleRateDrawer`） | store、currency、useSettleRatePanel、SettleCurrencyGuidePopover、SettleRateDrawer、ui/BaseButton、ui/FilterChip | ProjectStatsTab、ProjectSettleTab |
 | settle/SettleCurrencyGuidePopover.vue | 105 | 換算基準與記帳／結帳雙幣別定位 Hover／Click 浮動提示框（外部點擊與 Escape 收合） | — | SettleRatePanel |
 | settle/SettleRateDrawer.vue | 223 | 三模式結算匯率抽屜（各筆原匯率範圍、即時匯率對照、自訂結算匯率輸入與帶入即時匯率） | ui/BaseButton、ui/SegmentedTabs | SettleRatePanel |
-| settle/TransferPlanCard.vue | 251 | 待還款轉帳方案（最少轉帳／集中收付切換、「只看我」、收款複製與記還款） | currency、poolFund、useClipboardShare、ui/BaseButton、ui/FilterChip、ui/SegmentedTabs | ProjectSettleTab |
-| settle/MemberBalanceList.vue | 212 | 成員淨額卡片網格、排序切換與對帳展開插槽 | currency、poolFund、MemberAvatar、ui/FilterChip | ProjectSettleTab |
+| settle/TransferPlanCard.vue | 326 | 待還款轉帳方案（與標題平行之最少轉帳／集中收付切換、成員圓圈複選篩選、收款複製與記還款） | currency、poolFund、useClipboardShare、MemberAvatar、ui/BaseButton、ui/SegmentedTabs | ProjectSettleTab |
+| settle/MemberBalanceList.vue | 245 | 成員淨額卡片網格（卡片外框、微亮底部分隔查看對帳列、圖示標籤與負號前置）、排序切換與對帳展開插槽 | currency、poolFund、MemberAvatar、MoneyText、ui/FilterChip | ProjectSettleTab |
 | settle/MemberStatementPanel.vue | 180 | 單一成員個人對帳明細展開面板與對帳單複製 | currency、poolFund、MemberAvatar | ProjectSettleTab |
-| settle/PoolSummaryCard.vue | 143 | 公費袋餘額卡片、批次收公費入口與最近批次撤銷確認 | currency、poolFund、useConfirm | ProjectSettleTab |
+| settle/PoolSummaryCard.vue | 178 | 公費袋餘額卡片、批次收公費入口與最近批次撤銷確認 | currency、poolFund、useConfirm | ProjectSettleTab |
 | settle/SettleShareSheet.vue | 138 | Action Sheet 分享與匯出選單（文字、PNG 長圖、Excel） | useModalLayer | ProjectSettleTab |
 | ProjectExpenseModal.vue | 305 | 記帳彈窗薄容器（接入 `useExpenseForm`、`useModalLayer`、`ModalProjectDateHeader` 與 `expense/*.vue` 子元件） | useExpenseForm、useModalLayer、CurrencyAmountInput、ModalProjectDateHeader、ui/BaseInput、expense/*.vue（5 檔） | App |
 | expense/ExpenseExchangeRatePanel.vue | 205 | 外幣匯率摘要與展開面板（即時參考匯率、現金價／刷卡價預設） | CurrencyAmountInput、currency | ProjectExpenseModal |
@@ -167,7 +168,7 @@
 | shared/CoverImageCropModal.vue | 416 | 專案封面圖片上傳裁切彈窗（支援拖曳平移、滑桿／滾輪／雙指縮放與 Canvas 壓縮輸出，接入 `useModalLayer`） | useModalLayer、imageCompressor | ProjectCardAppearanceEditor、ProjectCreateView |
 | shared/CurrencyFlag.vue | 304 | 跨平台彩色國旗 SVG／Emoji 元件（對應 ISO 4217 幣別代碼，離線零外部請求） | currencyCatalog | ProjectCard、ProjectHeroCard、ProjectCreateView |
 | settings/ProjectDateRangeInput.vue | 142 | 專案時間區段（開始日、結束日）輸入與日期區間／4 碼年份防呆元件 | ledgerHelpers | ProjectCreateView、ProjectSettingsTab |
-| settings/ProjectDataActionsSection.vue | 250 | 資料與管理分頁：專案本地 JSON 備份、專案生命週期（封存／取消封存）與危險區域（刪除全部明細、刪除此專案） | store、useConfirm、ledgerHelpers、platform/download、ui/BaseButton | ProjectSettingsTab |
+| settings/ProjectDataActionsSection.vue | 342 | 資料與管理分頁：匯出備份（含 `!` 提示）、封存專案（含 `!` 提示）與清除與刪除（刪除全部明細、刪除此專案） | store、useConfirm、ledgerHelpers、platform/download、ui/BaseButton | ProjectSettingsTab |
 | settings/ProjectMemberManager.vue | 318 | 專案成員管理協調容器（新增成員、身分綁定、刪除與成員預設偏好串接） | store、useConfirm、useProjectMemberPrefs、MemberDefaultSplitBar、MemberInlineEditor、MemberRowItem | ProjectSettingsTab |
 | settings/MemberDefaultSplitBar.vue | 99 | 成員預設拆帳方式切換列（均攤／份數／百分比）與合計重設提示條 | — | ProjectMemberManager |
 | settings/MemberInlineEditor.vue | 244 | 成員行內編輯卡片（頭像壓縮上傳、色票／自訂調色盤、套用個人檔案與收款資訊） | store、platform/imageCompressor、MemberAvatar | ProjectMemberManager |
@@ -184,7 +185,7 @@
 | PhotoLightboxModal.vue | 501 | 收據圖片燈箱檢視 | useModalLayer | App（lazy） |
 | JoinSharedProjectModal.vue | 366 | 加入共享專案 | store | App（lazy） |
 | AllProjectsModal.vue | 427 | 全部專案清單（支援拖曳與上下排序、已封存折疊與首頁專案小卡顯示模式切換） | store、core/projectCardLayout | App（lazy） |
-| CategoryPieChart.vue | 623 | 分類圓餅圖 | categoryStats、store | ProjectSettleTab |
+| CategoryPieChart.vue | 623 | 分類圓餅圖 | categoryStats、store | ProjectStatsTab |
 | ui/BaseButton / FilterChip / SegmentedTabs / BaseSwitch / BaseInput | 108/73/72/55/99 | 統一設計規範基礎互動元件（零 Store 依賴；內建 `rounded-xl`、`focus-visible:ring`、停用態與手機 44px 隱形觸控擴展） | lucide-vue-next | 全站核心視圖、彈窗、篩選、結算與設定子元件（第 1–4 批全數完成） |
 | SwipeableTxRow / SyncDeletionGuardModal / CurrencyQuickAddPicker / ConfirmDialog / CategoryIconBadge / MemberAvatar | 348/156/122/84/67/59 | 小型通用 UI 元件 | — | 各視圖與彈窗 |
 

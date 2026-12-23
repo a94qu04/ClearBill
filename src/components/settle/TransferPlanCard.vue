@@ -3,10 +3,10 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Coins, Copy, Wallet } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import FilterChip from '@/components/ui/FilterChip.vue'
+import MemberAvatar from '@/components/MemberAvatar.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import type { SegmentedTabOption } from '@/components/ui/SegmentedTabs.vue'
-import type { Project } from '@/schemas/ledgerSchema'
+import type { Project, ProjectMember } from '@/schemas/ledgerSchema'
 import type { SettlementTransfer } from '@/core/settleUpEngine'
 import { isPoolMemberId } from '@/core/poolFund'
 import { formatCurrencyNumber } from '@/core/currency'
@@ -14,25 +14,23 @@ import { useClipboardShare } from '@/composables/useClipboardShare'
 
 interface Props {
   project: Project
+  filterMembers: ProjectMember[]
+  selectedMemberIds: string[]
   effectiveTransfers: SettlementTransfer[]
   visibleTransfers: SettlementTransfer[]
   isCrossCurrencySettlement: boolean
   settlementToBaseRate: number | null
-  myMemberId?: string
   hasPoolBalances: boolean
   transferPlanMode: 'min_transfers' | 'hub'
   resolvedHubMemberId: string
-  onlyMyTransfers: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  myMemberId: undefined,
-})
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   (e: 'update:transferPlanMode', mode: 'min_transfers' | 'hub'): void
   (e: 'update:hubMemberId', memberId: string): void
-  (e: 'update:onlyMyTransfers', value: boolean): void
+  (e: 'update:selectedMemberIds', ids: string[]): void
   (e: 'openPoolCollect'): void
   (
     e: 'recordPayment',
@@ -55,6 +53,34 @@ const planModeOptions = computed<SegmentedTabOption<'min_transfers' | 'hub'>[]>(
     { value: 'hub', label: t('settle.planModeHub') },
   ],
 )
+
+const selectedMemberIdSet = computed(() => new Set(props.selectedMemberIds))
+
+const isAllFilterMembersSelected = computed(() => {
+  if (props.filterMembers.length === 0) return true
+  return props.filterMembers.every((m) => selectedMemberIdSet.value.has(m.id))
+})
+
+function toggleFilterMember(memberId: string) {
+  const next = new Set(props.selectedMemberIds)
+  if (next.has(memberId)) {
+    next.delete(memberId)
+  } else {
+    next.add(memberId)
+  }
+  emit('update:selectedMemberIds', Array.from(next))
+}
+
+function toggleSelectAllFilterMembers() {
+  if (isAllFilterMembersSelected.value) {
+    emit('update:selectedMemberIds', [])
+  } else {
+    emit(
+      'update:selectedMemberIds',
+      props.filterMembers.map((m) => m.id),
+    )
+  }
+}
 
 function fmtNum(amount: number, currency: string): string {
   return formatCurrencyNumber(amount, currency, locale.value)
@@ -100,6 +126,7 @@ async function copyPaymentInfo(memberId: string) {
 
 <template>
   <section class="space-y-3 rounded-2xl bg-[var(--surface-card)] p-4 shadow-sm">
+    <!-- 頂部平行列：待轉帳結算 ＋ 最少轉帳／集中收付 -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
         <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
@@ -108,22 +135,9 @@ async function copyPaymentInfo(memberId: string) {
         <span>{{ t('settle.suggestionsTitle') }}</span>
       </div>
 
-      <!-- 僅於尚未建立公費袋時在此顯示「收公費」入口，避免與公費袋卡片按鈕重複 -->
-      <button
-        v-if="!hasPoolBalances"
-        type="button"
-        class="touch-hit-expand inline-flex min-h-[32px] items-center gap-1 rounded-full bg-teal-500/12 px-3 py-1 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 dark:bg-teal-400/15 dark:text-teal-300"
-        @click="emit('openPoolCollect')"
-      >
-        <Wallet class="h-3.5 w-3.5" />
-        <span>{{ t('pool.collectButtonShort') }}</span>
-      </button>
-    </div>
-
-    <!-- 結算模式切換列：最少轉帳 / 集中收付 ＋ 只看我濾鏡 -->
-    <div v-if="effectiveTransfers.length > 0" class="space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-end gap-1.5">
         <SegmentedTabs
+          v-if="effectiveTransfers.length > 0"
           :model-value="transferPlanMode"
           :options="planModeOptions"
           size="sm"
@@ -131,15 +145,76 @@ async function copyPaymentInfo(memberId: string) {
           @update:model-value="emit('update:transferPlanMode', $event)"
         />
 
-        <FilterChip
-          v-if="myMemberId"
-          :selected="onlyMyTransfers"
-          tone="primary"
-          size="sm"
-          @click="emit('update:onlyMyTransfers', !onlyMyTransfers)"
+        <!-- 僅於尚未建立公費袋且無待轉帳時於此顯示「收公費」入口 -->
+        <button
+          v-if="!hasPoolBalances && effectiveTransfers.length === 0"
+          type="button"
+          class="touch-hit-expand inline-flex min-h-[32px] items-center gap-1 rounded-full bg-teal-500/12 px-3 py-1 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 dark:bg-teal-400/15 dark:text-teal-300"
+          @click="emit('openPoolCollect')"
         >
-          {{ t('settle.onlyMyTransfersButton') }}
-        </FilterChip>
+          <Wallet class="h-3.5 w-3.5" />
+          <span>{{ t('pool.collectButtonShort') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 成員圓圈複選篩選列（與消費結構統計相同模式）＋ 收公費入口（未建立公費袋時） -->
+    <div v-if="effectiveTransfers.length > 0" class="space-y-2">
+      <div
+        v-if="filterMembers.length > 0 || !hasPoolBalances"
+        class="flex flex-wrap items-center justify-between gap-2"
+      >
+        <div
+          v-if="filterMembers.length > 0"
+          class="flex flex-wrap items-center gap-1.5"
+        >
+          <div class="flex flex-wrap items-center gap-1">
+            <button
+              v-for="m in filterMembers"
+              :key="m.id"
+              type="button"
+              :title="m.name"
+              :aria-label="m.name"
+              :aria-pressed="selectedMemberIdSet.has(m.id)"
+              class="rounded-full transition active:scale-95"
+              :class="
+                selectedMemberIdSet.has(m.id)
+                  ? 'ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-emerald-400 dark:ring-offset-[#1C1C1E]'
+                  : 'opacity-35 grayscale hover:opacity-70'
+              "
+              @click="toggleFilterMember(m.id)"
+            >
+              <MemberAvatar
+                :name="m.name"
+                :color="m.avatarColor"
+                :text="m.avatarText"
+                :image="m.avatarImage"
+                size="xs"
+              />
+            </button>
+          </div>
+          <button
+            type="button"
+            class="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-[#2C2C2E] dark:text-slate-300 dark:hover:border-emerald-400 dark:hover:text-emerald-300"
+            @click="toggleSelectAllFilterMembers"
+          >
+            {{
+              isAllFilterMembersSelected
+                ? t('split.quickSelectNone')
+                : t('split.quickSelectAll')
+            }}
+          </button>
+        </div>
+
+        <button
+          v-if="!hasPoolBalances"
+          type="button"
+          class="touch-hit-expand ml-auto inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-teal-500/12 px-2.5 py-1 text-[11px] font-semibold text-teal-700 transition-colors hover:bg-teal-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 dark:bg-teal-400/15 dark:text-teal-300"
+          @click="emit('openPoolCollect')"
+        >
+          <Wallet class="h-3.5 w-3.5" />
+          <span>{{ t('pool.collectButtonShort') }}</span>
+        </button>
       </div>
 
       <!-- 集中收付模式窗口選擇 -->
@@ -175,7 +250,7 @@ async function copyPaymentInfo(memberId: string) {
       v-else-if="visibleTransfers.length === 0"
       class="rounded-xl bg-[var(--surface-elevated)] px-3.5 py-3 text-xs font-medium text-slate-500 dark:text-slate-400"
     >
-      {{ t('settle.noMyTransfers') }}
+      {{ t('settle.noFilteredTransfers') }}
     </p>
 
     <ul v-else class="divide-y divide-slate-100 dark:divide-white/10">

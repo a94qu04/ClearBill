@@ -149,15 +149,11 @@ async function handleUndoLatestPoolBatch() {
               <MoneyText :amount="Math.abs(baseBalance.netAmount)" :currency="project.baseCurrency" />
             </div>
             <div class="flex items-center justify-end gap-1 text-[10px] font-medium text-slate-400">
-              <span>
-                {{
-                  pb.netAmount > 0
-                    ? t('pool.overdrawnLabel')
-                    : t('pool.remainingCashLabel')
-                }}
+              <span v-if="pb.netAmount > 0">
+                {{ t('pool.overdrawnLabel') }}
               </span>
               <span class="inline-flex items-center gap-0.5 font-semibold text-teal-600 dark:text-teal-400">
-                ·
+                <template v-if="pb.netAmount > 0">· </template>
                 {{
                   selectedPoolDetailId === pb.memberId
                     ? t('settle.hideMemberDetails')

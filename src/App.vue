@@ -82,6 +82,7 @@ const settingsOpen = ref(false)
 const settingsInitialTab = ref<SettingsTab>('profile')
 const allProjectsSheetOpen = ref(false)
 const projectSettingsModalOpen = ref(false)
+const projectSettingsInitialTab = ref<'basic' | 'members' | 'data'>('basic')
 const shareModalOpen = ref(false)
 const poolCollectModalOpen = ref(false)
 const editingPoolTx = ref<Transaction | null>(null)
@@ -1009,7 +1010,12 @@ onBeforeUnmount(() => {
         v-model:active-tab="projectTab"
         :project="store.activeProject"
         @open-share="shareModalOpen = true"
-        @open-settings="projectSettingsModalOpen = true"
+        @open-settings="
+          (tab) => {
+            projectSettingsInitialTab = tab ?? 'basic'
+            projectSettingsModalOpen = true
+          }
+        "
         @open-pool-collect="openPoolCollectModal"
         @open-add-expense="openAddProjectExpenseSheet"
         @record-payment="openRecordSettlementModal"
@@ -1107,6 +1113,7 @@ onBeforeUnmount(() => {
     <ProjectSettingsModal
       :open="projectSettingsModalOpen"
       :project="store.activeProject"
+      :initial-tab="projectSettingsInitialTab"
       @close="projectSettingsModalOpen = false"
       @project-deleted="handleProjectDeleted"
       @project-archived="handleProjectArchived"

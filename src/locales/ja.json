@@ -257,6 +257,7 @@
     "memberChipPlaceholder": "名前を入力して Enter で追加...",
     "createButton": "プロジェクト作成",
     "tabExpenses": "明細",
+    "tabStats": "統計",
     "tabSettle": "精算",
     "tabSettings": "メンバー・設定",
     "settingsTabBasic": "基本と外観",
@@ -267,10 +268,10 @@
     "settlementCurrencyLocalHint": "この端末の精算表示通貨のみに適用",
     "cardBgSwipeHint": "左右にスワイプして確認",
     "membersInstantSaveHint": "メンバーの追加・削除と既定の立替者切替は即時に反映されます",
-    "lifecycleTitle": "プロジェクト管理",
-    "archiveDesc": "アーカイブするとホームの進行中一覧から非表示になり、設定からいつでも復元できます。",
+    "lifecycleTitle": "プロジェクトをアーカイブ",
+    "archiveDesc": "ホームの進行中リストから移動します。設定から復元できます。",
     "unarchiveDesc": "このプロジェクトはアーカイブ済みです。解除するとホームの進行中一覧に戻ります。",
-    "dangerZoneTitle": "危険な操作",
+    "dangerZoneTitle": "クリアと削除",
     "deleteProjectDesc": "このプロジェクトとすべての明細を削除します（ゴミ箱から復元可能）。",
     "addExpenseTitle": "プロジェクト記録を追加",
     "editExpenseTitle": "プロジェクト記録を編集",
@@ -445,7 +446,8 @@
     "planModeHub": "代表者集約",
     "hubMemberLabel": "集約窓口（幹事）",
     "onlyMyTransfersButton": "自分のみ",
-    "noMyTransfers": "自分に関係する未精算の送金はありません！"
+    "noMyTransfers": "自分に関係する未精算の送金はありません！",
+    "noFilteredTransfers": "選択したメンバーに関連する精算はありません！"
   },
   "split": {
     "payerLabel": "立替者",
@@ -530,7 +532,7 @@
     "longImageButton": "画像レポート (PNG)",
     "longImageExportedToast": "高画質 PNG レポートを保存しました！",
     "longImageFailedToast": "画像レポートの作成に失敗しました。",
-    "projectJsonButton": "このプロジェクトをローカルバックアップ",
+    "projectJsonButton": "出力",
     "projectJsonExportedToast": "プロジェクト単体バックアップを書き出しました！",
     "csvDate": "日付",
     "csvTime": "時刻",
@@ -544,8 +546,8 @@
     "csvBaseCurrency": "精算通貨",
     "csvPayers": "立替者",
     "csvShares": "負担内訳",
-    "projectBackupTitle": "プロジェクト単体バックアップ",
-    "projectBackupDesc": "このプロジェクトを JSON 形式で保存して仲間と共有・マージできます。Excel・画像レポートは「精算」タブから出力できます。",
+    "projectBackupTitle": "バックアップを出力",
+    "projectBackupDesc": "このプロジェクトのローカル JSON バックアップを出力します。",
     "longImageOmittedNotice": "他 {count} 件は画像サイズ制限のため省略しました。全明細は Excel (.xlsx) を出力してください"
   },
   "demo": {

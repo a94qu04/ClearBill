@@ -57,7 +57,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'openShare'): void
-  (e: 'openSettings'): void
+  (e: 'openSettings', tab?: 'basic' | 'members' | 'data'): void
   (e: 'openPoolCollect'): void
   (e: 'togglePreferPoolPayer'): void
 }>()
@@ -422,7 +422,7 @@ const coverSectionStyle = computed<Record<string, string>>(() => ({
             type="button"
             :title="orderedMembers.map((m) => m.name).join('、')"
             class="inline-flex min-w-0 items-center gap-1.5 overflow-hidden rounded-full text-[11px] font-semibold text-slate-600 transition hover:opacity-90 dark:text-slate-300"
-            @click="!preview && emit('openSettings')"
+            @click="!preview && emit('openSettings', 'members')"
           >
             <span class="inline-flex items-center -space-x-1">
               <MemberAvatar
@@ -513,7 +513,7 @@ const coverSectionStyle = computed<Record<string, string>>(() => ({
               :aria-label="t('project.tabSettings')"
               :title="t('project.tabSettings')"
               class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900 active:scale-95 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20 sm:h-8 sm:w-8"
-              @click="!preview && emit('openSettings')"
+              @click="!preview && emit('openSettings', 'basic')"
             >
               <MoreHorizontal class="h-4 w-4" />
             </button>
