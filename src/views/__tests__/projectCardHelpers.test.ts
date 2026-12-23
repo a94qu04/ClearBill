@@ -68,17 +68,21 @@ describe('projectCardHelpers', () => {
     expect(formatProjectDateRange('', '')).toBe('')
   })
 
-  it('computeDevicePreviewCardWidths 依手機、平板、桌機視窗寬度回傳真實卡片寬度比例', () => {
+  it('computeDevicePreviewCardWidths 依手機、平板、桌機視窗寬度回傳 1×1、2×1 與專案主卡真實寬度比例', () => {
     const mobile = computeDevicePreviewCardWidths(390)
-    expect(mobile.homeCardWidth).toBeLessThan(mobile.projectHeroWidth)
-    expect(mobile.projectHeroWidth / mobile.homeCardWidth).toBeGreaterThan(1.9)
+    expect(mobile.homeCard1x1Width).toBe(mobile.projectHeroWidth)
+    expect(mobile.homeCard2x1Width).toBeLessThan(mobile.homeCard1x1Width)
+    expect(mobile.homeCard1x1Width / mobile.homeCard2x1Width).toBeGreaterThan(1.9)
 
     const tablet = computeDevicePreviewCardWidths(820)
-    expect(tablet.homeCardWidth).toBe(tablet.projectHeroWidth)
+    expect(tablet.homeCard1x1Width).toBe(tablet.projectHeroWidth)
+    expect(tablet.homeCard2x1Width).toBeLessThan(tablet.homeCard1x1Width)
 
     const desktop = computeDevicePreviewCardWidths(1280)
-    expect(desktop.homeCardWidth).toBeLessThan(desktop.projectHeroWidth)
-    expect(desktop.homeCardWidth / desktop.projectHeroWidth).toBeCloseTo(5 / 12, 1)
+    expect(desktop.homeCard1x1Width).toBeLessThan(desktop.projectHeroWidth)
+    expect(desktop.homeCard1x1Width / desktop.projectHeroWidth).toBeCloseTo(5 / 12, 1)
+    expect(desktop.homeCard2x1Width).toBeLessThan(desktop.homeCard1x1Width)
+    expect(desktop.homeCard1x1Width / desktop.homeCard2x1Width).toBeGreaterThan(1.9)
   })
 
   it('currencyCatalog 國旗查詢正確對應常見幣別與未知幣別', () => {

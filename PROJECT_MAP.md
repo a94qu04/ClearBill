@@ -108,7 +108,7 @@
 | views/HomeView.vue | 266 | 首頁專案卡片網格（支援 6 種專案小卡顯示模式、`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、core/projectCardLayout、ProjectCard、TransactionListSection | App |
 | views/ProjectCreateView.vue | 568 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、外觀預覽與選色上傳（共用 `ProjectCardAppearanceEditor`）與離頁確認 | ledgerStore、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、ProjectCardAppearanceEditor、ProjectDateRangeInput、ui/BaseButton | App |
 | views/ProjectView.vue | 242 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、雙分頁切換（明細／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectSettleTab、ui/SegmentedTabs、ui/FilterChip | App |
-| views/projectCardHelpers.ts | 233 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定、封面兩倍高度計算與裝置並排預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
+| views/projectCardHelpers.ts | 247 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定、封面兩倍高度計算與裝置 1×1／2×1／主卡預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
 
 ### 2.7 Components
 
@@ -143,7 +143,7 @@
 | ProjectHeroCard.vue | 525 | 專案內頂部主卡共用元件（與 `ProjectCard` 統一版型：上半封面高度固定為累計支出欄位兩倍＋標題日期與國旗同步膠囊、下半累計支出與公費餘額動態並排／分排、頁尾成員與優先墊付操作列；支援預覽模式） | store、categoryIcons、CurrencyFlag、MemberAvatar、MoneyText、projectCardHelpers | ProjectView、ProjectCardAppearanceEditor |
 | ProjectSettingsModal.vue | 93 | 專案「成員與設定」獨立彈窗容器（接入 `useModalLayer` 管理 Escape／Scroll Lock／Focus Trap） | useModalLayer、ProjectSettingsTab | App（lazy） |
 | ProjectSettingsTab.vue | 537 | 專案基本資訊（含時間區段）、外觀預覽協調與預設拆帳草稿協調容器 | store、ProjectCardAppearanceEditor、ProjectDateRangeInput、ProjectMemberManager、ProjectDataActionsSection | ProjectSettingsModal |
-| settings/ProjectCardAppearanceEditor.vue | 346 | 專案外觀編輯器：依目前裝置顯示比例並排預覽首頁小卡與專案內主卡，並整合與分類一致之選色票＋自訂調色盤與封面縮放裁切上傳 | ProjectCard、ProjectHeroCard、CoverImageCropModal、imageCompressor、projectCardHelpers | ProjectSettingsTab、ProjectCreateView |
+| settings/ProjectCardAppearanceEditor.vue | 401 | 專案外觀編輯器：依目前裝置顯示比例統一縮放預覽首頁小卡（1×1 與 2×1 模式）與專案內主卡，並整合與分類一致之選色票＋自訂調色盤與封面縮放裁切上傳 | ProjectCard、ProjectHeroCard、CoverImageCropModal、imageCompressor、projectCardHelpers | ProjectSettingsTab、ProjectCreateView |
 | shared/CoverImageCropModal.vue | 416 | 專案封面圖片上傳裁切彈窗（支援拖曳平移、滑桿／滾輪／雙指縮放與 Canvas 壓縮輸出，接入 `useModalLayer`） | useModalLayer、imageCompressor | ProjectCardAppearanceEditor、ProjectCreateView |
 | shared/CurrencyFlag.vue | 304 | 跨平台彩色國旗 SVG／Emoji 元件（對應 ISO 4217 幣別代碼，離線零外部請求） | currencyCatalog | ProjectCard、ProjectHeroCard、ProjectCreateView |
 | settings/ProjectDateRangeInput.vue | 142 | 專案時間區段（開始日、結束日）輸入與日期區間／4 碼年份防呆元件 | ledgerHelpers | ProjectCreateView、ProjectSettingsTab |
