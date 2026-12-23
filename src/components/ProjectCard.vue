@@ -153,13 +153,6 @@ onBeforeUnmount(() => {
   statsResizeObserver = null
 })
 
-watch(
-  () => [props.totalExpense, props.poolBalance, displayCurrency.value, locale.value],
-  () => {
-    void nextTick(() => measureStatsLayout())
-  },
-)
-
 const displayName = computed(() =>
   props.overrideName !== undefined
     ? props.overrideName || props.project.name
@@ -168,6 +161,13 @@ const displayName = computed(() =>
 
 const displayCurrency = computed(
   () => props.overrideCurrency ?? props.project.baseCurrency,
+)
+
+watch(
+  () => [props.totalExpense, props.poolBalance, displayCurrency.value, locale.value],
+  () => {
+    void nextTick(() => measureStatsLayout())
+  },
 )
 
 const displayStartDate = computed(() =>
