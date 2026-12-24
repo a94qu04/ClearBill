@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Plus,
   Search,
 } from 'lucide-vue-next'
 import { useLedgerStore } from '@/stores/ledgerStore'
+import { useProjectStickyHeader } from '@/composables/useProjectStickyHeader'
 import type { Project, ProjectMember, Transaction } from '@/schemas/ledgerSchema'
 import ProjectHeroCard from '@/components/ProjectHeroCard.vue'
 import ProjectSettleTab from '@/components/ProjectSettleTab.vue'
@@ -18,13 +19,21 @@ import { resolveProjectOwnerMemberId } from '@/views/projectCardHelpers'
 
 export type ProjectTab = 'expenses' | 'stats' | 'settle'
 
-const props = defineProps<{
-  project: Project
-  activeTab: ProjectTab
-}>()
+const props = withDefaults(
+  defineProps<{
+    project: Project
+    activeTab: ProjectTab
+    /** 頂部導覽列即時高度（px），供 IntersectionObserver 精準對齊 */
+    headerHeightPx?: number
+  }>(),
+  {
+    headerHeightPx: 53,
+  },
+)
 
 const emit = defineEmits<{
   'update:activeTab': [tab: ProjectTab]
+  heroScrolledOutChange: [scrolledOut: boolean]
   openShare: []
   openSettings: [tab?: 'basic' | 'members' | 'data']
   openPoolCollect: []
@@ -49,6 +58,26 @@ const { t } = useI18n()
 const store = useLedgerStore()
 
 const projectTxListRef = ref<InstanceType<typeof TransactionListSection> | null>(null)
+const heroCardWrapperRef = ref<HTMLElement | null>(null)
+const stickySentinelRef = ref<HTMLElement | null>(null)
+
+const { isHeroScrolledOut, isTabsStuck } = useProjectStickyHeader({
+  heroRef: heroCardWrapperRef,
+  stickySentinelRef,
+  headerHeightPx: toRef(() => props.headerHeightPx),
+})
+
+watch(
+  isHeroScrolledOut,
+  (scrolledOut) => {
+    emit('heroScrolledOutChange', scrolledOut)
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  emit('heroScrolledOutChange', false)
+})
 
 const projectTabOptions = computed<SegmentedTabOption<ProjectTab>[]>(() => [
   { value: 'expenses', label: t('project.tabExpenses') },
@@ -152,38 +181,58 @@ defineExpose({
 
 <template>
   <!-- 分帳專案工作區 -->
-  <div class="space-y-4 pb-20">
-    <ProjectHeroCard
-      :project="project"
-      :total-expense="activeProjectTotalSpent"
-      :pool-balance="activeProjectPoolSummary.netAmount"
-      :prefer-pool-payer="activeProjectPoolSummary.preferPoolPayer"
-      :default-payers="activeProjectDefaultPayers"
-      @open-share="emit('openShare')"
-      @open-settings="emit('openSettings', $event)"
-      @open-pool-collect="emit('openPoolCollect')"
-      @toggle-prefer-pool-payer="handleTogglePreferPoolPayer"
+  <div class="pb-20">
+    <!-- 專案頂部大卡片：自然隨文件流捲出畫面 -->
+    <div ref="heroCardWrapperRef" class="mb-2">
+      <ProjectHeroCard
+        :project="project"
+        :total-expense="activeProjectTotalSpent"
+        :pool-balance="activeProjectPoolSummary.netAmount"
+        :prefer-pool-payer="activeProjectPoolSummary.preferPoolPayer"
+        :default-payers="activeProjectDefaultPayers"
+        @open-share="emit('openShare')"
+        @open-settings="emit('openSettings', $event)"
+        @open-pool-collect="emit('openPoolCollect')"
+        @toggle-prefer-pool-payer="handleTogglePreferPoolPayer"
+      />
+    </div>
+
+    <!-- 分頁列吸附偵測 sentinel（1px 高度，不影響佈局） -->
+    <div
+      ref="stickySentinelRef"
+      aria-hidden="true"
+      class="pointer-events-none h-px w-full"
     />
 
-    <div class="flex items-center gap-2">
-      <SegmentedTabs
-        :model-value="activeTab"
-        :options="projectTabOptions"
-        class="flex-1"
-        @update:model-value="emit('update:activeTab', $event)"
-      />
+    <!-- 分頁與搜尋列：往下捲動時置頂吸附在導覽列正下方 -->
+    <div
+      data-testid="project-sticky-tabs"
+      :data-stuck="isTabsStuck ? 'true' : 'false'"
+      class="project-sticky-tabs sticky-bleed-x sticky z-20 mb-2 border-b border-transparent py-2 transition-[background-color,border-color,box-shadow] duration-150"
+      :style="{
+        top: 'var(--app-header-height, calc(3.25rem + env(safe-area-inset-top, 0px)))',
+      }"
+    >
+      <div class="flex items-center gap-2">
+        <SegmentedTabs
+          :model-value="activeTab"
+          :options="projectTabOptions"
+          class="flex-1"
+          @update:model-value="emit('update:activeTab', $event)"
+        />
 
-      <FilterChip
-        v-if="activeTab === 'expenses' && store.activeProjectEntriesWithPool.length > 0"
-        :selected="Boolean(projectTxListRef?.searchOpen || projectTxListRef?.hasActiveFilter)"
-        tone="accent"
-        size="sm"
-        :count="projectTxListRef?.activeFilterChipCount"
-        @click="projectTxListRef?.toggleSearchOpen()"
-      >
-        <Search class="h-3.5 w-3.5" />
-        <span>{{ t('search.searchToggleShort') }}</span>
-      </FilterChip>
+        <FilterChip
+          v-if="activeTab === 'expenses' && store.activeProjectEntriesWithPool.length > 0"
+          :selected="Boolean(projectTxListRef?.searchOpen || projectTxListRef?.hasActiveFilter)"
+          tone="accent"
+          size="sm"
+          :count="projectTxListRef?.activeFilterChipCount"
+          @click="projectTxListRef?.toggleSearchOpen()"
+        >
+          <Search class="h-3.5 w-3.5" />
+          <span>{{ t('search.searchToggleShort') }}</span>
+        </FilterChip>
+      </div>
     </div>
 
     <!-- 分頁 A：專案明細（含消費、退款與統一收斂之繳公費帳目） -->

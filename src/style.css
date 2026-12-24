@@ -4,6 +4,7 @@
 
 /* ==================== 語意表面色 Design Tokens（四主題於 themes.css 覆寫） ==================== */
 :root {
+  --app-header-height: calc(3.25rem + env(safe-area-inset-top, 0px));
   --surface-canvas: #f2f2f7;
   --surface-card: #ffffff;
   --surface-elevated: #f1f5f9;
@@ -64,6 +65,14 @@ html.dark {
 }
 
 .safe-x {
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+/* 讓 sticky 吸附列延伸覆蓋 .safe-x 左右邊距，避免捲動時文字從側邊縫隙透出 */
+.sticky-bleed-x {
+  margin-left: calc(max(1rem, env(safe-area-inset-left, 0px)) * -1);
+  margin-right: calc(max(1rem, env(safe-area-inset-right, 0px)) * -1);
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
 }

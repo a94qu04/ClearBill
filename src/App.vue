@@ -10,16 +10,9 @@ import {
 } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  ArrowLeft,
   Check,
-  Cloud,
-  CloudOff,
   Copy,
   ExternalLink,
-  LayoutGrid,
-  Loader2,
-  Receipt,
-  Settings,
   Share,
   Undo2,
   X,
@@ -35,6 +28,7 @@ import type {
   Transaction,
 } from '@/schemas/ledgerSchema'
 import type { SettingsTab } from '@/components/SettingsModal.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import type { EntryMode } from '@/components/EntryModeSelector.vue'
 import ProjectExpenseModal from '@/components/ProjectExpenseModal.vue'
@@ -78,6 +72,8 @@ const { copyText } = useClipboardShare()
 // 視圖與全域 UI 狀態
 const activeView = ref<ActiveView>('home')
 const projectTab = ref<ProjectTab>('expenses')
+const appHeaderHeightPx = ref(53)
+const isProjectHeroScrolledOut = ref(false)
 const settingsOpen = ref(false)
 const settingsInitialTab = ref<SettingsTab>('profile')
 const allProjectsSheetOpen = ref(false)
@@ -316,6 +312,18 @@ const topBarTitle = computed(() => {
   }
   return t('app.name')
 })
+
+const activeProjectTotalSpent = computed(() => {
+  if (!store.activeProject) return 0
+  return store.getProjectTotalExpense(store.activeProject.id)
+})
+
+watch(
+  () => [activeView.value, store.activeProjectId] as const,
+  () => {
+    isProjectHeroScrolledOut.value = false
+  },
+)
 
 // ==================== 視圖與專案導覽 ====================
 async function requestNavigateHome() {
@@ -745,137 +753,25 @@ onBeforeUnmount(() => {
   <div
     class="app-shell safe-bottom-page min-h-screen bg-[#F2F2F7] text-slate-900 transition-colors duration-200 dark:bg-[#090B10] dark:text-slate-100"
   >
-    <!-- Apple 極簡毛玻璃頂部導覽列（支援 iOS Safe Area、工作區不重複顯示專案標題） -->
-    <header
-      class="app-header safe-top sticky top-0 z-30 border-b border-black/[0.06] bg-[#F2F2F7]/85 backdrop-blur-xl transition-colors dark:border-white/10 dark:bg-[#090B10]/85"
-    >
-      <div class="safe-x mx-auto flex h-13 max-w-xl items-center justify-between gap-2 py-2 md:max-w-3xl lg:max-w-5xl">
-        <div class="flex min-w-0 items-center gap-2">
-          <!-- 專案工作區：返回鍵（以記帳幣別 ＋ 專案名稱取代「返回」） -->
-          <button
-            v-if="activeView === 'project_workspace'"
-            type="button"
-            :aria-label="t('home.backToHome')"
-            :title="topBarTitle"
-            class="-ml-1 inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 text-sm font-bold text-slate-900 transition hover:bg-black/[0.05] active:scale-95 dark:text-white dark:hover:bg-white/10"
-            @click="requestNavigateHome"
-          >
-            <ArrowLeft class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <span
-              v-if="store.activeProject?.baseCurrency"
-              class="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-            >
-              {{ store.activeProject.baseCurrency }}
-            </span>
-            <span class="truncate">{{ topBarTitle }}</span>
-          </button>
-
-          <!-- 建立專案頁：返回鍵 + 標題 -->
-          <template v-else-if="activeView === 'project_create'">
-            <button
-              type="button"
-              :aria-label="t('home.backToHome')"
-              class="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-black/[0.06] active:scale-95 dark:text-slate-300 dark:hover:bg-white/10"
-              @click="requestNavigateHome"
-            >
-              <ArrowLeft class="h-4 w-4" />
-            </button>
-            <h1 class="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-white sm:text-base">
-              {{ topBarTitle }}
-            </h1>
-          </template>
-
-          <!-- 首頁：品牌收據圖示 + 名稱 -->
-          <template v-else>
-            <button
-              type="button"
-              :aria-label="t('home.backToHome')"
-              :title="t('app.name')"
-              class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-emerald-400 shadow-sm transition hover:scale-105 active:scale-95 dark:bg-emerald-500/20"
-              @click="activeView = 'home'"
-            >
-              <Receipt class="h-3.5 w-3.5" />
-            </button>
-            <h1 class="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              {{ topBarTitle }}
-            </h1>
-          </template>
-        </div>
-
-        <div class="flex shrink-0 items-center gap-1.5">
-          <button
-            v-if="
-              activeView === 'project_workspace' &&
-              store.allNonDeletedProjects.length > 0
-            "
-            type="button"
-            class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-black/[0.05] px-2.5 text-[11px] font-semibold text-slate-700 transition hover:bg-black/[0.09] dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
-            @click="allProjectsSheetOpen = true"
-          >
-            <LayoutGrid class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>{{
-              t('home.viewAllProjects', {
-                count: store.activeProjects.length,
-              })
-            }}</span>
-          </button>
-
-          <!-- Google 雲端跨裝置同步快捷按鈕（無框輕量圓角膠囊） -->
-          <button
-            type="button"
-            :aria-label="googleCloudButtonTitle"
-            :title="googleCloudButtonTitle"
-            class="relative inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition active:scale-95"
-            :class="
-              store.googleDriveStatus === 'synced'
-                ? 'bg-sky-500/12 text-sky-700 hover:bg-sky-500/20 dark:bg-sky-400/15 dark:text-sky-300'
-                : store.googleDriveStatus === 'pending' ||
-                    store.googleDriveStatus === 'needs_auth'
-                  ? 'bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:bg-amber-400/15 dark:text-amber-300'
-                  : store.googleDriveStatus === 'error'
-                    ? 'bg-rose-500/12 text-rose-700 hover:bg-rose-500/20 dark:bg-rose-400/15 dark:text-rose-300'
-                    : 'bg-black/[0.05] text-slate-600 hover:bg-black/[0.09] hover:text-slate-900 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/15'
-            "
-            @click="handleTopBarGoogleCloudClick"
-          >
-            <Loader2
-              v-if="store.googleDriveStatus === 'syncing'"
-              class="h-3.5 w-3.5 animate-spin text-sky-500"
-            />
-            <CloudOff
-              v-else-if="store.googleDriveStatus === 'offline'"
-              class="h-3.5 w-3.5 text-slate-400"
-            />
-            <Cloud v-else class="h-3.5 w-3.5" />
-            <span
-              v-if="store.googleDriveStatus === 'needs_auth'"
-              class="hidden sm:inline"
-            >
-              {{ t('backup.googleShortReconnect') }}
-            </span>
-            <span
-              v-else-if="store.googleDriveStatus === 'synced'"
-              class="h-1.5 w-1.5 rounded-full bg-emerald-500"
-            />
-            <span
-              v-else-if="store.googleDriveStatus === 'pending'"
-              class="h-1.5 w-1.5 rounded-full bg-amber-500"
-            />
-          </button>
-
-          <!-- 右上角設定齒輪按鈕 -->
-          <button
-            type="button"
-            :aria-label="t('settings.title')"
-            :title="t('settings.title')"
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-slate-600 transition hover:bg-black/[0.09] hover:text-slate-900 active:scale-95 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/15 dark:hover:text-white"
-            @click="openSettingsModal('profile')"
-          >
-            <Settings class="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    </header>
+    <AppHeader
+      :active-view="activeView"
+      :title="topBarTitle"
+      :active-project-currency="store.activeProject?.baseCurrency"
+      :has-non-deleted-projects="store.allNonDeletedProjects.length > 0"
+      :active-projects-count="store.activeProjects.length"
+      :google-drive-status="store.googleDriveStatus"
+      :google-cloud-button-title="googleCloudButtonTitle"
+      :show-compact-total-spent="
+        activeView === 'project_workspace' && isProjectHeroScrolledOut
+      "
+      :compact-total-spent-amount="activeProjectTotalSpent"
+      @navigate-home="requestNavigateHome"
+      @go-home-brand="activeView = 'home'"
+      @open-all-projects="allProjectsSheetOpen = true"
+      @click-google-cloud="handleTopBarGoogleCloudClick"
+      @open-settings="openSettingsModal('profile')"
+      @header-height-change="appHeaderHeightPx = $event"
+    />
 
     <!-- 輕量提示 Toast（透過 Teleport 掛載至 body 最上層 z-[80]，絕不被彈窗遮罩蓋住） -->
     <Teleport to="body">
@@ -1009,6 +905,8 @@ onBeforeUnmount(() => {
         ref="projectViewRef"
         v-model:active-tab="projectTab"
         :project="store.activeProject"
+        :header-height-px="appHeaderHeightPx"
+        @hero-scrolled-out-change="isProjectHeroScrolledOut = $event"
         @open-share="shareModalOpen = true"
         @open-settings="
           (tab) => {

@@ -1,7 +1,7 @@
 # ClearBill 程式與資料流地圖（PROJECT_MAP）
 
 > 產出基準：2026-12-01 低 Token 瘦身重構階段 4（精簡開發規範與壓縮常駐地圖；詳細重構歷程見 `REFACTOR_PLAN.md`）。行數為 `(Get-Content).Count` 實際行數（含空行）。
-> 單元測試分布於 `src/core/__tests__/`、`src/platform/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 41 個測試檔、323 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
+> 單元測試分布於 `src/core/__tests__/`、`src/platform/__tests__/`、`src/composables/__tests__/`、`src/stores/__tests__/` 與 `src/views/__tests__/`（共 42 個測試檔、326 項測試）；Vitest 環境為 `node`（`vite.config.ts` L131-132）。
 
 ## 1. 根目錄設定檔與文件
 
@@ -22,9 +22,9 @@
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
 | src/main.ts | 34 | 建立 App、Pinia、i18n、PWA 更新協調器與持久化儲存申請 | App.vue、i18n、ledgerStore、platform/pwaUpdater、style.css、themes.css | — |
-| src/themes.css | 343 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）、語意表面色變數與明細收支著色自適應規則 | — | main |
+| src/themes.css | 387 | 四種外觀主題樣式（淺色、深色、可愛風、Liquid Glass）、語意表面色變數、明細收支著色自適應與專案吸附分頁列樣式規則 | — | main |
 | src/i18n.ts | 45 | 三語系載入 | locales/*.json（各 777 行） | main、SettingsProfileSection |
-| src/App.vue | 1136 | 根殼層：導覽列、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
+| src/App.vue | 1043 | 根殼層：串接 `AppHeader`、Toast（含連刪復原與遠端協作即時通知）、內建瀏覽器提醒、視圖切換與全域 Modal 協調 | ledgerStore、AppHeader、useHashRoute、usePwaLifecycle、useClipboardShare、views/*.vue、常駐＋lazy Modal | main |
 
 ### 2.2 Store（依領域拆分，由 `ledgerStore` 門面組合）
 
@@ -99,6 +99,7 @@
 | composables/useSettleExports.ts | 327 | 結算頁文字摘要、對帳單、Excel 與 PNG 長圖匯出分享協調 | ProjectSettleTab |
 | composables/useHashRoute.ts | 136 | 外部 Hash 路由解析與分發（`#/connect-google`、`#/join`、`#/quick-add`） | App |
 | composables/usePwaLifecycle.ts | 165 | 四外觀主題與專案小卡顯示模式同步、觸控／內建瀏覽器偵測、DB 啟動、前景喚醒同步（Firestore＋Google Drive）與匯率定時器 | App |
+| composables/useProjectStickyHeader.ts | 119 | 以 `IntersectionObserver` 偵測專案大卡片捲出與分頁列置頂吸附狀態（無高頻 `scroll` 監聽） | ProjectView |
 | composables/useTxFilters.ts | 484 | 交易明細搜尋、多條件篩選（成員與分類預設全選複選）、日期分組與每日／成員小計計算 | TransactionListSection |
 | composables/useTxRowPresentation.ts | 389 | 交易明細單筆列與展開詳情卡之類型判定、四主題配色變數、墊付／分攤頭像與標籤組字及匯率格式化 | TransactionListSection、TxRowCard、TxExpandedDetailPanel |
 | composables/useSettleRatePanel.ts | 522 | 結算頁成員總支出篩選、幣別與原始匯率範圍彙總、三模式切換、自訂匯率草稿同步與防呆驗證 | SettleRatePanel |
@@ -115,13 +116,14 @@
 |---|---|---|---|---|
 | views/HomeView.vue | 266 | 首頁專案卡片網格（支援 6 種專案小卡顯示模式、`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、core/projectCardLayout、ProjectCard、TransactionListSection | App |
 | views/ProjectCreateView.vue | 568 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、外觀預覽與選色上傳（共用 `ProjectCardAppearanceEditor`）與離頁確認 | ledgerStore、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、ProjectCardAppearanceEditor、ProjectDateRangeInput、ui/BaseButton | App |
-| views/ProjectView.vue | 268 | 專案工作區：頂部資訊主卡（`ProjectHeroCard`）、三分頁切換（明細／統計／結算）、結算頁記一筆按鈕、另開設定視窗入口與浮動記帳鈕 | ledgerStore、ProjectHeroCard、TransactionListSection、ProjectStatsTab、ProjectSettleTab、ui/BaseButton、ui/SegmentedTabs、ui/FilterChip | App |
+| views/ProjectView.vue | 305 | 專案工作區：自然捲出頂部資訊主卡（`ProjectHeroCard`）、置頂吸附三分頁與搜尋列（明細／統計／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、useProjectStickyHeader、ProjectHeroCard、TransactionListSection、ProjectStatsTab、ProjectSettleTab、ui/SegmentedTabs、ui/FilterChip | App |
 | views/projectCardHelpers.ts | 247 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定、封面兩倍高度計算與裝置 1×1／2×1／主卡預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
 
 ### 2.7 Components
 
 | 檔案路徑 | 行數 | 核心職責 | 主要依賴 | 被誰引用 |
 |---|---|---|---|---|
+| AppHeader.vue | 267 | 全站頂部毛玻璃導覽列：`ResizeObserver` 即時同步 `--app-header-height`、專案大卡片捲出後之單行精簡累計支出膠囊與窄螢幕防擠壓排版 | MoneyText | App |
 | SettingsModal.vue | 304 | 設定側欄容器：五大分頁導覽（個人／外觀／匯率／分類／資料）、頂部四外觀快速切換、可點擊版本號手動檢查更新鈕與 7 個設定子元件串接 | useModalLayer、core/theme、core/projectCardLayout、platform/pwaUpdater、ui/BaseButton、ui/SegmentedTabs、settings/*.vue（7 檔） | App（lazy） |
 | settings/SettingsProfileSection.vue | 284 | 個人檔案（頭像壓縮、色票、收款資訊）與三語系切換 | store、imageCompressor、i18n、MemberAvatar | SettingsModal |
 | settings/SettingsAppearanceSection.vue | 222 | 四種外觀主題預覽選擇與首頁專案小卡顯示模式切換（1×1／2×1／1×2／2×2／1×n／2×n） | core/theme、core/projectCardLayout | SettingsModal |
