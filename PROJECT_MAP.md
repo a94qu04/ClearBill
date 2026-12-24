@@ -116,7 +116,7 @@
 |---|---|---|---|---|
 | views/HomeView.vue | 266 | 首頁專案卡片網格（支援 6 種專案小卡顯示模式、`ProjectCard`、虛線新增專案框）、桌機拖曳排序、建立／範例入口與近期帳目 | ledgerStore、core/projectCardLayout、ProjectCard、TransactionListSection | App |
 | views/ProjectCreateView.vue | 568 | 建立分帳專案：基本設定、時間區段、快速新增幣別、成員複製、外觀預覽與選色上傳（共用 `ProjectCardAppearanceEditor`）與離頁確認 | ledgerStore、useConfirm、projectCardHelpers、CurrencyQuickAddPicker、ProjectCardAppearanceEditor、ProjectDateRangeInput、ui/BaseButton | App |
-| views/ProjectView.vue | 305 | 專案工作區：自然捲出頂部資訊主卡（`ProjectHeroCard`）、置頂吸附三分頁與搜尋列（明細／統計／結算）、另開設定視窗入口與浮動記帳鈕 | ledgerStore、useProjectStickyHeader、ProjectHeroCard、TransactionListSection、ProjectStatsTab、ProjectSettleTab、ui/SegmentedTabs、ui/FilterChip | App |
+| views/ProjectView.vue | 308 | 專案工作區：自然捲出頂部資訊主卡（`ProjectHeroCard`）、置頂吸附三分頁列（明細／結算／統計）、非吸附明細搜尋鈕、另開設定視窗入口與浮動記帳鈕 | ledgerStore、useProjectStickyHeader、ProjectHeroCard、TransactionListSection、ProjectStatsTab、ProjectSettleTab、ui/SegmentedTabs、ui/FilterChip | App |
 | views/projectCardHelpers.ts | 247 | 專案卡片樣式、自訂背景判定、真人成員過濾、專案所有人置頂排序、時間區段格式化、統計列並排空間判定、封面兩倍高度計算與裝置 1×1／2×1／主卡預覽寬度計算 | — | ProjectCard、ProjectHeroCard、ProjectCardAppearanceEditor、ProjectCreateView、ProjectView |
 
 ### 2.7 Components

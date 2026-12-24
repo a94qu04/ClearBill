@@ -204,7 +204,7 @@ defineExpose({
       class="pointer-events-none h-px w-full"
     />
 
-    <!-- 分頁與搜尋列：往下捲動時置頂吸附在導覽列正下方 -->
+    <!-- 分頁列：往下捲動時置頂吸附在導覽列正下方（僅保留明細／結算／統計分頁） -->
     <div
       data-testid="project-sticky-tabs"
       :data-stuck="isTabsStuck ? 'true' : 'false'"
@@ -213,26 +213,29 @@ defineExpose({
         top: 'var(--app-header-height, calc(3.25rem + env(safe-area-inset-top, 0px)))',
       }"
     >
-      <div class="flex items-center gap-2">
-        <SegmentedTabs
-          :model-value="activeTab"
-          :options="projectTabOptions"
-          class="flex-1"
-          @update:model-value="emit('update:activeTab', $event)"
-        />
+      <SegmentedTabs
+        :model-value="activeTab"
+        :options="projectTabOptions"
+        class="w-full"
+        @update:model-value="emit('update:activeTab', $event)"
+      />
+    </div>
 
-        <FilterChip
-          v-if="activeTab === 'expenses' && store.activeProjectEntriesWithPool.length > 0"
-          :selected="Boolean(projectTxListRef?.searchOpen || projectTxListRef?.hasActiveFilter)"
-          tone="accent"
-          size="sm"
-          :count="projectTxListRef?.activeFilterChipCount"
-          @click="projectTxListRef?.toggleSearchOpen()"
-        >
-          <Search class="h-3.5 w-3.5" />
-          <span>{{ t('search.searchToggleShort') }}</span>
-        </FilterChip>
-      </div>
+    <!-- 明細搜尋按鈕：維持正常文件流，不隨分頁列置頂吸附 -->
+    <div
+      v-if="activeTab === 'expenses' && store.activeProjectEntriesWithPool.length > 0"
+      class="mb-2 flex items-center justify-end"
+    >
+      <FilterChip
+        :selected="Boolean(projectTxListRef?.searchOpen || projectTxListRef?.hasActiveFilter)"
+        tone="accent"
+        size="sm"
+        :count="projectTxListRef?.activeFilterChipCount"
+        @click="projectTxListRef?.toggleSearchOpen()"
+      >
+        <Search class="h-3.5 w-3.5" />
+        <span>{{ t('search.searchToggleShort') }}</span>
+      </FilterChip>
     </div>
 
     <!-- 分頁 A：專案明細（含消費、退款與統一收斂之繳公費帳目） -->
